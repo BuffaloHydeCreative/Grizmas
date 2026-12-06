@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>December 25, 1997</title>
+  <title>01 GrizDen Way — Lloyd (Touchdown Tyrant)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
@@ -12,7 +12,8 @@
       --gold: #f6c65b;
       --cream: #f7f1e3;
       --berry: #b8292f;
-      --panel: rgba(22, 16, 14, 0.84);
+      --slate: #68839B;
+      --panel: rgba(20, 27, 34, 0.86);
     }
     * {
       box-sizing: border-box;
@@ -28,7 +29,7 @@
       height: 100%;
       overflow: hidden;
       touch-action: none;
-      background: #0d0908;
+      background: #10161c;
       font-family: 'Courier New', Courier, monospace;
       color: var(--cream);
     }
@@ -58,7 +59,7 @@
     .sound-pill {
       pointer-events: auto;
       background: var(--panel);
-      border: 1px solid rgba(255, 255, 255, 0.22);
+      border: 1px solid rgba(104, 131, 155, 0.45);
       color: var(--cream);
       padding: 7px 11px;
       border-radius: 6px;
@@ -78,12 +79,12 @@
     }
     #gift-tag-card {
       background: rgba(247, 241, 227, 0.96);
-      color: #261c16;
-      border: 2px solid var(--berry);
+      color: #1e262e;
+      border: 2px solid var(--slate);
       border-radius: 5px;
       padding: 9px 18px;
-      min-width: 210px;
-      max-width: 300px;
+      min-width: 220px;
+      max-width: 320px;
       text-align: left;
       box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
       display: none;
@@ -98,8 +99,8 @@
       width: 7px;
       height: 7px;
       border-radius: 50%;
-      background: #261c16;
-      border: 1px solid var(--berry);
+      background: #1e262e;
+      border: 1px solid var(--slate);
     }
     .tag-row {
       padding-left: 10px;
@@ -109,14 +110,14 @@
       line-height: 1.55;
     }
     .tag-label {
-      color: var(--berry);
+      color: #466078;
     }
     #back-room-btn {
       pointer-events: auto;
       display: none;
-      background: rgba(28, 22, 20, 0.88);
-      color: #d8cfc2;
-      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(20, 27, 34, 0.88);
+      color: #d8e2ec;
+      border: 1px solid rgba(104, 131, 155, 0.45);
       padding: 6px 13px;
       border-radius: 14px;
       font-family: inherit;
@@ -181,15 +182,16 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script>
     /* =========================================================================
-       1. PERSONALIZED GIFT CONFIGURATION (EDIT THIS BLOCK FOR EACH OF THE 10 GIFTS)
+       1. ROOM 01 CONFIGURATION — 01 GRIZDEN WAY (LLOYD / TOUCHDOWN TYRANT)
        ========================================================================= */
     const GIFT_CONFIG = {
-      giftNumber: 1,                                             // Gift #1 of 10
-      recipientName: "COACH",                                    // Tag "TO:"
-      fromName: "BUFFALOHYDE CREATIVE",                          // Tag "FROM:"
-      wrapPrimaryColor: "#b8292f",                               // Wrapping paper base color
-      wrapStripeColor: "#1f5c3a",                                // Wrapping paper plaid accent
-      ribbonColor: "#f6c65b",                                    // Satin ribbon & bow color
+      giftNumber: 1,
+      recipientName: "LLOYD (TOUCHDOWN TYRANT)",
+      fromName: "BUFFALOHYDE CREATIVE",
+      roomBaseHex: "#68839B",
+      ribbonColor: "#f6c65b",
+      innerWrapPrimary: "#35536e",
+      innerWrapAccent: "#8fa9bf",
       targetGameUrl: "https://buffalohydecreative.github.io/TackleFootball/"
     };
 
@@ -908,7 +910,7 @@
         ];
         this.musicTimer = setInterval(() => {
           if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
-          if (retroConsoleOn) return; // Silence holiday music while 8-bit console is running
+          if (retroConsoleOn) return;
           const freq = melody[this.noteIdx % melody.length];
           this.noteIdx++;
           if (freq > 0) {
@@ -931,7 +933,6 @@
       consolePowerBeep(turningOn) {
         if (!this.enabled || !this.ctx) return;
         const now = this.ctx.currentTime;
-        // Mechanical console slide-switch clack
         const clack = this.ctx.createOscillator();
         const cg = this.ctx.createGain();
         clack.type = 'square';
@@ -945,7 +946,6 @@
         clack.stop(now + 0.05);
 
         if (turningOn) {
-          // Classic 8-bit dual-square boot chime
           [523.25, 1046.50].forEach((f, i) => {
             const o = this.ctx.createOscillator();
             const g = this.ctx.createGain();
@@ -1128,7 +1128,7 @@
     });
 
     /* =========================================================================
-       4. PROCEDURAL N64 ROOM TEXTURES
+       4. PROCEDURAL N64 ROOM TEXTURES (#68839B SLATE-BLUE INNER HOUSING PALETTE)
        ========================================================================= */
     function makeN64Texture(drawFn, w = 128, h = 128) {
       const c = document.createElement('canvas');
@@ -1142,30 +1142,38 @@
       return tex;
     }
 
+    // #68839B Harmonized Slate-Grey Plush Living Room Carpet
     const carpetTex = makeN64Texture((g, w, h) => {
-      g.fillStyle = '#8b7965'; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#53677a';
+      g.fillRect(0, 0, w, h);
       for (let y = 0; y < h; y += 2) {
         for (let x = 0; x < w; x += 2) {
           const v = (x * 17 + y * 31) % 9;
-          g.fillStyle = v < 3 ? '#968470' : (v > 6 ? '#7d6b57' : '#8b7965');
+          g.fillStyle = v < 3 ? '#61778c' : (v > 6 ? '#465869' : '#53677a');
           g.fillRect(x, y, 2, 2);
         }
       }
     });
     carpetTex.repeat.set(8, 8);
 
+    // #68839B Primary Slate-Blue Striped Wallpaper + Deep Slate-Oak Wainscoting
     const wallTex = makeN64Texture((g, w, h) => {
-      g.fillStyle = '#c8bca6'; g.fillRect(0, 0, w, h);
-      g.fillStyle = '#bfb199';
+      g.fillStyle = '#68839B';
+      g.fillRect(0, 0, w, h);
+      g.fillStyle = '#7994ad';
       for (let x = 0; x < w; x += 16) g.fillRect(x, 0, 6, h);
-      g.fillStyle = '#5c3b28'; g.fillRect(0, h - 42, w, 6);
-      g.fillStyle = '#472c1d'; g.fillRect(0, h - 36, w, 36);
+      g.fillStyle = '#2d3b47';
+      g.fillRect(0, h - 42, w, 6);
+      g.fillStyle = '#3b4d5c';
+      g.fillRect(0, h - 36, w, 36);
     });
     wallTex.repeat.set(4, 1);
 
+    // Cool Slate-Stone & Painted Brick Fireplace Texture
     const brickTex = makeN64Texture((g, w, h) => {
-      g.fillStyle = '#6e2d26'; g.fillRect(0, 0, w, h);
-      g.fillStyle = '#998f84';
+      g.fillStyle = '#475969';
+      g.fillRect(0, 0, w, h);
+      g.fillStyle = '#8fa3b5';
       for (let y = 0; y < h; y += 16) {
         g.fillRect(0, y, w, 2);
         const off = (y / 16) % 2 === 0 ? 0 : 16;
@@ -1174,9 +1182,35 @@
     });
     brickTex.repeat.set(2, 2);
 
-    const wrapTex = makeN64Texture((g, w, h) => {
-      g.fillStyle = GIFT_CONFIG.wrapPrimaryColor; g.fillRect(0, 0, w, h);
-      g.fillStyle = GIFT_CONFIG.wrapStripeColor;
+    // Tier 1 Outer Box Wrapping Paper: Classic Diagonal Red & White Candy-Cane Stripes!
+    const candyCaneWrapTex = makeN64Texture((g, w, h) => {
+      g.fillStyle = '#f7f3eb';
+      g.fillRect(0, 0, w, h);
+      g.strokeStyle = '#c82028';
+      g.lineWidth = 14;
+      for (let i = -w; i < w * 2; i += 36) {
+        g.beginPath();
+        g.moveTo(i, 0);
+        g.lineTo(i + h, h);
+        g.stroke();
+      }
+      // Thin peppermint crimson edge pinstripes
+      g.strokeStyle = '#8f1118';
+      g.lineWidth = 2;
+      for (let i = -w; i < w * 2; i += 36) {
+        g.beginPath();
+        g.moveTo(i - 8, 0);
+        g.lineTo(i + h - 8, h);
+        g.stroke();
+      }
+    }, 128, 128);
+    candyCaneWrapTex.repeat.set(2, 2);
+
+    // Tier 3 Innermost Small SNES Box Wrapping Paper: Tightly Wrapped Slate & Silver Plaid
+    const innerSmallWrapTex = makeN64Texture((g, w, h) => {
+      g.fillStyle = GIFT_CONFIG.innerWrapPrimary;
+      g.fillRect(0, 0, w, h);
+      g.fillStyle = GIFT_CONFIG.innerWrapAccent;
       for (let i = 0; i < w; i += 32) {
         g.fillRect(i, 0, 10, h);
         g.fillRect(0, i, w, 10);
@@ -1186,15 +1220,15 @@
         g.fillRect(i, 0, 2, h);
         g.fillRect(0, i, w, 2);
       }
-    });
+    }, 128, 128);
 
     /* =========================================================================
-       5. THREE.JS 1997 MIDWEST SUBURBAN LIVING ROOM SCENE
+       5. THREE.JS 1997 MIDWEST SUBURBAN LIVING ROOM SCENE (#68839B PALETTE)
        ========================================================================= */
     const container = document.getElementById('webgl-container');
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x140f0d);
-    scene.fog = new THREE.FogExp2(0x140f0d, 0.038);
+    scene.background = new THREE.Color(0x131a21);
+    scene.fog = new THREE.FogExp2(0x131a21, 0.036);
 
     const camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 0.08, 50);
     const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
@@ -1202,13 +1236,13 @@
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
     container.appendChild(renderer.domElement);
 
-    scene.add(new THREE.AmbientLight(0xffeedd, 0.58));
+    scene.add(new THREE.AmbientLight(0xe6eff7, 0.62));
 
-    const treeWarmLight = new THREE.PointLight(0xffb85c, 1.05, 11);
+    const treeWarmLight = new THREE.PointLight(0xffcf78, 1.0, 11);
     treeWarmLight.position.set(-1.35, 2.1, -1.8);
     scene.add(treeWarmLight);
 
-    const hearthLight = new THREE.PointLight(0xff6b2b, 0.85, 8);
+    const hearthLight = new THREE.PointLight(0xff7b36, 0.85, 8);
     hearthLight.position.set(-3.4, 0.9, -1.2);
     scene.add(hearthLight);
 
@@ -1220,9 +1254,10 @@
     floor.rotation.x = -Math.PI / 2;
     scene.add(floor);
 
-    const rug = new THREE.Mesh(new THREE.CylinderGeometry(1.85, 1.85, 0.02, 24), new THREE.MeshLambertMaterial({ color: 0x6e2323 }));
-    rug.scale.set(1.35, 1, 0.9);
-    rug.position.set(0.0, 0.01, -1.15);
+    // Deep Slate-Blue Oval Holiday Rug (#2a3a4a)
+    const rug = new THREE.Mesh(new THREE.CylinderGeometry(1.95, 1.95, 0.02, 24), new THREE.MeshLambertMaterial({ color: 0x2a3a4a }));
+    rug.scale.set(1.38, 1, 0.95);
+    rug.position.set(0.0, 0.01, -1.10);
     scene.add(rug);
 
     const wallMat = new THREE.MeshLambertMaterial({ map: wallTex });
@@ -1261,14 +1296,15 @@
       snowFlakes.push(f);
     }
 
-    const oakMat = new THREE.MeshLambertMaterial({ color: 0x5c381e });
+    // Crisp Off-White / Cool Timber Trim Matching #68839B Palette
+    const trimWoodMat = new THREE.MeshLambertMaterial({ color: 0x3b4c5c });
     [[-1.08, 0, 0.1, 1.68], [1.08, 0, 0.1, 1.68], [0, 0.8, 2.26, 0.1], [0, -0.8, 2.26, 0.1], [0, 0, 0.05, 1.55], [0, 0, 2.1, 0.05]].forEach(([x, y, w, h]) => {
-      const bar = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.08), oakMat);
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.08), trimWoodMat);
       bar.position.set(x, y, 0.03);
       windowGroup.add(bar);
     });
 
-    // Brick Fireplace & Stockings
+    // Painted Slate-Stone Fireplace & Stockings
     const fireplace = new THREE.Group();
     fireplace.position.set(-3.85, 0, -1.35);
     fireplace.rotation.y = Math.PI / 2;
@@ -1278,11 +1314,11 @@
     hearthBody.position.y = 0.925;
     fireplace.add(hearthBody);
 
-    const mantel = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.14, 0.78), oakMat);
+    const mantel = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.14, 0.78), trimWoodMat);
     mantel.position.y = 1.88;
     fireplace.add(mantel);
 
-    const fireBox = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.85, 0.25), new THREE.MeshBasicMaterial({ color: 0x1a0d0a }));
+    const fireBox = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.85, 0.25), new THREE.MeshBasicMaterial({ color: 0x161214 }));
     fireBox.position.set(0, 0.48, 0.24);
     fireplace.add(fireBox);
 
@@ -1294,7 +1330,7 @@
       const stGrp = new THREE.Group();
       stGrp.position.set(sx, 1.62, 0.41);
       const cuff = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.12, 0.08), new THREE.MeshLambertMaterial({ color: 0xf5efe6 }));
-      const col = i % 2 === 0 ? 0xb8292f : 0x1f5c3a;
+      const col = i % 2 === 0 ? 0x68839B : 0xb8292f;
       const leg = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.34, 0.07), new THREE.MeshLambertMaterial({ color: col }));
       leg.position.y = -0.22;
       const toe = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.14, 0.07), new THREE.MeshLambertMaterial({ color: col }));
@@ -1304,21 +1340,21 @@
     });
 
     /* =========================================================================
-       6. TALL DECORATED POLYGON CHRISTMAS TREE & PRESENTS
+       6. TALL DECORATED POLYGON CHRISTMAS TREE & SECONDARY PRESENTS
        ========================================================================= */
     const treeGroup = new THREE.Group();
-    treeGroup.position.set(-1.55, 0, -2.35);
+    treeGroup.position.set(-1.68, 0, -2.38);
     scene.add(treeGroup);
 
-    const treeSkirt = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.05, 0.03, 16), new THREE.MeshLambertMaterial({ color: 0xb8292f }));
+    const treeSkirt = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.05, 0.03, 16), new THREE.MeshLambertMaterial({ color: 0x455c70 }));
     treeSkirt.position.y = 0.02;
     treeGroup.add(treeSkirt);
 
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 0.65, 8), new THREE.MeshLambertMaterial({ color: 0x4a2e1b }));
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 0.65, 8), new THREE.MeshLambertMaterial({ color: 0x3b2c24 }));
     trunk.position.y = 0.32;
     treeGroup.add(trunk);
 
-    const pineMat = new THREE.MeshLambertMaterial({ color: 0x184d32, flatShading: true });
+    const pineMat = new THREE.MeshLambertMaterial({ color: 0x1b4d3e, flatShading: true });
     [
       { r: 1.18, h: 0.95, y: 0.85 },
       { r: 1.02, h: 0.90, y: 1.38 },
@@ -1337,7 +1373,7 @@
     starTopper.position.y = 3.48;
     treeGroup.add(starTopper);
 
-    const ornamentColors = [0xd92b2b, 0xf6c65b, 0x246bce, 0xe8e8e8, 0x18a88c];
+    const ornamentColors = [0x68839B, 0xf6c65b, 0xd92b2b, 0xe8f0f7, 0x3a6b8c];
     const fairyBulbs = [];
     for (let i = 0; i < 52; i++) {
       const frac = i / 52;
@@ -1350,7 +1386,7 @@
         orn.position.set(ox, y, oz);
         treeGroup.add(orn);
       } else {
-        const bulbCols = [0xffea88, 0xff5252, 0x52ff7a, 0x52b8ff];
+        const bulbCols = [0xffea88, 0x8cc8ff, 0xff6b6b, 0xffffff];
         const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.032, 6, 5), new THREE.MeshBasicMaterial({ color: bulbCols[i % bulbCols.length] }));
         bulb.position.set(ox, y, oz);
         bulb.userData.phase = i * 0.7;
@@ -1360,10 +1396,9 @@
     }
 
     [
-      { x: -2.25, z: -1.85, w: 0.42, h: 0.28, d: 0.36, c: 0x24549c },
-      { x: -1.95, z: -1.45, w: 0.34, h: 0.34, d: 0.34, c: 0x1f6e43 },
-      { x: -0.82, z: -1.95, w: 0.46, h: 0.24, d: 0.38, c: 0xd49b27 },
-      { x: -1.25, z: -1.42, w: 0.32, h: 0.22, d: 0.30, c: 0x8a2be2 }
+      { x: -2.35, z: -1.85, w: 0.42, h: 0.28, d: 0.36, c: 0x45627d },
+      { x: -2.05, z: -1.45, w: 0.34, h: 0.34, d: 0.34, c: 0x7b96ad },
+      { x: -1.35, z: -1.45, w: 0.32, h: 0.22, d: 0.30, c: 0x2f4354 }
     ].forEach(g => {
       const m = new THREE.Mesh(new THREE.BoxGeometry(g.w, g.h, g.d), new THREE.MeshLambertMaterial({ color: g.c }));
       m.position.set(g.x, g.h / 2, g.z);
@@ -1376,46 +1411,43 @@
           "SYSTEM GENERIC FOOTBALL GAME" CART & WRAPPED CONTROLLERS
        ========================================================================= */
     const entertainmentUnit = new THREE.Group();
-    entertainmentUnit.position.set(1.55, 0, -2.25);
+    entertainmentUnit.position.set(1.62, 0, -2.25);
     entertainmentUnit.rotation.y = -0.32;
     scene.add(entertainmentUnit);
 
-    // Open-Front 1990s Oak TV Stand (Side walls, Top/Bottom/Middle shelves so console bay is clearly visible)
-    const standLeftWall = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.72, 0.90), oakMat);
+    const standLeftWall = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.72, 0.90), trimWoodMat);
     standLeftWall.position.set(-0.82, 0.36, 0);
     entertainmentUnit.add(standLeftWall);
 
-    const standRightWall = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.72, 0.90), oakMat);
+    const standRightWall = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.72, 0.90), trimWoodMat);
     standRightWall.position.set(0.82, 0.36, 0);
     entertainmentUnit.add(standRightWall);
 
-    const standBackWall = new THREE.Mesh(new THREE.BoxGeometry(1.64, 0.72, 0.06), new THREE.MeshLambertMaterial({ color: 0x3b2212 }));
+    const standBackWall = new THREE.Mesh(new THREE.BoxGeometry(1.64, 0.72, 0.06), new THREE.MeshLambertMaterial({ color: 0x24303b }));
     standBackWall.position.set(0, 0.36, -0.42);
     entertainmentUnit.add(standBackWall);
 
-    const standBottomPlank = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.06, 0.92), oakMat);
+    const standBottomPlank = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.06, 0.92), trimWoodMat);
     standBottomPlank.position.set(0, 0.05, 0);
     entertainmentUnit.add(standBottomPlank);
 
-    const standMidShelf = new THREE.Mesh(new THREE.BoxGeometry(1.60, 0.05, 0.86), oakMat);
+    const standMidShelf = new THREE.Mesh(new THREE.BoxGeometry(1.60, 0.05, 0.86), trimWoodMat);
     standMidShelf.position.set(0, 0.34, 0.01);
     entertainmentUnit.add(standMidShelf);
 
-    const standTopPlank = new THREE.Mesh(new THREE.BoxGeometry(1.76, 0.07, 0.96), oakMat);
+    const standTopPlank = new THREE.Mesh(new THREE.BoxGeometry(1.76, 0.07, 0.96), trimWoodMat);
     standTopPlank.position.set(0, 0.70, 0);
     entertainmentUnit.add(standTopPlank);
 
-    // Lower Cubby VHS Tapes (for lived-in 1997 depth)
     for (let v = 0; v < 5; v++) {
       const vhs = new THREE.Mesh(
         new THREE.BoxGeometry(0.11, 0.22, 0.16),
-        new THREE.MeshLambertMaterial({ color: v % 2 === 0 ? 0x1c1e22 : 0x2e2a27 })
+        new THREE.MeshLambertMaterial({ color: v % 2 === 0 ? 0x1c1e22 : 0x2e3640 })
       );
       vhs.position.set(-0.62 + v * 0.13, 0.19, 0.28);
       entertainmentUnit.add(vhs);
     }
 
-    // --- SNES-ESQ VIDEO GAME SYSTEM IN UPPER TV STAND BAY ---
     const snesConsoleGroup = new THREE.Group();
     snesConsoleGroup.position.set(-0.22, 0.365, 0.14);
     entertainmentUnit.add(snesConsoleGroup);
@@ -1424,7 +1456,6 @@
     const snesTrimMat = new THREE.MeshLambertMaterial({ color: 0x8f8a9c });
     const snesPurpleMat = new THREE.MeshLambertMaterial({ color: 0x5c4b8a });
 
-    // Lower & Upper Console Chassis
     const snesBase = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.07, 0.48), snesTrimMat);
     snesBase.position.y = 0.035;
     snesConsoleGroup.add(snesBase);
@@ -1433,7 +1464,6 @@
     snesTopDeck.position.y = 0.095;
     snesConsoleGroup.add(snesTopDeck);
 
-    // Purple POWER & RESET Slide Switches + Front Controller Ports
     const pwrSwitch = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.025, 0.06), snesPurpleMat);
     pwrSwitch.position.set(-0.15, 0.125, 0.11);
     snesConsoleGroup.add(pwrSwitch);
@@ -1444,26 +1474,22 @@
 
     const consolePowerLed = new THREE.Mesh(
       new THREE.BoxGeometry(0.022, 0.015, 0.015),
-      new THREE.MeshBasicMaterial({ color: 0x3b1212 }) // Lights bright red when powered ON!
+      new THREE.MeshBasicMaterial({ color: 0x3b1212 })
     );
     consolePowerLed.position.set(-0.15, 0.122, 0.18);
     snesConsoleGroup.add(consolePowerLed);
 
-    // Front Controller Port Plugs
     [-0.12, 0.12].forEach(px => {
       const port = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.035, 0.03), new THREE.MeshLambertMaterial({ color: 0x26262a }));
       port.position.set(px, 0.04, 0.242);
       snesConsoleGroup.add(port);
     });
 
-    // --- STANDING IN THE SYSTEM ALREADY: LOW-SCALE 8-BIT "SYSTEM GENERIC FOOTBALL GAME" CART ---
     function make8BitGenericCartLabel() {
       const lc = document.createElement('canvas');
-      lc.width = 64; lc.height = 48; // Low-scale 8-bit pixel label!
+      lc.width = 64; lc.height = 48;
       const lg = lc.getContext('2d');
       lg.imageSmoothingEnabled = false;
-
-      // Retro 8-bit white/blue/black generic sports cart sticker
       lg.fillStyle = '#0e1b33';
       lg.fillRect(0, 0, 64, 48);
       lg.fillStyle = '#e8ecf2';
@@ -1471,8 +1497,6 @@
       lg.fillStyle = '#111111';
       lg.font = 'bold 8px "Courier New", monospace';
       lg.fillText('FOOTBALL', 8, 12);
-
-      // 8-bit pixel field & goalposts + pigskin icon
       lg.fillStyle = '#1f6e32';
       lg.fillRect(3, 17, 58, 28);
       lg.fillStyle = '#ffffff';
@@ -1480,13 +1504,10 @@
       lg.fillRect(24, 24, 14, 2);
       lg.fillRect(24, 18, 2, 7);
       lg.fillRect(36, 18, 2, 7);
-
-      // 8-bit football sprite
       lg.fillStyle = '#8c4218';
       lg.fillRect(26, 33, 10, 6);
       lg.fillStyle = '#ffffff';
       lg.fillRect(29, 35, 4, 2);
-
       const tex = new THREE.CanvasTexture(lc);
       tex.magFilter = THREE.NearestFilter;
       tex.minFilter = THREE.NearestFilter;
@@ -1499,10 +1520,9 @@
       new THREE.BoxGeometry(0.28, 0.19, 0.045),
       [cartShellMat, cartShellMat, cartShellMat, cartShellMat, cartLabelMat, cartShellMat]
     );
-    genericFootballCart.position.set(0, 0.18, -0.04); // Standing upright inside console slot!
+    genericFootballCart.position.set(0, 0.18, -0.04);
     snesConsoleGroup.add(genericFootballCart);
 
-    // --- WRAPPED CORD CONTROLLERS LEANING BESIDE THE CONSOLE ---
     const cordMat = new THREE.MeshLambertMaterial({ color: 0x16171a });
     [
       { x: 0.44, z: 0.16, rotY: -0.35, tiltZ: -0.22 },
@@ -1513,12 +1533,10 @@
       cGrp.rotation.y = ctrl.rotY;
       cGrp.rotation.z = ctrl.tiltZ;
 
-      // Dogbone SNES-style Controller Body leaning upright
       const padBody = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.16, 0.28), snesBodyMat);
       padBody.position.y = 0.09;
       cGrp.add(padBody);
 
-      // Dark Cross D-Pad & 4 Colored Face Buttons
       const dpadV = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.045, 0.016), cordMat);
       dpadV.position.set(0.025, 0.10, 0.08);
       const dpadH = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.016, 0.045), cordMat);
@@ -1535,7 +1553,6 @@
         cGrp.add(b);
       });
 
-      // Wrapped Black Controller Cord Loops Bundled Around the Pad
       for (let w = 0; w < 3; w++) {
         const wrapLoop = new THREE.Mesh(new THREE.TorusGeometry(0.088, 0.008, 6, 12), cordMat);
         wrapLoop.rotation.y = Math.PI / 2;
@@ -1546,7 +1563,6 @@
       entertainmentUnit.add(cGrp);
     });
 
-    // Generous Invisible Touch Hitbox Covering the Console & Inserted Cart
     const consoleHitBox = new THREE.Mesh(
       new THREE.BoxGeometry(0.88, 0.34, 0.65),
       new THREE.MeshBasicMaterial({ visible: false })
@@ -1554,7 +1570,6 @@
     consoleHitBox.position.set(-0.08, 0.52, 0.18);
     entertainmentUnit.add(consoleHitBox);
 
-    // --- 32-INCH CHARCOAL FAMILY CRT TELEVISION ON TOP OF THE STAND ---
     const crtCabinet = new THREE.Mesh(
       new THREE.BoxGeometry(1.48, 1.16, 0.92),
       new THREE.MeshLambertMaterial({ color: 0x26272b })
@@ -1638,12 +1653,12 @@
        ========================================================================= */
     let retroConsoleOn = false;
     const fgGame = {
-      phase: 'AIM',        // 'AIM' -> 'POWER' -> 'FLIGHT' -> 'RESULT'
+      phase: 'AIM',
       score: 0,
       yardLine: 25,
-      aimPos: 0.5,         // 0.0 .. 1.0 sweeping across crossbar
+      aimPos: 0.5,
       aimDir: 1,
-      powerPos: 0.0,       // 0.0 .. 1.0 rising power bar
+      powerPos: 0.0,
       powerDir: 1,
       flightT: 0,
       ballStartX: 100,
@@ -1655,9 +1670,7 @@
     };
 
     function resetFieldGoalAttempt(advanceYards = false) {
-      if (advanceYards) {
-        fgGame.yardLine = Math.min(55, fgGame.yardLine + 5);
-      }
+      if (advanceYards) fgGame.yardLine = Math.min(55, fgGame.yardLine + 5);
       fgGame.phase = 'AIM';
       fgGame.aimPos = 0.5;
       fgGame.aimDir = 1;
@@ -1673,12 +1686,10 @@
       consolePowerLed.material.color.setHex(retroConsoleOn ? 0xff2222 : 0x3b1212);
 
       if (retroConsoleOn) {
-        // Quick 8-bit boot flash & reset field goal game
         channelStaticTimer = 0.14;
         fgGame.score = 0;
         fgGame.yardLine = 25;
         resetFieldGoalAttempt(false);
-        // Glide camera to TV view so the player can tap the CRT to kick!
         zoomToTVWatch();
       }
     }
@@ -1696,11 +1707,9 @@
         fgGame.flightT = 0;
         AudioFX.bitKickSfx('KICK');
 
-        // Map aimPos (0..1) to screen X around the goalposts (uprights at x=76 and x=124)
         fgGame.ballStartX = 100;
         fgGame.ballTargetX = 48 + fgGame.aimPos * 104;
 
-        // Required power scales slightly with distance
         const minPowerNeeded = 0.34 + ((fgGame.yardLine - 25) / 30) * 0.24;
         const withinUprights = (fgGame.ballTargetX >= 79 && fgGame.ballTargetX <= 121);
         const enoughLeg = (fgGame.powerPos >= minPowerNeeded);
@@ -1708,15 +1717,10 @@
         fgGame.isGood = withinUprights && enoughLeg;
         fgGame.ballPeakY = Math.max(18, 92 - fgGame.powerPos * 68);
 
-        if (!enoughLeg) {
-          fgGame.resultMsg = 'SHORT!';
-        } else if (fgGame.ballTargetX < 79) {
-          fgGame.resultMsg = 'WIDE LEFT!';
-        } else if (fgGame.ballTargetX > 121) {
-          fgGame.resultMsg = 'WIDE RIGHT!';
-        } else {
-          fgGame.resultMsg = "IT'S GOOD! +3";
-        }
+        if (!enoughLeg) fgGame.resultMsg = 'SHORT!';
+        else if (fgGame.ballTargetX < 79) fgGame.resultMsg = 'WIDE LEFT!';
+        else if (fgGame.ballTargetX > 121) fgGame.resultMsg = 'WIDE RIGHT!';
+        else fgGame.resultMsg = "IT'S GOOD! +3";
       } else if (fgGame.phase === 'RESULT') {
         resetFieldGoalAttempt(fgGame.isGood);
       }
@@ -1726,7 +1730,6 @@
       const W = 200, H = 150;
       const speedScale = 1 + (fgGame.yardLine - 25) * 0.025;
 
-      // Update Mini-Game Physics
       if (fgGame.phase === 'AIM') {
         fgGame.aimPos += fgGame.aimDir * dt * 1.15 * speedScale;
         if (fgGame.aimPos >= 1) { fgGame.aimPos = 1; fgGame.aimDir = -1; }
@@ -1750,56 +1753,43 @@
         }
       } else if (fgGame.phase === 'RESULT') {
         fgGame.resultTimer -= dt;
-        if (fgGame.resultTimer <= 0) {
-          resetFieldGoalAttempt(fgGame.isGood);
-        }
+        if (fgGame.resultTimer <= 0) resetFieldGoalAttempt(fgGame.isGood);
       }
 
-      // --- STRICT BLACK & WHITE 8-BIT PIXEL RENDERER ---
       tvCtx.fillStyle = '#000000';
       tvCtx.fillRect(0, 0, W, H);
 
-      // Top 8-Bit Scoreboard Strip
       tvCtx.fillStyle = '#ffffff';
       tvCtx.fillRect(0, 0, W, 16);
       tvCtx.fillStyle = '#000000';
       tvCtx.font = 'bold 9px "Courier New", monospace';
       tvCtx.fillText(`8-BIT FG  PTS:${fgGame.score}  ${fgGame.yardLine}YD`, 8, 11);
 
-      // Horizon & Dithered 8-Bit Monochrome Turf Perspective Lines
       tvCtx.fillStyle = '#ffffff';
       tvCtx.fillRect(0, 62, W, 2);
-      // Perspective yard lines
       [74, 90, 110, 134].forEach((ly, idx) => {
-        for (let x = 6; x < W - 6; x += 6) {
-          tvCtx.fillRect(x, ly, 3, idx > 1 ? 2 : 1);
-        }
+        for (let x = 6; x < W - 6; x += 6) tvCtx.fillRect(x, ly, 3, idx > 1 ? 2 : 1);
       });
-      // Angled sideline perspective edges
       for (let y = 64; y < H; y += 2) {
         const inset = Math.floor(((H - y) / (H - 64)) * 46);
         tvCtx.fillRect(inset, y, 2, 2);
         tvCtx.fillRect(W - inset - 2, y, 2, 2);
       }
 
-      // Crisp White 8-Bit Goalposts (Center X = 100, Uprights at 76 & 124)
       tvCtx.fillStyle = '#ffffff';
-      tvCtx.fillRect(98, 52, 4, 12);     // Center gooseneck post
-      tvCtx.fillRect(76, 50, 48, 3);     // Crossbar
-      tvCtx.fillRect(76, 22, 3, 30);     // Left upright
-      tvCtx.fillRect(121, 22, 3, 30);    // Right upright
+      tvCtx.fillRect(98, 52, 4, 12);
+      tvCtx.fillRect(76, 50, 48, 3);
+      tvCtx.fillRect(76, 22, 3, 30);
+      tvCtx.fillRect(121, 22, 3, 30);
 
-      // Aiming Cursor Reticle Sweeping Across Crossbar
       const cursorX = Math.round(48 + fgGame.aimPos * 104);
       tvCtx.fillStyle = '#ffffff';
       tvCtx.fillRect(cursorX - 1, 24, 2, 24);
       tvCtx.fillRect(cursorX - 4, 35, 8, 2);
 
-      // Right-Side Vertical Power Gauge (B&W Pixel Meter)
       tvCtx.strokeStyle = '#ffffff';
       tvCtx.lineWidth = 2;
       tvCtx.strokeRect(178, 34, 12, 84);
-      // Minimum distance tick mark
       const reqFrac = 0.34 + ((fgGame.yardLine - 25) / 30) * 0.24;
       const tickY = Math.round(116 - reqFrac * 80);
       tvCtx.fillRect(174, tickY, 20, 2);
@@ -1807,48 +1797,40 @@
       const fillH = Math.round(fgGame.powerPos * 80);
       tvCtx.fillRect(180, 116 - fillH, 8, fillH);
 
-      // 8-Bit Kicker Sprite & Pixel Football
       let ballX = 100, ballY = 128, ballSize = 8;
       if (fgGame.phase === 'AIM' || fgGame.phase === 'POWER') {
-        // 8-bit kicker standing beside ball on tee
-        tvCtx.fillRect(82, 112, 6, 6);   // Helmet
-        tvCtx.fillRect(80, 118, 10, 10); // Jersey
-        tvCtx.fillRect(81, 128, 3, 8);   // Left leg
-        tvCtx.fillRect(86, 128, 3, 8);   // Right leg
+        tvCtx.fillRect(82, 112, 6, 6);
+        tvCtx.fillRect(80, 118, 10, 10);
+        tvCtx.fillRect(81, 128, 3, 8);
+        tvCtx.fillRect(86, 128, 3, 8);
       } else {
         const ft = fgGame.flightT;
         ballX = Math.round(fgGame.ballStartX + (fgGame.ballTargetX - fgGame.ballStartX) * ft);
-        // Parabolic arc peaking at ballPeakY and landing near crossbar/turf
         const endY = fgGame.isGood ? 36 : (fgGame.resultMsg === 'SHORT!' ? 64 : 42);
         ballY = Math.round((1 - ft) * (1 - ft) * 128 + 2 * (1 - ft) * ft * fgGame.ballPeakY + ft * ft * endY);
         ballSize = Math.max(3, Math.round(8 - ft * 5));
 
-        // Kicker follow-through pose
         tvCtx.fillRect(86, 110, 6, 6);
         tvCtx.fillRect(84, 116, 10, 10);
         tvCtx.fillRect(85, 126, 3, 8);
         tvCtx.fillRect(91, 122, 6, 3);
       }
 
-      // Draw Monochrome Pixel Football
       tvCtx.fillStyle = '#ffffff';
       tvCtx.fillRect(ballX - Math.floor(ballSize / 2), ballY - Math.floor(ballSize * 0.7), ballSize, Math.max(3, Math.round(ballSize * 1.4)));
       if (ballSize >= 6) {
         tvCtx.fillStyle = '#000000';
-        tvCtx.fillRect(ballX - 1, ballY - 2, 2, 4); // Laces
+        tvCtx.fillRect(ballX - 1, ballY - 2, 2, 4);
       }
 
-      // Action Prompt / Result Callout Banner
       tvCtx.fillStyle = '#000000';
       tvCtx.fillRect(36, 134, 128, 14);
       tvCtx.fillStyle = '#ffffff';
       tvCtx.font = 'bold 9px "Courier New", monospace';
       tvCtx.textAlign = 'center';
-      if (fgGame.phase === 'AIM') {
-        tvCtx.fillText('TAP TV: LOCK AIM', 100, 144);
-      } else if (fgGame.phase === 'POWER') {
-        tvCtx.fillText('TAP TV: KICK!', 100, 144);
-      } else if (fgGame.phase === 'RESULT') {
+      if (fgGame.phase === 'AIM') tvCtx.fillText('TAP TV: LOCK AIM', 100, 144);
+      else if (fgGame.phase === 'POWER') tvCtx.fillText('TAP TV: KICK!', 100, 144);
+      else if (fgGame.phase === 'RESULT') {
         tvCtx.fillRect(34, 68, 132, 20);
         tvCtx.strokeStyle = '#ffffff';
         tvCtx.strokeRect(34, 68, 132, 20);
@@ -1862,7 +1844,7 @@
     /* =========================================================================
        9. 5-CHANNEL CRT BROADCAST SYSTEM (CH 01 - CH 05)
        ========================================================================= */
-    let currentChannel = 2; // Boot onto CH 02 LIVE • GRIZDEN HOLIDAY PARADE
+    let currentChannel = 2;
     let channelStaticTimer = 0.0;
     let channelOsdTimer = 2.8;
     let chUpPressAnim = 0;
@@ -1897,17 +1879,13 @@
       if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1; ctx.stroke(); }
     }
 
-    // CH 01: Input • <Static> (or 8-Bit B&W Field Goal Game when Console is Powered On!)
     function renderCh01InputStatic(t) {
       const W = 200, H = 150;
       const img = tvCtx.createImageData(W, H);
       const d = img.data;
       for (let i = 0; i < d.length; i += 4) {
         const snow = Math.random() < 0.85 ? (Math.random() * 215) : 255;
-        d[i] = snow * 0.92;
-        d[i + 1] = snow * 0.96;
-        d[i + 2] = snow;
-        d[i + 3] = 255;
+        d[i] = snow * 0.92; d[i + 1] = snow * 0.96; d[i + 2] = snow; d[i + 3] = 255;
       }
       tvCtx.putImageData(img, 0, 0);
 
@@ -1926,7 +1904,6 @@
       tvGlowLight.color.setHex(0xb8c8d8);
     }
 
-    // CH 02: LIVE • GRIZDEN HOLIDAY PARADE
     function renderCh02GrizdenParade(t) {
       const W = 200, H = 150;
       tvCtx.fillStyle = '#5a8fd6';
@@ -2048,7 +2025,6 @@
       tvGlowLight.color.setHex(0x9ec4ff);
     }
 
-    // CH 03: LIVE • Grizz Hacksaw Sports Desk Update
     function renderCh03SportsDesk(t) {
       const W = 200, H = 150;
       tvCtx.fillStyle = '#0d1930';
@@ -2080,7 +2056,7 @@
         tvCtx.fillRect(runnerX - 12, 42, 7, 9);
         tvCtx.fillStyle = '#f6c65b';
         tvCtx.font = 'bold 7px "Courier New", monospace';
-        tvCtx.fillText('GRIZ 28 - BAY 21', 15, 24);
+        tvCtx.fillText('TYRANT 31 - 14', 15, 24);
       }
 
       const ax = 142;
@@ -2117,7 +2093,7 @@
       tvCtx.fillStyle = '#f6c65b';
       tvCtx.fillRect(0, 125, W, 2);
 
-      const tickerText = 'CH 03 LIVE • GRIZZ HACKSAW UPDATE: GRIZDEN BEARS CLINCH DIVISION • TACKLE FOOTBALL KICKOFF AT NOON • ';
+      const tickerText = 'CH 03 LIVE • GRIZZ HACKSAW UPDATE: TOUCHDOWN TYRANT CONTROLS THE RED ZONE • TACKLE FOOTBALL KICKOFF AT NOON • ';
       const tickOffset = Math.floor((t * 38) % (tickerText.length * 5.5));
       tvCtx.fillStyle = '#ffffff';
       tvCtx.font = 'bold 8px "Courier New", monospace';
@@ -2126,7 +2102,6 @@
       tvGlowLight.color.setHex(0x6e9ef5);
     }
 
-    // CH 04: Off-Air • SMPTE Color Bars
     function renderCh04SMPTEBars() {
       const W = 200, H = 150;
       const topH = 100, midH = 14, botH = 36;
@@ -2169,7 +2144,6 @@
       tvGlowLight.color.setHex(0xd4c8e8);
     }
 
-    // CH 05: LIVE • Seinfeld/Friends-esque Sitcom Re-Runs & 90s Aesthetic Commercials
     function renderCh05SitcomAndCommercials(t) {
       const W = 200, H = 150;
       const seg = Math.floor(t / 5.5) % 4;
@@ -2295,11 +2269,8 @@
         tvCtx.putImageData(img, 0, 0);
       } else {
         if (currentChannel === 1) {
-          if (retroConsoleOn) {
-            updateAndRender8BitFieldGoal(dt);
-          } else {
-            renderCh01InputStatic(t);
-          }
+          if (retroConsoleOn) updateAndRender8BitFieldGoal(dt);
+          else renderCh01InputStatic(t);
         } else if (currentChannel === 2) renderCh02GrizdenParade(t);
         else if (currentChannel === 3) renderCh03SportsDesk(t);
         else if (currentChannel === 4) renderCh04SMPTEBars();
@@ -2315,33 +2286,131 @@
         tvCtx.fillText(CHANNEL_OSD_LABELS[currentChannel], 113, 20);
       }
 
-      // Baked CRT Horizontal Scanlines Across All Channels
       tvCtx.fillStyle = 'rgba(0, 0, 0, 0.25)';
-      for (let y = 0; y < H; y += 3) {
-        tvCtx.fillRect(0, y, W, 1);
-      }
+      for (let y = 0; y < H; y += 3) tvCtx.fillRect(0, y, W, 1);
 
       tvScreenTex.needsUpdate = true;
     }
 
     /* =========================================================================
-       10. THE MAIN PROMINENT INTERACTIVE PRESENT (3D UNWRAP PHYSICS)
+       10. LLOYD'S 3-TIER NESTED MATRYOSHKA GIFT BOX SYSTEM
+           TIER 1: Large 2x Box (Candy-Cane Paper ONLY -> Lid)
+           TIER 2: Medium Box (Satin Bow & Ribbons -> Lid)
+           TIER 3: Small SNES-Sized Box (Tight Wrapping Paper -> Lid)
+           FINAL : Rotating GDFFL Tackle Football SNES Box!
        ========================================================================= */
     const heroGiftRoot = new THREE.Group();
-    heroGiftRoot.position.set(-0.22, 0.02, -1.15);
-    heroGiftRoot.rotation.y = 0.24;
+    heroGiftRoot.position.set(-0.22, 0.02, -0.95);
+    heroGiftRoot.rotation.y = 0.22;
     scene.add(heroGiftRoot);
 
-    const BOX_W = 0.82, BOX_H = 0.34, BOX_D = 0.62;
     const flyingDebris = [];
+    const cardboardBaseMat = new THREE.MeshLambertMaterial({ color: 0xe6dfd3 });
+    const cardboardLidMat  = new THREE.MeshLambertMaterial({ color: 0xf4efe6 });
 
-    const innerTray = new THREE.Mesh(
-      new THREE.BoxGeometry(BOX_W - 0.03, BOX_H - 0.04, BOX_D - 0.03),
-      new THREE.MeshLambertMaterial({ color: 0xe6dfd3 })
+    function makePaperFlaps(parentGrp, w, h, d, material, pad = 0.015) {
+      const panels = [];
+      [
+        { pw: w + pad * 2, ph: d + pad * 2, pos: [0, h + pad + 0.025, 0], rot: [-Math.PI / 2, 0, 0], vel: [0.02, 0.12, -0.06] },
+        { pw: w + pad * 2, ph: h + pad,     pos: [0, h / 2, d / 2 + pad], rot: [0, 0, 0],            vel: [0, 0.08, 0.12] },
+        { pw: d + pad * 2, ph: h + pad,     pos: [-w / 2 - pad, h / 2, 0], rot: [0, -Math.PI / 2, 0], vel: [-0.12, 0.08, 0] },
+        { pw: d + pad * 2, ph: h + pad,     pos: [w / 2 + pad, h / 2, 0],  rot: [0, Math.PI / 2, 0],  vel: [0.12, 0.08, 0] }
+      ].forEach(pd => {
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(pd.pw, pd.ph), material);
+        m.position.set(...pd.pos);
+        m.rotation.set(...pd.rot);
+        m.userData.burstVel = new THREE.Vector3(...pd.vel);
+        parentGrp.add(m);
+        panels.push(m);
+      });
+      return panels;
+    }
+
+    // --- TIER 1: LARGE 2X OUTER BOX (1.58 x 0.66 x 1.18) ---
+    const L_W = 1.58, L_H = 0.66, L_D = 1.18;
+    const largeBoxGroup = new THREE.Group();
+    heroGiftRoot.add(largeBoxGroup);
+
+    const largeTray = new THREE.Mesh(new THREE.BoxGeometry(L_W - 0.04, L_H - 0.05, L_D - 0.04), cardboardBaseMat);
+    largeTray.position.y = (L_H - 0.05) / 2;
+    largeBoxGroup.add(largeTray);
+
+    const largeLid = new THREE.Mesh(new THREE.BoxGeometry(L_W + 0.02, 0.11, L_D + 0.02), cardboardLidMat);
+    largeLid.position.y = L_H - 0.02;
+    largeBoxGroup.add(largeLid);
+
+    // Candy-Cane Wrapping Paper ONLY on the Large Outer Box (no bow)
+    const candyWrapMat = new THREE.MeshLambertMaterial({ map: candyCaneWrapTex, side: THREE.DoubleSide });
+    const tier1PaperPanels = makePaperFlaps(largeBoxGroup, L_W, L_H, L_D, candyWrapMat, 0.018);
+
+    // Physical Paper Gift Tag on Large Box Corner
+    const tagMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.26, 0.14),
+      new THREE.MeshLambertMaterial({ color: 0xf7f1e3 })
     );
-    innerTray.position.y = (BOX_H - 0.04) / 2;
-    heroGiftRoot.add(innerTray);
+    tagMesh.rotation.x = -Math.PI / 2;
+    tagMesh.rotation.z = -0.22;
+    tagMesh.position.set(0.45, L_H + 0.052, 0.34);
+    largeBoxGroup.add(tagMesh);
 
+    // --- TIER 2: MEDIUM BOW-WRAPPED BOX NESTED INSIDE (1.06 x 0.44 x 0.80) ---
+    const M_W = 1.06, M_H = 0.44, M_D = 0.80;
+    const mediumBoxGroup = new THREE.Group();
+    mediumBoxGroup.position.set(0, 0.03, 0);
+    heroGiftRoot.add(mediumBoxGroup);
+
+    const medTray = new THREE.Mesh(
+      new THREE.BoxGeometry(M_W - 0.03, M_H - 0.04, M_D - 0.03),
+      new THREE.MeshLambertMaterial({ color: 0x455c70 })
+    );
+    medTray.position.y = (M_H - 0.04) / 2;
+    mediumBoxGroup.add(medTray);
+
+    const medLid = new THREE.Mesh(
+      new THREE.BoxGeometry(M_W + 0.02, 0.09, M_D + 0.02),
+      new THREE.MeshLambertMaterial({ color: 0x567087 })
+    );
+    medLid.position.y = M_H - 0.02;
+    mediumBoxGroup.add(medLid);
+
+    // Medium Box Satin Cross-Ribbons & Sculpted 3D Gold Bow (Must be untied!)
+    const medRibbonGroup = new THREE.Group();
+    const ribbonMat = new THREE.MeshLambertMaterial({ color: GIFT_CONFIG.ribbonColor });
+    const medBandX = new THREE.Mesh(new THREE.BoxGeometry(M_W + 0.04, M_H + 0.075, 0.10), ribbonMat);
+    medBandX.position.y = M_H / 2 + 0.005;
+    medRibbonGroup.add(medBandX);
+
+    const medBandZ = new THREE.Mesh(new THREE.BoxGeometry(0.10, M_H + 0.08, M_D + 0.04), ribbonMat);
+    medBandZ.position.y = M_H / 2 + 0.005;
+    medRibbonGroup.add(medBandZ);
+
+    for (let b = 0; b < 4; b++) {
+      const loop = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.032, 6, 12), ribbonMat);
+      loop.position.set(Math.cos(b * Math.PI / 2) * 0.09, M_H + 0.10, Math.sin(b * Math.PI / 2) * 0.09);
+      loop.rotation.y = b * Math.PI / 2;
+      loop.rotation.x = 0.55;
+      medRibbonGroup.add(loop);
+    }
+    mediumBoxGroup.add(medRibbonGroup);
+
+    // --- TIER 3: FINAL SMALL SNES-SIZED TIGHTLY WRAPPED GIFT BOX (0.72 x 0.15 x 0.53) ---
+    const S_W = 0.72, S_H = 0.15, S_D = 0.53;
+    const smallBoxGroup = new THREE.Group();
+    smallBoxGroup.position.set(0, 0.05, 0);
+    heroGiftRoot.add(smallBoxGroup);
+
+    const smallLid = new THREE.Mesh(
+      new THREE.BoxGeometry(S_W, 0.04, S_D),
+      new THREE.MeshLambertMaterial({ color: 0xe8eef5 })
+    );
+    smallLid.position.y = S_H - 0.01;
+    smallBoxGroup.add(smallLid);
+
+    // Tightly Wrapped Inner Wrapping Paper Panels Around the SNES Game Box
+    const innerSmallWrapMat = new THREE.MeshLambertMaterial({ map: innerSmallWrapTex, side: THREE.DoubleSide });
+    const tier3PaperPanels = makePaperFlaps(smallBoxGroup, S_W, S_H, S_D, innerSmallWrapMat, 0.006);
+
+    // --- FINAL REVEAL: SNES "GDFFL TACKLE FOOTBALL" GAME BOX INSIDE ---
     const frontArtMat = new THREE.MeshLambertMaterial({ map: makeSNESFrontBoxTexture() });
     const backArtMat = new THREE.MeshLambertMaterial({ map: makeSNESBackBoxTexture() });
     const boxEdgeMat = new THREE.MeshLambertMaterial({ color: 0x15171c });
@@ -2349,79 +2418,41 @@
       new THREE.BoxGeometry(0.68, 0.11, 0.49),
       [boxEdgeMat, boxEdgeMat, frontArtMat, backArtMat, boxEdgeMat, boxEdgeMat]
     );
-    snesGameBox.position.set(0, 0.12, 0);
+    snesGameBox.position.set(0, 0.11, 0);
     heroGiftRoot.add(snesGameBox);
 
-    const boxLid = new THREE.Mesh(
-      new THREE.BoxGeometry(BOX_W, 0.09, BOX_D),
-      new THREE.MeshLambertMaterial({ color: 0xf2ece1 })
-    );
-    boxLid.position.y = BOX_H - 0.02;
-    heroGiftRoot.add(boxLid);
-
-    const wrapMat = new THREE.MeshLambertMaterial({ map: wrapTex, side: THREE.DoubleSide });
-    const paperPanels = [];
-    [
-      { w: BOX_W + 0.02, h: BOX_D + 0.02, pos: [0, BOX_H + 0.032, 0], rot: [-Math.PI / 2, 0, 0], vel: [0.02, 0.11, -0.06] },
-      { w: BOX_W + 0.02, h: BOX_H + 0.03, pos: [0, BOX_H / 2, BOX_D / 2 + 0.012], rot: [0, 0, 0], vel: [0, 0.07, 0.11] },
-      { w: BOX_D + 0.02, h: BOX_H + 0.03, pos: [-BOX_W / 2 - 0.012, BOX_H / 2, 0], rot: [0, -Math.PI / 2, 0], vel: [-0.11, 0.07, 0] },
-      { w: BOX_D + 0.02, h: BOX_H + 0.03, pos: [BOX_W / 2 + 0.012, BOX_H / 2, 0], rot: [0, Math.PI / 2, 0], vel: [0.11, 0.07, 0] }
-    ].forEach(pd => {
-      const pMesh = new THREE.Mesh(new THREE.PlaneGeometry(pd.w, pd.h), wrapMat);
-      pMesh.position.set(...pd.pos);
-      pMesh.rotation.set(...pd.rot);
-      pMesh.userData.burstVel = new THREE.Vector3(...pd.vel);
-      heroGiftRoot.add(pMesh);
-      paperPanels.push(pMesh);
-    });
-
-    const ribbonGroup = new THREE.Group();
-    const ribbonMat = new THREE.MeshLambertMaterial({ color: GIFT_CONFIG.ribbonColor });
-    const ribBandX = new THREE.Mesh(new THREE.BoxGeometry(BOX_W + 0.035, BOX_H + 0.075, 0.09), ribbonMat);
-    ribBandX.position.y = BOX_H / 2 + 0.005;
-    ribbonGroup.add(ribBandX);
-
-    const ribBandZ = new THREE.Mesh(new THREE.BoxGeometry(0.09, BOX_H + 0.08, BOX_D + 0.035), ribbonMat);
-    ribBandZ.position.y = BOX_H / 2 + 0.005;
-    ribbonGroup.add(ribBandZ);
-
-    for (let b = 0; b < 4; b++) {
-      const loop = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.028, 6, 12), ribbonMat);
-      loop.position.set(Math.cos(b * Math.PI / 2) * 0.08, BOX_H + 0.09, Math.sin(b * Math.PI / 2) * 0.08);
-      loop.rotation.y = b * Math.PI / 2;
-      loop.rotation.x = 0.55;
-      ribbonGroup.add(loop);
-    }
-    heroGiftRoot.add(ribbonGroup);
-
-    const tagMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.18, 0.10),
-      new THREE.MeshLambertMaterial({ color: 0xf7f1e3 })
-    );
-    tagMesh.rotation.x = -Math.PI / 2;
-    tagMesh.rotation.z = -0.25;
-    tagMesh.position.set(0.22, BOX_H + 0.046, 0.16);
-    ribbonGroup.add(tagMesh);
-
+    // Generous Touch Hit-Box Covering the Large Outer Present
     const giftHitBox = new THREE.Mesh(
-      new THREE.BoxGeometry(1.08, 0.72, 0.90),
+      new THREE.BoxGeometry(1.78, 1.05, 1.38),
       new THREE.MeshBasicMaterial({ visible: false })
     );
-    giftHitBox.position.y = 0.25;
+    giftHitBox.position.y = 0.42;
     heroGiftRoot.add(giftHitBox);
 
     /* =========================================================================
-       11. STATE MACHINE & PURE TOUCH-DRAG INTERACTION
+       11. 3-TIER NESTED UNWRAPPING STATE MACHINE & TOUCH-DRAG PHYSICS
+       =========================================================================
+       Stages:
+         'ROOM_OVERVIEW'  -> Room overview with large 2x candy-cane gift under tree
+         'T1_PAPER'       -> Tier 1: Tear off candy-cane wrapping paper
+         'T1_LID'         -> Tier 1: Lift off large box lid (reveals Medium Box)
+         'T2_RIBBON'      -> Tier 2: Untie & pull off bow/ribbon on Medium Box
+         'T2_LID'         -> Tier 2: Lift off Medium Box lid (reveals Small SNES-sized Box)
+         'T3_PAPER'       -> Tier 3: Tear off tight wrapping paper on Small Box
+         'T3_LID'         -> Tier 3: Pop off Small Box lid
+         'GAME_REVEALED'  -> Rotating GDFFL Tackle Football SNES Box!
+         'CRT_ZOOM_LAUNCH'-> Zoom into 32" CRT TV -> Static -> Launch Game
        ========================================================================= */
     let state = 'ROOM_OVERVIEW';
 
     const CAM_POSES = {
-      room:    { pos: new THREE.Vector3(0.05, 1.48, 1.95),  look: new THREE.Vector3(-0.05, 1.05, -1.95) },
-      // TV_WATCH frames both the 32" CRT screen AND the SNES console/cartridge below it!
-      tvWatch: { pos: new THREE.Vector3(0.92, 1.14, -0.45), look: new THREE.Vector3(1.52, 0.98, -2.20) },
-      gift:    { pos: new THREE.Vector3(-0.18, 0.98, -0.12), look: new THREE.Vector3(-0.22, 0.24, -1.15) },
-      reveal:  { pos: new THREE.Vector3(-0.18, 0.88, -0.05), look: new THREE.Vector3(-0.22, 0.52, -0.88) },
-      crt:     { pos: new THREE.Vector3(1.22, 1.33, -1.22),  look: new THREE.Vector3(1.55, 1.33, -2.25) }
+      room:      { pos: new THREE.Vector3(0.05, 1.54, 2.15),   look: new THREE.Vector3(-0.08, 1.02, -1.95) },
+      tvWatch:   { pos: new THREE.Vector3(0.96, 1.14, -0.45),  look: new THREE.Vector3(1.58, 0.98, -2.20) },
+      giftLarge: { pos: new THREE.Vector3(-0.18, 1.36, 0.35),  look: new THREE.Vector3(-0.22, 0.36, -0.95) },
+      giftMed:   { pos: new THREE.Vector3(-0.18, 1.12, 0.12),  look: new THREE.Vector3(-0.22, 0.28, -0.95) },
+      giftSmall: { pos: new THREE.Vector3(-0.18, 0.92, -0.04), look: new THREE.Vector3(-0.22, 0.18, -0.95) },
+      reveal:    { pos: new THREE.Vector3(-0.18, 0.88, -0.02), look: new THREE.Vector3(-0.22, 0.52, -0.82) },
+      crt:       { pos: new THREE.Vector3(1.26, 1.33, -1.22),  look: new THREE.Vector3(1.62, 1.33, -2.25) }
     };
 
     const targetCamPos = CAM_POSES.room.pos.clone();
@@ -2459,23 +2490,87 @@
     }
 
     function zoomToPresent() {
-      targetCamPos.copy(CAM_POSES.gift.pos);
-      targetLookAt.copy(CAM_POSES.gift.look);
       yawLook = 0; pitchLook = 0;
       backRoomBtn.style.display = 'inline-block';
 
-      if (!ribbonGroup.userData.removed) {
-        state = 'UNWRAP_RIBBON';
+      if (tier1PaperPanels.length > 0) {
+        state = 'T1_PAPER';
+        targetCamPos.copy(CAM_POSES.giftLarge.pos);
+        targetLookAt.copy(CAM_POSES.giftLarge.look);
         giftTagCard.style.display = 'block';
-      } else if (paperPanels.length > 0) {
-        state = 'UNWRAP_PAPER';
-        giftTagCard.style.display = 'block';
-      } else if (!boxLid.userData.removed) {
-        state = 'UNWRAP_LID';
+      } else if (!largeLid.userData.removed) {
+        state = 'T1_LID';
+        targetCamPos.copy(CAM_POSES.giftLarge.pos);
+        targetLookAt.copy(CAM_POSES.giftLarge.look);
         giftTagCard.style.display = 'none';
+      } else if (!medRibbonGroup.userData.removed) {
+        state = 'T2_RIBBON';
+        targetCamPos.copy(CAM_POSES.giftMed.pos);
+        targetLookAt.copy(CAM_POSES.giftMed.look);
+        giftTagCard.style.display = 'none';
+      } else if (!medLid.userData.removed) {
+        state = 'T2_LID';
+        targetCamPos.copy(CAM_POSES.giftMed.pos);
+        targetLookAt.copy(CAM_POSES.giftMed.look);
+      } else if (tier3PaperPanels.length > 0) {
+        state = 'T3_PAPER';
+        targetCamPos.copy(CAM_POSES.giftSmall.pos);
+        targetLookAt.copy(CAM_POSES.giftSmall.look);
+      } else if (!smallLid.userData.removed) {
+        state = 'T3_LID';
+        targetCamPos.copy(CAM_POSES.giftSmall.pos);
+        targetLookAt.copy(CAM_POSES.giftSmall.look);
       } else {
         enterGameRevealState();
       }
+    }
+
+    function advanceTier1Lid() {
+      if (largeLid.userData.removed) return;
+      largeLid.userData.removed = true;
+      AudioFX.lidPopFanfare();
+      detachWithPhysics(largeLid, new THREE.Vector3(0.04, 0.16, -0.09), new THREE.Vector3(-0.08, 0.05, 0.07));
+      // Drop outer box walls down slightly so the Medium Bow-Wrapped Box stands cleanly revealed!
+      largeTray.scale.y = 0.25;
+      largeTray.position.y = 0.07;
+      state = 'T2_RIBBON';
+      targetCamPos.copy(CAM_POSES.giftMed.pos);
+      targetLookAt.copy(CAM_POSES.giftMed.look);
+    }
+
+    function advanceTier2Ribbon(dx = 1) {
+      if (medRibbonGroup.userData.removed) return;
+      medRibbonGroup.userData.removed = true;
+      AudioFX.ribbonWhoosh();
+      detachWithPhysics(
+        medRibbonGroup,
+        new THREE.Vector3((dx >= 0 ? 1 : -1) * 0.06, 0.14, -0.05),
+        new THREE.Vector3(0.08, 0.14, 0.09)
+      );
+      dragAccum = 0;
+      state = 'T2_LID';
+    }
+
+    function advanceTier2Lid() {
+      if (medLid.userData.removed) return;
+      medLid.userData.removed = true;
+      AudioFX.lidPopFanfare();
+      detachWithPhysics(medLid, new THREE.Vector3(-0.04, 0.15, -0.08), new THREE.Vector3(-0.09, 0.06, 0.08));
+      // Lower medium box rim so the final small SNES-sized tightly wrapped box is front and center!
+      medTray.scale.y = 0.22;
+      medTray.position.y = 0.05;
+      dragAccum = 0;
+      state = 'T3_PAPER';
+      targetCamPos.copy(CAM_POSES.giftSmall.pos);
+      targetLookAt.copy(CAM_POSES.giftSmall.look);
+    }
+
+    function advanceTier3Lid() {
+      if (smallLid.userData.removed) return;
+      smallLid.userData.removed = true;
+      AudioFX.lidPopFanfare();
+      detachWithPhysics(smallLid, new THREE.Vector3(0.03, 0.14, -0.07), new THREE.Vector3(-0.10, 0.06, 0.08));
+      enterGameRevealState();
     }
 
     function enterGameRevealState() {
@@ -2571,43 +2666,60 @@
         yawLook = THREE.MathUtils.clamp(yawLook - dx * 0.0025, -0.45, 0.45);
         pitchLook = THREE.MathUtils.clamp(pitchLook - dy * 0.0018, -0.20, 0.25);
       }
-      else if (state === 'UNWRAP_RIBBON') {
-        ribbonGroup.rotation.z = Math.sin(dragAccum * 0.15) * 0.08;
-        if (dragAccum > 48 && !ribbonGroup.userData.removed) {
-          ribbonGroup.userData.removed = true;
-          AudioFX.ribbonWhoosh();
-          detachWithPhysics(
-            ribbonGroup,
-            new THREE.Vector3((dx >= 0 ? 1 : -1) * 0.06, 0.13, -0.05),
-            new THREE.Vector3(0.08, 0.14, 0.09)
-          );
+      // TIER 1: Tear off Candy-Cane Wrapping Paper
+      else if (state === 'T1_PAPER') {
+        heroGiftRoot.rotation.y += dx * 0.0035;
+        if (dragAccum > 38 && tier1PaperPanels.length > 0) {
           dragAccum = 0;
-          state = 'UNWRAP_PAPER';
-        }
-      }
-      else if (state === 'UNWRAP_PAPER') {
-        heroGiftRoot.rotation.y += dx * 0.004;
-        if (dragAccum > 40 && paperPanels.length > 0) {
-          dragAccum = 0;
-          const panel = paperPanels.shift();
+          const panel = tier1PaperPanels.shift();
           AudioFX.paperRip();
           detachWithPhysics(panel, panel.userData.burstVel, new THREE.Vector3(0.14, 0.09, 0.12));
-          if (paperPanels.length === 0) {
+          if (tier1PaperPanels.length === 0) {
+            tagMesh.visible = false;
             giftTagCard.style.display = 'none';
-            state = 'UNWRAP_LID';
+            state = 'T1_LID';
           }
         }
       }
-      else if (state === 'UNWRAP_LID') {
-        if ((dy < -6 && dragAccum > 32) || dragAccum > 60) {
-          if (!boxLid.userData.removed) {
-            boxLid.userData.removed = true;
-            AudioFX.lidPopFanfare();
-            detachWithPhysics(boxLid, new THREE.Vector3(0.03, 0.15, -0.08), new THREE.Vector3(-0.10, 0.06, 0.08));
-            enterGameRevealState();
+      // TIER 1: Lift off Large Outer Lid -> Reveals Medium Box
+      else if (state === 'T1_LID') {
+        if ((dy < -6 && dragAccum > 30) || dragAccum > 56) {
+          advanceTier1Lid();
+        }
+      }
+      // TIER 2: Untie & Pull off Bow & Ribbon on Medium Box
+      else if (state === 'T2_RIBBON') {
+        medRibbonGroup.rotation.z = Math.sin(dragAccum * 0.16) * 0.09;
+        if (dragAccum > 44) {
+          advanceTier2Ribbon(dx);
+        }
+      }
+      // TIER 2: Lift off Medium Box Lid -> Reveals Small SNES-sized Gift Box
+      else if (state === 'T2_LID') {
+        if ((dy < -6 && dragAccum > 30) || dragAccum > 56) {
+          advanceTier2Lid();
+        }
+      }
+      // TIER 3: Tear off Tight Wrapping Paper on Small SNES-sized Box
+      else if (state === 'T3_PAPER') {
+        smallBoxGroup.rotation.y += dx * 0.005;
+        if (dragAccum > 36 && tier3PaperPanels.length > 0) {
+          dragAccum = 0;
+          const panel = tier3PaperPanels.shift();
+          AudioFX.paperRip();
+          detachWithPhysics(panel, panel.userData.burstVel, new THREE.Vector3(0.15, 0.10, 0.12));
+          if (tier3PaperPanels.length === 0) {
+            state = 'T3_LID';
           }
         }
       }
+      // TIER 3: Pop off Small Lid -> Reveals Rotating GDFFL SNES Game Box
+      else if (state === 'T3_LID') {
+        if ((dy < -6 && dragAccum > 28) || dragAccum > 52) {
+          advanceTier3Lid();
+        }
+      }
+      // FINAL: Rotate Revealed GDFFL Tackle Football SNES Box
       else if (state === 'GAME_REVEALED') {
         snesGameBox.rotation.y += dx * 0.013;
         snesGameBox.rotation.x += dy * 0.011;
@@ -2622,7 +2734,6 @@
       if (totalDragDist < 14 && state !== 'CRT_ZOOM_LAUNCH') {
         raycaster.setFromCamera(pointerNDC, camera);
 
-        // 1. Check physical CRT Bezel Channel Up / Channel Down buttons first
         if (raycaster.intersectObject(chUpHit, false).length > 0) {
           changeTVChannel(1);
           return;
@@ -2632,19 +2743,16 @@
           return;
         }
 
-        // 2. Check SNES Console / Generic Football Cart click (Powers ON/OFF when on CH 01!)
         if (raycaster.intersectObjects([consoleHitBox, genericFootballCart], false).length > 0) {
           if (currentChannel === 1) {
             toggleRetroConsolePower();
           } else {
-            // Subtle mechanical switch click if tapped while TV is on another channel
             AudioFX.consolePowerBeep(false);
             if (state === 'ROOM_OVERVIEW') zoomToTVWatch();
           }
           return;
         }
 
-        // 3. When playing the 8-bit B&W Field Goal game on CH 01, tapping the CRT kicks!
         if (currentChannel === 1 && retroConsoleOn) {
           if (raycaster.intersectObjects([crtGlassMesh, crtCabinet], false).length > 0) {
             handleFieldGoalTap();
@@ -2652,7 +2760,6 @@
           }
         }
 
-        // 4. Room Overview interactions (Zoom to TV or Zoom to Present)
         if (state === 'ROOM_OVERVIEW') {
           if (raycaster.intersectObjects([crtGlassMesh, crtCabinet], false).length > 0) {
             zoomToTVWatch();
@@ -2664,21 +2771,17 @@
             return;
           }
         }
-        else if (state === 'UNWRAP_RIBBON' && !ribbonGroup.userData.removed) {
-          if (raycaster.intersectObject(giftHitBox, false).length > 0) {
-            ribbonGroup.userData.removed = true;
-            AudioFX.ribbonWhoosh();
-            detachWithPhysics(ribbonGroup, new THREE.Vector3(0.05, 0.13, -0.05), new THREE.Vector3(0.08, 0.14, 0.09));
-            state = 'UNWRAP_PAPER';
-          }
+        else if (state === 'T1_LID') {
+          if (raycaster.intersectObject(giftHitBox, false).length > 0) advanceTier1Lid();
         }
-        else if (state === 'UNWRAP_LID' && !boxLid.userData.removed) {
-          if (raycaster.intersectObject(giftHitBox, false).length > 0) {
-            boxLid.userData.removed = true;
-            AudioFX.lidPopFanfare();
-            detachWithPhysics(boxLid, new THREE.Vector3(0.03, 0.15, -0.08), new THREE.Vector3(-0.10, 0.06, 0.08));
-            enterGameRevealState();
-          }
+        else if (state === 'T2_RIBBON') {
+          if (raycaster.intersectObject(giftHitBox, false).length > 0) advanceTier2Ribbon(1);
+        }
+        else if (state === 'T2_LID') {
+          if (raycaster.intersectObject(giftHitBox, false).length > 0) advanceTier2Lid();
+        }
+        else if (state === 'T3_LID') {
+          if (raycaster.intersectObject(giftHitBox, false).length > 0) advanceTier3Lid();
         }
         else if (state === 'GAME_REVEALED') {
           if (raycaster.intersectObject(snesGameBox, false).length > 0) {
@@ -2706,7 +2809,6 @@
       const dt = Math.min(0.05, Math.max(0.001, t - prevTime));
       prevTime = t;
 
-      // Tactile spring-back on CRT Bezel CH ▲ / CH ▼ buttons
       if (chUpPressAnim > 0) {
         chUpPressAnim = Math.max(0, chUpPressAnim - dt * 6);
         chUpBtnMesh.position.z = 0.472 - Math.sin(chUpPressAnim * Math.PI) * 0.016;
@@ -2716,13 +2818,11 @@
         chDownBtnMesh.position.z = 0.472 - Math.sin(chDownPressAnim * Math.PI) * 0.016;
       }
 
-      // Twinkling Tree Lights & Star
       starTopper.rotation.y = t * 0.9;
       fairyBulbs.forEach(b => {
         b.scale.setScalar(0.65 + Math.sin(t * 4.2 + b.userData.phase) * 0.35);
       });
 
-      // Fireplace Flicker & Falling Snow Outside Window
       hearthLight.intensity = 0.78 + Math.sin(t * 17) * 0.10 + Math.cos(t * 29) * 0.06;
       flameMesh.scale.y = 0.9 + Math.sin(t * 19) * 0.14;
 
@@ -2732,7 +2832,6 @@
         if (f.position.y < -0.68) f.position.y = 0.72;
       });
 
-      // Live 5-Channel CRT Broadcast & 8-Bit Field Goal Engine
       if (state !== 'CRT_ZOOM_LAUNCH') {
         renderActiveCRTChannel(t, dt);
       } else {
@@ -2750,7 +2849,6 @@
         heroGiftRoot.position.y = 0.02 + Math.abs(Math.sin(t * 2.2)) * 0.016;
       }
 
-      // 3D Unwrapping Debris Physics
       for (let i = flyingDebris.length - 1; i >= 0; i--) {
         const d = flyingDebris[i];
         d.position.add(d.userData.vel);
@@ -2770,9 +2868,8 @@
         }
       }
 
-      // Floating Revealed SNES Game Box Presentation
       if (state === 'GAME_REVEALED') {
-        const hoverPos = new THREE.Vector3(-0.20, 0.56 + Math.sin(t * 2.5) * 0.02, -0.78);
+        const hoverPos = new THREE.Vector3(-0.20, 0.56 + Math.sin(t * 2.5) * 0.02, -0.72);
         snesGameBox.position.lerp(hoverPos, 0.10);
         if (!isTouching) {
           snesGameBox.rotation.x = THREE.MathUtils.lerp(snesGameBox.rotation.x, Math.PI * 0.42, 0.06);
@@ -2780,7 +2877,6 @@
         }
       }
 
-      // Smooth N64 Camera Glide
       const lerpSpeed = state === 'CRT_ZOOM_LAUNCH' ? 0.12 : 0.075;
       camera.position.lerp(targetCamPos, lerpSpeed);
       currentLookAt.lerp(targetLookAt, lerpSpeed);

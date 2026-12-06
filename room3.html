@@ -13,7 +13,7 @@
       --cream: #f7f1e3;
       --berry: #b8292f;
       --hunter: #244736;
-      --panel: rgba(14, 24, 19, 0.88);
+      --panel: rgba(14, 24, 19, 0.90);
     }
     * {
       box-sizing: border-box;
@@ -40,7 +40,7 @@
       touch-action: none;
     }
 
-    /* Minimal Diegetic HUD — Zero Unwrapping Instructions */
+    /* Minimal Diegetic HUD */
     #hud {
       position: fixed;
       inset: 0;
@@ -82,7 +82,7 @@
       cursor: pointer;
     }
 
-    /* Clean Paper Gift Tag: Strictly TO: and FROM: */
+    /* Bottom Cards (Gift Tag + Pulled Book Reader Card) */
     .hud-bottom {
       display: flex;
       flex-direction: column;
@@ -125,10 +125,67 @@
     .tag-label {
       color: #244736;
     }
+
+    /* Pulled Football Book Title & Blurb Card */
+    #book-reader-card {
+      pointer-events: auto;
+      background: rgba(247, 241, 227, 0.97);
+      color: #1c1815;
+      border: 3px solid #244736;
+      border-radius: 7px;
+      padding: 12px 16px;
+      width: min(92vw, 350px);
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.75);
+      display: none;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .book-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 10px;
+      font-weight: bold;
+      color: #b8292f;
+      letter-spacing: 0.8px;
+    }
+    .book-title {
+      font-size: 15px;
+      font-weight: bold;
+      color: #13291e;
+      line-height: 1.25;
+    }
+    .book-author {
+      font-size: 11px;
+      font-style: italic;
+      color: #594a3c;
+    }
+    .book-blurb {
+      font-size: 11.5px;
+      color: #29231f;
+      line-height: 1.4;
+      margin-top: 2px;
+      border-top: 1px dashed rgba(36, 71, 54, 0.35);
+      padding-top: 6px;
+    }
+    .book-shelve-btn {
+      align-self: flex-end;
+      margin-top: 4px;
+      background: #244736;
+      color: #f7f1e3;
+      border: none;
+      border-radius: 4px;
+      padding: 5px 10px;
+      font-family: inherit;
+      font-size: 10px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
     #back-room-btn {
       pointer-events: auto;
       display: none;
-      background: rgba(16, 28, 22, 0.90);
+      background: rgba(16, 28, 22, 0.92);
       color: #d8cfc2;
       border: 1px solid rgba(255, 255, 255, 0.25);
       padding: 6px 13px;
@@ -183,6 +240,18 @@
         <div class="tag-row"><span class="tag-label">TO:</span> <span id="tag-to-val"></span></div>
         <div class="tag-row"><span class="tag-label">FROM:</span> <span id="tag-from-val"></span></div>
       </div>
+
+      <div id="book-reader-card">
+        <div class="book-meta">
+          <span id="book-genre">GRIDIRON CLASSICS</span>
+          <span id="book-callnum">4TH-&-1</span>
+        </div>
+        <div class="book-title" id="book-title">TITLE</div>
+        <div class="book-author" id="book-author">By Author</div>
+        <div class="book-blurb" id="book-blurb">Blurb</div>
+        <button class="book-shelve-btn" id="btn-shelve-book">SLIDE BACK ON SHELF</button>
+      </div>
+
       <div id="back-room-btn" role="button">▼ BACK</div>
     </div>
   </div>
@@ -887,7 +956,7 @@
     }
 
     /* =========================================================================
-       3. WEB AUDIO SYNTHESIZER (Holiday Chimes, Train Whistle, Channel & Kick SFX)
+       3. WEB AUDIO SYNTHESIZER
        ========================================================================= */
     const AudioFX = {
       ctx: null,
@@ -941,10 +1010,42 @@
         }, 290);
       },
 
+      bookSlide() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(190, now);
+        osc.frequency.exponentialRampToValueAtTime(340, now + 0.14);
+        g.gain.setValueAtTime(0.08, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+        osc.connect(g);
+        g.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.17);
+      },
+
+      bowStrainTug(tugNum) {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'triangle';
+        const baseF = 240 + tugNum * 75;
+        osc.frequency.setValueAtTime(baseF, now);
+        osc.frequency.exponentialRampToValueAtTime(baseF * 1.35, now + 0.09);
+        g.gain.setValueAtTime(0.09, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.10);
+        osc.connect(g);
+        g.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.11);
+      },
+
       trainWhistle() {
         if (!this.enabled || !this.ctx) return;
         const now = this.ctx.currentTime;
-        // Classic 2-chime toy steam whistle ("Toot-tooooot!") + track clickety-clack
         [
           { start: 0.0, dur: 0.22 },
           { start: 0.30, dur: 0.52 }
@@ -1100,9 +1201,9 @@
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
         osc.type = 'triangle';
-        osc.frequency.setValueAtTime(320, now);
-        osc.frequency.exponentialRampToValueAtTime(740, now + 0.18);
-        gain.gain.setValueAtTime(0.09, now);
+        osc.frequency.setValueAtTime(340, now);
+        osc.frequency.exponentialRampToValueAtTime(820, now + 0.18);
+        gain.gain.setValueAtTime(0.10, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.20);
         osc.connect(gain);
         gain.connect(this.ctx.destination);
@@ -1193,7 +1294,6 @@
       return tex;
     }
 
-    // Muted Hunter-Evergreen Plush Carpet matched to #244736
     const carpetTex = makeN64Texture((g, w, h) => {
       g.fillStyle = '#1f382b'; g.fillRect(0, 0, w, h);
       for (let y = 0; y < h; y += 2) {
@@ -1206,32 +1306,17 @@
     });
     carpetTex.repeat.set(8, 8);
 
-    // #244736 Hunter Green Striped Wallpaper + Dark Pine Wainscoting
     const wallTex = makeN64Texture((g, w, h) => {
       g.fillStyle = '#244736'; g.fillRect(0, 0, w, h);
       g.fillStyle = '#1d3b2c';
       for (let x = 0; x < w; x += 16) g.fillRect(x, 0, 6, h);
-      // Thin gold/cream pinstripe accent
       g.fillStyle = 'rgba(246, 198, 91, 0.16)';
       for (let x = 8; x < w; x += 16) g.fillRect(x, 0, 1, h);
-      // Lower Dark Hunter-Pine Wainscoting
       g.fillStyle = '#3d2817'; g.fillRect(0, h - 42, w, 6);
       g.fillStyle = '#14291f'; g.fillRect(0, h - 36, w, 36);
     });
     wallTex.repeat.set(4, 1);
 
-    const brickTex = makeN64Texture((g, w, h) => {
-      g.fillStyle = '#5c2822'; g.fillRect(0, 0, w, h);
-      g.fillStyle = '#8c837a';
-      for (let y = 0; y < h; y += 16) {
-        g.fillRect(0, y, w, 2);
-        const off = (y / 16) % 2 === 0 ? 0 : 16;
-        for (let x = off; x < w; x += 32) g.fillRect(x, y, 2, 16);
-      }
-    });
-    brickTex.repeat.set(2, 2);
-
-    // Hunter Green & Crimson Holiday Plaid Wrapping Paper
     const wrapTex = makeN64Texture((g, w, h) => {
       g.fillStyle = GIFT_CONFIG.wrapPrimaryColor; g.fillRect(0, 0, w, h);
       g.fillStyle = GIFT_CONFIG.wrapStripeColor;
@@ -1246,7 +1331,6 @@
       }
     });
 
-    // Tacky Shimmering Silver-and-Magenta Metallic Tinsel Texture
     const tinselTex = makeN64Texture((g, w, h) => {
       g.fillStyle = '#b8c4d4';
       g.fillRect(0, 0, w, h);
@@ -1271,16 +1355,15 @@
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
     container.appendChild(renderer.domElement);
 
-    scene.add(new THREE.AmbientLight(0xeef7f2, 0.62));
+    scene.add(new THREE.AmbientLight(0xeef7f2, 0.64));
 
-    // Cool Electric-Blue & Warm White Glow from the Artificial Blue Tinsel Tree
     const treeBlueLight = new THREE.PointLight(0x70b8ff, 1.15, 11);
     treeBlueLight.position.set(-1.35, 2.1, -1.8);
     scene.add(treeBlueLight);
 
-    const hearthLight = new THREE.PointLight(0xff6b2b, 0.85, 8);
-    hearthLight.position.set(-3.4, 0.9, -1.2);
-    scene.add(hearthLight);
+    const shelfLampLight = new THREE.PointLight(0xffdfb0, 0.85, 8);
+    shelfLampLight.position.set(-3.1, 1.65, -0.95);
+    scene.add(shelfLampLight);
 
     const tvGlowLight = new THREE.PointLight(0x9ec4ff, 0.62, 6.5);
     tvGlowLight.position.set(1.45, 1.25, -1.7);
@@ -1290,7 +1373,6 @@
     floor.rotation.x = -Math.PI / 2;
     scene.add(floor);
 
-    // Deep Hunter-Forest Oval Rug
     const rug = new THREE.Mesh(new THREE.CylinderGeometry(1.90, 1.90, 0.02, 24), new THREE.MeshLambertMaterial({ color: 0x132b20 }));
     rug.scale.set(1.38, 1, 0.92);
     rug.position.set(0.0, 0.01, -1.15);
@@ -1339,39 +1421,269 @@
       windowGroup.add(bar);
     });
 
-    // Brick Fireplace & Hunter/Gold Stockings
-    const fireplace = new THREE.Group();
-    fireplace.position.set(-3.85, 0, -1.35);
-    fireplace.rotation.y = Math.PI / 2;
-    scene.add(fireplace);
+    /* =========================================================================
+       5B. INTERACTIVE FOOTBALL BOOKSHELF ON LEFT WALL (REPLACES FIREPLACE)
+       ========================================================================= */
+    const FOOTBALL_BOOKS = [
+      {
+        title: "4TH & INCHES: A MEMOIR",
+        author: "By Coach Cliffhanger",
+        genre: "AUTOBIOGRAPHY",
+        callNum: "4TH-1",
+        color: "#b8292f",
+        spineLabel: "4TH & INCHES",
+        blurb: "An emotional roller-coaster exploring why punting on 4th-and-1 from the opponent's 38-yard line builds character (and ruins Thanksgiving)."
+      },
+      {
+        title: "HOLD MY BLITZ",
+        author: "By Ray 'Nose Tackle' Raji",
+        genre: "DEFENSIVE STRATEGY",
+        callNum: "DT-90",
+        color: "#244736",
+        spineLabel: "HOLD MY BLITZ",
+        blurb: "Chapter 1: How to eat a double-team block before lunch. Chapter 2: Celebratory belly dances for big men."
+      },
+      {
+        title: "THE ART OF THE FALSE START",
+        author: "By L. Tackle",
+        genre: "PHILOSOPHY",
+        callNum: "FLAG-5",
+        color: "#1e4e8c",
+        spineLabel: "FALSE START",
+        blurb: "Moving half a millisecond before the snap isn't a 5-yard penalty—it's avant-garde interpretive jazz."
+      },
+      {
+        title: "50 SHADES OF GRIDIRON",
+        author: "By Turf Toe",
+        genre: "ROMANCE",
+        callNum: "MUD-97",
+        color: "#6e2747",
+        spineLabel: "50 SHADES",
+        blurb: "A steamy tale of grass stains, chin-strap chafing, and forbidden eye-black in the fourth-quarter rain."
+      },
+      {
+        title: "TO KILL A MOCKING-PUNT",
+        author: "By Harper Long-Snapper",
+        genre: "LITERARY CLASSIC",
+        callNum: "KICK-4",
+        color: "#7a4a24",
+        spineLabel: "MOCKING-PUNT",
+        blurb: "One brave special-teams gunner stands up for hang-time justice in a league obsessed with going for two."
+      },
+      {
+        title: "HAIL MARY & FULL OF GRACE",
+        author: "By Father Time-Out",
+        genre: "SPIRITUAL",
+        callNum: "0:01",
+        color: "#8f342e",
+        spineLabel: "HAIL MARY",
+        blurb: "Closing your eyes, chucking it 62 yards into triple coverage, and praying the ref left his yellow hankie at home."
+      },
+      {
+        title: "PREVENT DEFENSE FOR DUMMIES",
+        author: "By Coach Soft-Zone",
+        genre: "SELF-HELP",
+        callNum: "ZONE-0",
+        color: "#c47c1d",
+        spineLabel: "PREVENT DEF.",
+        blurb: "Step-by-step instructions on how to turn a comfortable 14-point lead into a last-second heart attack."
+      },
+      {
+        title: "CHICKEN SOUP FOR THE BENCHWARMER",
+        author: "By Clipboard Charlie",
+        genre: "INSPIRATIONAL",
+        callNum: "3RD-QB",
+        color: "#2b6e66",
+        spineLabel: "BENCHWARMER",
+        blurb: "101 heartwarming stories about holding a headset wire, signaling fake plays, and staying hydrated."
+      },
+      {
+        title: "THE CATCH-22 YARD LINE",
+        author: "By Joseph Heller-Back",
+        genre: "SATIRE",
+        callNum: "VAR-22",
+        color: "#43386b",
+        spineLabel: "CATCH-22 YD",
+        blurb: "To be ruled a catch, you must make a football move; to make a football move, the play must already be over."
+      },
+      {
+        title: "GREAT EXPECTATIONS: PRESEASON",
+        author: "By Charles First-Rounder",
+        genre: "TRAGEDY",
+        callNum: "0-16",
+        color: "#3b4754",
+        spineLabel: "PRESEASON",
+        blurb: "Going 4-0 in August before reality hits Week 1 like an unblocked middle linebacker."
+      },
+      {
+        title: "LORD OF THE TURF RINGS",
+        author: "By J.R.R. Pigskin",
+        genre: "FANTASY",
+        callNum: "SUPER-I",
+        color: "#592b1e",
+        spineLabel: "TURF RINGS",
+        blurb: "One Lombardi Trophy to rule them all, and in the Sunday afternoon darkness bind them."
+      },
+      {
+        title: "THE TIGHT END'S GUIDE TO THE GALAXY",
+        author: "By Douglas Seam-Route",
+        genre: "SCI-FI",
+        callNum: "TE-88",
+        color: "#1b593c",
+        spineLabel: "TIGHT END",
+        blurb: "Rule #1: Don't Panic. Rule #2: Always know where your towel and your flat route are."
+      }
+    ];
 
-    const hearthBody = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.85, 0.65), new THREE.MeshLambertMaterial({ map: brickTex }));
-    hearthBody.position.y = 0.925;
-    fireplace.add(hearthBody);
+    const bookshelfGroup = new THREE.Group();
+    bookshelfGroup.position.set(-3.78, 0, -0.85);
+    bookshelfGroup.rotation.y = Math.PI / 2;
+    scene.add(bookshelfGroup);
 
-    const mantel = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.14, 0.78), oakMat);
-    mantel.position.y = 1.88;
-    fireplace.add(mantel);
+    const shelfDarkOak = new THREE.MeshLambertMaterial({ color: 0x3b2313 });
+    const shelfTrimOak = new THREE.MeshLambertMaterial({ color: 0x54341e });
 
-    const fireBox = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.85, 0.25), new THREE.MeshBasicMaterial({ color: 0x1a0d0a }));
-    fireBox.position.set(0, 0.48, 0.24);
-    fireplace.add(fireBox);
+    // Bookcase Frame (2.15m wide x 2.35m tall x 0.44m deep)
+    const bcBack = new THREE.Mesh(new THREE.BoxGeometry(2.15, 2.35, 0.06), shelfDarkOak);
+    bcBack.position.set(0, 1.175, -0.19);
+    bookshelfGroup.add(bcBack);
 
-    const flameMesh = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.48, 6), new THREE.MeshBasicMaterial({ color: 0xff7b1c }));
-    flameMesh.position.set(0, 0.38, 0.28);
-    fireplace.add(flameMesh);
+    [-1.04, 1.04].forEach(sx => {
+      const side = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.35, 0.44), shelfTrimOak);
+      side.position.set(sx, 1.175, 0);
+      bookshelfGroup.add(side);
+    });
 
-    [-0.72, -0.24, 0.24, 0.72].forEach((sx, i) => {
-      const stGrp = new THREE.Group();
-      stGrp.position.set(sx, 1.62, 0.41);
-      const cuff = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.12, 0.08), new THREE.MeshLambertMaterial({ color: 0xf5efe6 }));
-      const col = i % 2 === 0 ? 0x244736 : 0xb8292f;
-      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.34, 0.07), new THREE.MeshLambertMaterial({ color: col }));
-      leg.position.y = -0.22;
-      const toe = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.14, 0.07), new THREE.MeshLambertMaterial({ color: col }));
-      toe.position.set(0.05, -0.34, 0);
-      stGrp.add(cuff, leg, toe);
-      fireplace.add(stGrp);
+    // Top Crown & 4 Horizontal Shelves
+    const bcTop = new THREE.Mesh(new THREE.BoxGeometry(2.24, 0.10, 0.48), shelfTrimOak);
+    bcTop.position.set(0, 2.36, 0.01);
+    bookshelfGroup.add(bcTop);
+
+    const shelfYLevels = [0.22, 0.78, 1.34, 1.90];
+    shelfYLevels.forEach(sy => {
+      const plank = new THREE.Mesh(new THREE.BoxGeometry(2.04, 0.055, 0.42), shelfTrimOak);
+      plank.position.set(0, sy, 0);
+      bookshelfGroup.add(plank);
+    });
+
+    // Helper to paint vertical spine label + gold bands on each clickable 3D book
+    function makeBookSpineTexture(book) {
+      const bc = document.createElement('canvas');
+      bc.width = 48; bc.height = 192;
+      const bg = bc.getContext('2d');
+      bg.fillStyle = book.color;
+      bg.fillRect(0, 0, 48, 192);
+
+      // Gold foil library bands
+      bg.fillStyle = '#f6c65b';
+      bg.fillRect(4, 14, 40, 4);
+      bg.fillRect(4, 22, 40, 2);
+      bg.fillRect(4, 166, 40, 2);
+      bg.fillRect(4, 172, 40, 4);
+
+      // Vertical Spine Title
+      bg.save();
+      bg.translate(25, 96);
+      bg.rotate(-Math.PI / 2);
+      bg.fillStyle = '#f7f1e3';
+      bg.font = 'bold 12px "Courier New", monospace';
+      bg.textAlign = 'center';
+      bg.textBaseline = 'middle';
+      bg.fillText(book.spineLabel, 0, 0);
+      bg.restore();
+
+      const tex = new THREE.CanvasTexture(bc);
+      tex.magFilter = THREE.LinearFilter;
+      tex.minFilter = THREE.LinearFilter;
+      return tex;
+    }
+
+    const pageEdgeMat = new THREE.MeshLambertMaterial({ color: 0xf0e7d5 });
+    const interactiveBooks = [];
+    let pulledBookMesh = null;
+
+    // Populate the top 3 shelves with the 12 interactive football books + decorative bookends
+    FOOTBALL_BOOKS.forEach((book, idx) => {
+      const row = Math.floor(idx / 4); // 0 = top shelf, 1 = middle, 2 = lower-mid
+      const col = idx % 4;
+      const shelfBaseY = shelfYLevels[2 - row] + 0.028;
+
+      const bWidth = 0.085 + (idx % 3) * 0.012;
+      const bHeight = 0.36 + (idx % 2) * 0.04;
+      const bDepth = 0.28;
+
+      const coverMat = new THREE.MeshLambertMaterial({ color: book.color });
+      const spineMat = new THREE.MeshLambertMaterial({ map: makeBookSpineTexture(book) });
+
+      // BoxGeometry faces: +x(cover), -x(cover), +y(pages), -y(pages), +z(SPINE facing room!), -z(pages)
+      const bookMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(bWidth, bHeight, bDepth),
+        [coverMat, coverMat, pageEdgeMat, pageEdgeMat, spineMat, pageEdgeMat]
+      );
+
+      const lx = -0.68 + col * 0.44 + ((idx % 2) * 0.03);
+      const ly = shelfBaseY + bHeight / 2;
+      const lz = 0.03;
+
+      bookMesh.position.set(lx, ly, lz);
+      bookshelfGroup.add(bookMesh);
+
+      bookMesh.userData = {
+        book,
+        homePos: new THREE.Vector3(lx, ly, lz),
+        homeRot: new THREE.Euler(0, 0, 0)
+      };
+      interactiveBooks.push(bookMesh);
+    });
+
+    // Decorative Bronze Football Bookend & Mini Trophy on Bottom Shelf
+    const trophyBase = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.08, 0.18), shelfDarkOak);
+    trophyBase.position.set(-0.45, shelfYLevels[0] + 0.07, 0.04);
+    bookshelfGroup.add(trophyBase);
+    const trophyBall = new THREE.Mesh(
+      new THREE.SphereGeometry(0.085, 8, 6),
+      new THREE.MeshLambertMaterial({ color: 0xf6c65b })
+    );
+    trophyBall.scale.set(1.3, 0.85, 0.85);
+    trophyBall.position.set(-0.45, shelfYLevels[0] + 0.18, 0.04);
+    bookshelfGroup.add(trophyBall);
+
+    const bookshelfHitBox = new THREE.Mesh(
+      new THREE.BoxGeometry(2.15, 2.35, 0.45),
+      new THREE.MeshBasicMaterial({ visible: false })
+    );
+    bookshelfHitBox.position.set(0, 1.18, 0);
+    bookshelfGroup.add(bookshelfHitBox);
+
+    function openBookReader(bookMesh) {
+      if (pulledBookMesh && pulledBookMesh !== bookMesh) {
+        shelveActiveBook(true);
+      }
+      pulledBookMesh = bookMesh;
+      AudioFX.bookSlide();
+
+      const b = bookMesh.userData.book;
+      document.getElementById('book-genre').textContent = b.genre;
+      document.getElementById('book-callnum').textContent = b.callNum;
+      document.getElementById('book-title').textContent = b.title;
+      document.getElementById('book-author').textContent = b.author;
+      document.getElementById('book-blurb').textContent = b.blurb;
+
+      const card = document.getElementById('book-reader-card');
+      card.style.borderColor = b.color;
+      card.style.display = 'flex';
+    }
+
+    function shelveActiveBook(silent = false) {
+      if (!pulledBookMesh) return;
+      if (!silent) AudioFX.bookSlide();
+      pulledBookMesh = null;
+      document.getElementById('book-reader-card').style.display = 'none';
+    }
+
+    document.getElementById('btn-shelve-book').addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      shelveActiveBook();
     });
 
     /* =========================================================================
@@ -1381,7 +1693,6 @@
     treeGroup.position.set(-1.55, 0, -2.15);
     scene.add(treeGroup);
 
-    // Chrome Tripod Tree Stand & Silver Foil Skirt
     const treeSkirt = new THREE.Mesh(
       new THREE.CylinderGeometry(0.92, 1.02, 0.025, 16),
       new THREE.MeshLambertMaterial({ color: 0x2a4e6e })
@@ -1396,36 +1707,32 @@
     metalPole.position.y = 0.37;
     treeGroup.add(metalPole);
 
-    // Artificial Cobalt-Blue PVC Pine Branches (Distinctive 90s Blue Color!)
     const bluePineMat = new THREE.MeshLambertMaterial({ color: 0x1e60c4, flatShading: true });
     const bluePineHighlightMat = new THREE.MeshLambertMaterial({ color: 0x2f7ae5, flatShading: true });
 
-    const blueTiers = [
+    [
       { r: 1.08, h: 0.88, y: 0.84, mat: bluePineMat },
       { r: 0.94, h: 0.84, y: 1.35, mat: bluePineHighlightMat },
       { r: 0.79, h: 0.78, y: 1.84, mat: bluePineMat },
       { r: 0.63, h: 0.70, y: 2.30, mat: bluePineHighlightMat },
       { r: 0.46, h: 0.62, y: 2.71, mat: bluePineMat },
       { r: 0.29, h: 0.52, y: 3.06, mat: bluePineHighlightMat }
-    ];
-    blueTiers.forEach((t, idx) => {
+    ].forEach((t, idx) => {
       const cone = new THREE.Mesh(new THREE.ConeGeometry(t.r, t.h, 8), t.mat);
       cone.position.y = t.y;
       cone.rotation.y = idx * 0.42;
       treeGroup.add(cone);
     });
 
-    // Tacky Thick Metallic Silver & Hot-Pink Tinsel Garland Rings + Hanging Icicle Strands
     const tinselMat = new THREE.MeshLambertMaterial({ map: tinselTex });
-    const tinselRings = [
+    [
       { r: 0.96, y: 0.64, tiltX: 0.08, tiltZ: -0.06 },
       { r: 0.83, y: 1.15, tiltX: -0.07, tiltZ: 0.08 },
       { r: 0.69, y: 1.64, tiltX: 0.09, tiltZ: 0.05 },
       { r: 0.54, y: 2.12, tiltX: -0.06, tiltZ: -0.08 },
       { r: 0.38, y: 2.56, tiltX: 0.07, tiltZ: 0.06 },
       { r: 0.23, y: 2.94, tiltX: -0.05, tiltZ: 0.05 }
-    ];
-    tinselRings.forEach(tr => {
+    ].forEach(tr => {
       const garland = new THREE.Mesh(new THREE.TorusGeometry(tr.r, 0.048, 6, 18), tinselMat);
       garland.rotation.x = Math.PI / 2 + tr.tiltX;
       garland.rotation.y = tr.tiltZ;
@@ -1433,7 +1740,6 @@
       treeGroup.add(garland);
     });
 
-    // Tacky Vertical Silver Tinsel Icicle Strips Draped on Branch Tips
     const icicleMat = new THREE.MeshBasicMaterial({ color: 0xe8f2ff, side: THREE.DoubleSide });
     for (let s = 0; s < 28; s++) {
       const frac = (s % 5) / 5;
@@ -1446,12 +1752,10 @@
       treeGroup.add(strip);
     }
 
-    // Tacky Silver-Foil & Neon-Gold Starburst Topper
     const starTopper = new THREE.Mesh(new THREE.OctahedronGeometry(0.21, 0), new THREE.MeshBasicMaterial({ color: 0xffe66d }));
     starTopper.position.y = 3.42;
     treeGroup.add(starTopper);
 
-    // Retro Neon/Pastel Ornaments & Blinking Multi-Lights
     const tackyOrnaments = [0xff47d1, 0xf6c65b, 0x39ff14, 0xffffff, 0xff5252];
     const fairyBulbs = [];
     for (let i = 0; i < 48; i++) {
@@ -1483,7 +1787,6 @@
     trackGroup.position.set(0, 0.02, 0);
     treeGroup.add(trackGroup);
 
-    // Outer & Inner Steel Rails
     const railMat = new THREE.MeshLambertMaterial({ color: 0xb0bac7 });
     const outerRail = new THREE.Mesh(new THREE.TorusGeometry(TRACK_RADIUS + 0.045, 0.012, 5, 36), railMat);
     outerRail.rotation.x = Math.PI / 2;
@@ -1495,7 +1798,6 @@
     innerRail.position.y = 0.018;
     trackGroup.add(innerRail);
 
-    // 28 Wooden Railroad Ties Around the Circle
     const tieMat = new THREE.MeshLambertMaterial({ color: 0x3b2313 });
     for (let tIdx = 0; tIdx < 28; tIdx++) {
       const ang = (tIdx / 28) * Math.PI * 2;
@@ -1505,14 +1807,12 @@
       trackGroup.add(tie);
     }
 
-    // Build Articulated 3-Car Toy Train (Locomotive + Coal Tender + Red Caboose)
     const trainCars = [];
     const locoBlackMat = new THREE.MeshLambertMaterial({ color: 0x181a1f });
     const locoHunterMat = new THREE.MeshLambertMaterial({ color: 0x244736 });
     const cabooseRedMat = new THREE.MeshLambertMaterial({ color: 0xb8292f });
     const brassGoldMat = new THREE.MeshBasicMaterial({ color: 0xf6c65b });
 
-    // Car 0: Steam Locomotive
     const locoGroup = new THREE.Group();
     const boiler = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.19, 8), locoBlackMat);
     boiler.rotation.x = Math.PI / 2;
@@ -1539,7 +1839,6 @@
     trackGroup.add(locoGroup);
     trainCars.push({ mesh: locoGroup, angleOffset: 0 });
 
-    // Car 1: Coal Tender Car
     const tenderGroup = new THREE.Group();
     const tenderBody = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.08, 0.16), locoHunterMat);
     tenderBody.position.y = 0.065;
@@ -1550,7 +1849,6 @@
     trackGroup.add(tenderGroup);
     trainCars.push({ mesh: tenderGroup, angleOffset: -0.23 });
 
-    // Car 2: Classic Red Caboose
     const cabooseGroup = new THREE.Group();
     const cabooseBody = new THREE.Mesh(new THREE.BoxGeometry(0.105, 0.095, 0.17), cabooseRedMat);
     cabooseBody.position.y = 0.072;
@@ -1561,7 +1859,6 @@
     trackGroup.add(cabooseGroup);
     trainCars.push({ mesh: cabooseGroup, angleOffset: -0.45 });
 
-    // Generous Invisible Touch Ring Collider over the Track & Train
     const trainHitRing = new THREE.Mesh(
       new THREE.CylinderGeometry(TRACK_RADIUS + 0.24, TRACK_RADIUS + 0.24, 0.26, 20),
       new THREE.MeshBasicMaterial({ visible: false })
@@ -1569,11 +1866,10 @@
     trainHitRing.position.y = 0.13;
     trackGroup.add(trainHitRing);
 
-    // Train Single-Lap State & Positioning Helper
     const trainState = {
-      baseAngle: 0.65,     // Parked prominently near the front-right of the tree
-      lapRemaining: 0,     // > 0 when actively running its 1 full lap (2 * Math.PI)
-      speed: 1.55,         // Radians per second (~4 seconds per full lap)
+      baseAngle: 0.65,
+      lapRemaining: 0,
+      speed: 1.55,
       chugAccum: 0
     };
 
@@ -1581,7 +1877,6 @@
       trainCars.forEach(car => {
         const a = trainState.baseAngle + car.angleOffset;
         car.mesh.position.set(Math.cos(a) * TRACK_RADIUS, 0.015, Math.sin(a) * TRACK_RADIUS);
-        // Tangent heading vector along clockwise/counter-clockwise circular track
         car.mesh.rotation.y = -a;
       });
     }
@@ -1589,21 +1884,9 @@
 
     function startTrainOneLap() {
       AudioFX.trainWhistle();
-      // If already mid-lap, top up to complete a full fresh lap; otherwise start 1 full 2π lap
       trainState.lapRemaining = Math.PI * 2;
       trainState.chugAccum = 0;
     }
-
-    // Secondary Decorative Presents Tucked Outside the Track
-    [
-      { x: -2.65, z: -1.65, w: 0.36, h: 0.24, d: 0.32, c: 0x24549c },
-      { x: -2.45, z: -2.85, w: 0.34, h: 0.30, d: 0.34, c: 0xd49b27 }
-    ].forEach(g => {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(g.w, g.h, g.d), new THREE.MeshLambertMaterial({ color: g.c }));
-      m.position.set(g.x, g.h / 2, g.z);
-      m.rotation.y = (g.x * 2.1) % 0.6;
-      scene.add(m);
-    });
 
     /* =========================================================================
        7. 32-INCH FAMILY CRT TV, TV STAND CUBBY WITH SNES CONSOLE, INSERTED
@@ -1647,7 +1930,6 @@
       entertainmentUnit.add(vhs);
     }
 
-    // SNES-esq Video Game System in Upper TV Stand Bay
     const snesConsoleGroup = new THREE.Group();
     snesConsoleGroup.position.set(-0.22, 0.365, 0.14);
     entertainmentUnit.add(snesConsoleGroup);
@@ -1774,7 +2056,6 @@
     consoleHitBox.position.set(-0.08, 0.52, 0.18);
     entertainmentUnit.add(consoleHitBox);
 
-    // 32-Inch Charcoal Family CRT Television
     const crtCabinet = new THREE.Mesh(
       new THREE.BoxGeometry(1.48, 1.16, 0.92),
       new THREE.MeshLambertMaterial({ color: 0x26272b })
@@ -2501,10 +2782,10 @@
     }
 
     /* =========================================================================
-       10. THE MAIN PROMINENT INTERACTIVE PRESENT (3D UNWRAP PHYSICS)
+       10. THE MAIN PROMINENT INTERACTIVE PRESENT (EXTRA-TIGHT 4-TUG BOW!)
        ========================================================================= */
     const heroGiftRoot = new THREE.Group();
-    heroGiftRoot.position.set(-0.22, 0.02, -0.95);
+    heroGiftRoot.position.set(0.08, 0.02, -0.78);
     heroGiftRoot.rotation.y = 0.24;
     scene.add(heroGiftRoot);
 
@@ -2551,23 +2832,34 @@
       paperPanels.push(pMesh);
     });
 
+    // Extra-Tight Double-Knotted Satin Cross-Ribbons & Multi-Loop Bow (Needs 4 Taps/Tugs!)
     const ribbonGroup = new THREE.Group();
     const ribbonMat = new THREE.MeshLambertMaterial({ color: GIFT_CONFIG.ribbonColor });
-    const ribBandX = new THREE.Mesh(new THREE.BoxGeometry(BOX_W + 0.035, BOX_H + 0.075, 0.09), ribbonMat);
+    const ribBandX = new THREE.Mesh(new THREE.BoxGeometry(BOX_W + 0.035, BOX_H + 0.075, 0.095), ribbonMat);
     ribBandX.position.y = BOX_H / 2 + 0.005;
     ribbonGroup.add(ribBandX);
 
-    const ribBandZ = new THREE.Mesh(new THREE.BoxGeometry(0.09, BOX_H + 0.08, BOX_D + 0.035), ribbonMat);
+    const ribBandZ = new THREE.Mesh(new THREE.BoxGeometry(0.095, BOX_H + 0.08, BOX_D + 0.035), ribbonMat);
     ribBandZ.position.y = BOX_H / 2 + 0.005;
     ribbonGroup.add(ribBandZ);
 
-    for (let b = 0; b < 4; b++) {
-      const loop = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.028, 6, 12), ribbonMat);
-      loop.position.set(Math.cos(b * Math.PI / 2) * 0.08, BOX_H + 0.09, Math.sin(b * Math.PI / 2) * 0.08);
-      loop.rotation.y = b * Math.PI / 2;
-      loop.rotation.x = 0.55;
-      ribbonGroup.add(loop);
+    const bowCluster = new THREE.Group();
+    bowCluster.position.y = BOX_H + 0.09;
+    ribbonGroup.add(bowCluster);
+
+    // 6-loop extra-tight double knot bow
+    for (let b = 0; b < 6; b++) {
+      const loop = new THREE.Mesh(new THREE.TorusGeometry(0.095, 0.028, 6, 12), ribbonMat);
+      const ang = (b / 6) * Math.PI * 2;
+      loop.position.set(Math.cos(ang) * 0.075, 0, Math.sin(ang) * 0.075);
+      loop.rotation.y = ang;
+      loop.rotation.x = 0.58;
+      bowCluster.add(loop);
     }
+    const centerKnot = new THREE.Mesh(new THREE.SphereGeometry(0.048, 8, 6), ribbonMat);
+    centerKnot.position.y = 0.02;
+    bowCluster.add(centerKnot);
+
     heroGiftRoot.add(ribbonGroup);
 
     const tagMesh = new THREE.Mesh(
@@ -2587,16 +2879,20 @@
     heroGiftRoot.add(giftHitBox);
 
     /* =========================================================================
-       11. STATE MACHINE & PURE TOUCH-DRAG INTERACTION
+       11. STATE MACHINE & PURE TOUCH-DRAG INTERACTION (4-TUG BOW MECHANIC)
        ========================================================================= */
     let state = 'ROOM_OVERVIEW';
+    let bowTugs = 0;
+    const BOW_TUGS_REQUIRED = 4;
+    let bowRecoilAnim = 0;
 
     const CAM_POSES = {
-      room:    { pos: new THREE.Vector3(0.05, 1.48, 1.95),  look: new THREE.Vector3(-0.05, 1.05, -1.95) },
-      tvWatch: { pos: new THREE.Vector3(0.92, 1.14, -0.45), look: new THREE.Vector3(1.52, 0.98, -2.20) },
-      gift:    { pos: new THREE.Vector3(-0.18, 0.98, 0.06), look: new THREE.Vector3(-0.22, 0.24, -0.95) },
-      reveal:  { pos: new THREE.Vector3(-0.18, 0.88, 0.12), look: new THREE.Vector3(-0.22, 0.52, -0.68) },
-      crt:     { pos: new THREE.Vector3(1.22, 1.33, -1.22), look: new THREE.Vector3(1.55, 1.33, -2.25) }
+      room:      { pos: new THREE.Vector3(0.05, 1.48, 1.95),  look: new THREE.Vector3(-0.05, 1.05, -1.95) },
+      tvWatch:   { pos: new THREE.Vector3(0.92, 1.14, -0.45), look: new THREE.Vector3(1.52, 0.98, -2.20) },
+      bookshelf: { pos: new THREE.Vector3(-1.82, 1.38, -0.82), look: new THREE.Vector3(-3.75, 1.24, -0.85) },
+      gift:      { pos: new THREE.Vector3(0.10, 0.98, 0.22),  look: new THREE.Vector3(0.08, 0.24, -0.78) },
+      reveal:    { pos: new THREE.Vector3(0.10, 0.88, 0.28),  look: new THREE.Vector3(0.08, 0.52, -0.52) },
+      crt:       { pos: new THREE.Vector3(1.22, 1.33, -1.22), look: new THREE.Vector3(1.55, 1.33, -2.25) }
     };
 
     const targetCamPos = CAM_POSES.room.pos.clone();
@@ -2623,7 +2919,38 @@
       flyingDebris.push(obj);
     }
 
+    function tugTightBow(dirSign = 1) {
+      if (ribbonGroup.userData.removed) return;
+      bowTugs++;
+      bowRecoilAnim = 1.0;
+
+      if (bowTugs < BOW_TUGS_REQUIRED) {
+        // Knot loosens slightly and shifts with each tug, resisting until tug #4
+        AudioFX.bowStrainTug(bowTugs);
+        bowCluster.scale.set(
+          1 + bowTugs * 0.07,
+          1 + bowTugs * 0.14,
+          1 + bowTugs * 0.07
+        );
+        bowCluster.rotation.y += dirSign * 0.42;
+        heroGiftRoot.rotation.z = dirSign * 0.045;
+      } else {
+        // 4th tap/tug finally pops the extra-tight bow & ribbons free!
+        ribbonGroup.userData.removed = true;
+        heroGiftRoot.rotation.z = 0;
+        AudioFX.ribbonWhoosh();
+        detachWithPhysics(
+          ribbonGroup,
+          new THREE.Vector3(dirSign * 0.06, 0.14, -0.05),
+          new THREE.Vector3(0.08, 0.15, 0.09)
+        );
+        dragAccum = 0;
+        state = 'UNWRAP_PAPER';
+      }
+    }
+
     function zoomToTVWatch() {
+      shelveActiveBook(true);
       state = 'TV_WATCH';
       targetCamPos.copy(CAM_POSES.tvWatch.pos);
       targetLookAt.copy(CAM_POSES.tvWatch.look);
@@ -2633,7 +2960,17 @@
       channelOsdTimer = 2.6;
     }
 
+    function zoomToBookshelf() {
+      state = 'BOOKSHELF_VIEW';
+      targetCamPos.copy(CAM_POSES.bookshelf.pos);
+      targetLookAt.copy(CAM_POSES.bookshelf.look);
+      yawLook = 0; pitchLook = 0;
+      giftTagCard.style.display = 'none';
+      backRoomBtn.style.display = 'inline-block';
+    }
+
     function zoomToPresent() {
+      shelveActiveBook(true);
       targetCamPos.copy(CAM_POSES.gift.pos);
       targetLookAt.copy(CAM_POSES.gift.look);
       yawLook = 0; pitchLook = 0;
@@ -2664,6 +3001,7 @@
     backRoomBtn.addEventListener('pointerdown', (e) => {
       e.stopPropagation();
       if (state === 'CRT_ZOOM_LAUNCH') return;
+      shelveActiveBook(true);
       state = 'ROOM_OVERVIEW';
       targetCamPos.copy(CAM_POSES.room.pos);
       targetLookAt.copy(CAM_POSES.room.look);
@@ -2676,6 +3014,7 @@
       if (state === 'CRT_ZOOM_LAUNCH') return;
       state = 'CRT_ZOOM_LAUNCH';
       retroConsoleOn = false;
+      shelveActiveBook(true);
       document.getElementById('hud').style.display = 'none';
 
       targetCamPos.copy(CAM_POSES.crt.pos);
@@ -2742,22 +3081,15 @@
       dragAccum += stepDist;
       lastPt = { x: e.clientX, y: e.clientY };
 
-      if (state === 'ROOM_OVERVIEW' || state === 'TV_WATCH') {
+      if (state === 'ROOM_OVERVIEW' || state === 'TV_WATCH' || state === 'BOOKSHELF_VIEW') {
         yawLook = THREE.MathUtils.clamp(yawLook - dx * 0.0025, -0.45, 0.45);
         pitchLook = THREE.MathUtils.clamp(pitchLook - dy * 0.0018, -0.20, 0.25);
       }
       else if (state === 'UNWRAP_RIBBON') {
-        ribbonGroup.rotation.z = Math.sin(dragAccum * 0.15) * 0.08;
-        if (dragAccum > 48 && !ribbonGroup.userData.removed) {
-          ribbonGroup.userData.removed = true;
-          AudioFX.ribbonWhoosh();
-          detachWithPhysics(
-            ribbonGroup,
-            new THREE.Vector3((dx >= 0 ? 1 : -1) * 0.06, 0.13, -0.05),
-            new THREE.Vector3(0.08, 0.14, 0.09)
-          );
+        bowCluster.rotation.z = Math.sin(dragAccum * 0.22) * 0.14;
+        if (dragAccum > 38 && !ribbonGroup.userData.removed) {
           dragAccum = 0;
-          state = 'UNWRAP_PAPER';
+          tugTightBow(dx >= 0 ? 1 : -1);
         }
       }
       else if (state === 'UNWRAP_PAPER') {
@@ -2826,13 +3158,27 @@
           }
         }
 
-        // 4. Tap the Electric Train or Track under the Blue Tinsel Tree to run 1 full lap!
+        // 4. Tap the Electric Train or Track under the Blue Tinsel Tree to run 1 full lap
         if (raycaster.intersectObjects([trainHitRing, locoGroup, tenderGroup, cabooseGroup], true).length > 0) {
           startTrainOneLap();
           return;
         }
 
-        // 5. Room Overview & Unwrapping Interactions
+        // 5. Check Individual Football Books on the Left Bookshelf (pulls book out & opens reader card)
+        const bookHits = raycaster.intersectObjects(interactiveBooks, false);
+        if (bookHits.length > 0) {
+          if (state !== 'BOOKSHELF_VIEW') zoomToBookshelf();
+          openBookReader(bookHits[0].object);
+          return;
+        }
+
+        // 6. Tap the Bookshelf Frame in Room Overview to zoom into the bookshelf
+        if (state === 'ROOM_OVERVIEW' && raycaster.intersectObject(bookshelfHitBox, false).length > 0) {
+          zoomToBookshelf();
+          return;
+        }
+
+        // 7. Room Overview & Unwrapping Interactions (including 4-tap tight bow!)
         if (state === 'ROOM_OVERVIEW') {
           if (raycaster.intersectObjects([crtGlassMesh, crtCabinet], false).length > 0) {
             zoomToTVWatch();
@@ -2846,10 +3192,7 @@
         }
         else if (state === 'UNWRAP_RIBBON' && !ribbonGroup.userData.removed) {
           if (raycaster.intersectObject(giftHitBox, false).length > 0) {
-            ribbonGroup.userData.removed = true;
-            AudioFX.ribbonWhoosh();
-            detachWithPhysics(ribbonGroup, new THREE.Vector3(0.05, 0.13, -0.05), new THREE.Vector3(0.08, 0.14, 0.09));
-            state = 'UNWRAP_PAPER';
+            tugTightBow(bowTugs % 2 === 0 ? 1 : -1);
           }
         }
         else if (state === 'UNWRAP_LID' && !boxLid.userData.removed) {
@@ -2896,7 +3239,23 @@
         chDownBtnMesh.position.z = 0.472 - Math.sin(chDownPressAnim * Math.PI) * 0.016;
       }
 
-      // Single-Lap Electric Train Animation Around the Blue Tinsel Tree
+      // Extra-Tight Bow Tug Recoil Animation
+      if (bowRecoilAnim > 0) {
+        bowRecoilAnim = Math.max(0, bowRecoilAnim - dt * 5.5);
+        bowCluster.position.y = BOX_H + 0.09 + Math.sin(bowRecoilAnim * Math.PI) * 0.045;
+        heroGiftRoot.rotation.z = THREE.MathUtils.lerp(heroGiftRoot.rotation.z, 0, 0.15);
+      }
+
+      // Smooth 3D Slide-Out & Tilt for Any Pulled Football Book
+      interactiveBooks.forEach(bm => {
+        const isPulled = (bm === pulledBookMesh);
+        const targetZ = bm.userData.homePos.z + (isPulled ? 0.19 : 0);
+        const targetRotX = isPulled ? 0.24 : 0;
+        bm.position.z = THREE.MathUtils.lerp(bm.position.z, targetZ, 0.16);
+        bm.rotation.x = THREE.MathUtils.lerp(bm.rotation.x, targetRotX, 0.16);
+      });
+
+      // Single-Lap Electric Train Animation Around the Blue Tinsel Tree (Zero Clipping!)
       if (trainState.lapRemaining > 0) {
         const step = Math.min(trainState.lapRemaining, trainState.speed * dt);
         trainState.baseAngle += step;
@@ -2915,10 +3274,7 @@
         b.scale.setScalar(0.65 + Math.sin(t * 4.2 + b.userData.phase) * 0.35);
       });
 
-      // Fireplace Flicker & Falling Snow Outside Window
-      hearthLight.intensity = 0.78 + Math.sin(t * 17) * 0.10 + Math.cos(t * 29) * 0.06;
-      flameMesh.scale.y = 0.9 + Math.sin(t * 19) * 0.14;
-
+      // Falling Snow Outside Window
       snowFlakes.forEach(f => {
         f.position.y -= f.userData.spd;
         f.position.x += Math.sin(t + f.position.y * 4) * 0.0015;
@@ -2965,7 +3321,7 @@
 
       // Floating Revealed SNES Game Box Presentation
       if (state === 'GAME_REVEALED') {
-        const hoverPos = new THREE.Vector3(-0.20, 0.56 + Math.sin(t * 2.5) * 0.02, -0.58);
+        const hoverPos = new THREE.Vector3(0.08, 0.56 + Math.sin(t * 2.5) * 0.02, -0.45);
         snesGameBox.position.lerp(hoverPos, 0.10);
         if (!isTouching) {
           snesGameBox.rotation.x = THREE.MathUtils.lerp(snesGameBox.rotation.x, Math.PI * 0.42, 0.06);

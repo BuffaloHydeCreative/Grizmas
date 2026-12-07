@@ -53,8 +53,32 @@
     }
     .hud-top {
       display: flex;
-      justify-content: flex-end;
+      justify-content: space-between;
       align-items: flex-start;
+      gap: 10px;
+    }
+    .street-sign-btn {
+      pointer-events: auto;
+      background: #145338;
+      border: 2px solid #e8f0e8;
+      border-radius: 6px;
+      padding: 7px 11px;
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: bold;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.6);
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.08s ease, background 0.12s ease;
+    }
+    .street-sign-btn:active {
+      transform: scale(0.95);
+      background: #1c6e4b;
     }
     .sound-pill {
       pointer-events: auto;
@@ -67,6 +91,7 @@
       font-size: 11px;
       font-weight: bold;
       cursor: pointer;
+      flex-shrink: 0;
     }
 
     /* Clean Paper Gift Tag: Strictly TO: and FROM: */
@@ -161,6 +186,7 @@
   <!-- Minimal Touch HUD (No Unwrap Instructions, Tag Strictly TO: / FROM:) -->
   <div id="hud">
     <div class="hud-top">
+      <a class="street-sign-btn" id="btn-street-back" href="index.html">◀ 01 GRIZDEN WAY • TOUCHDOWN TYRANT</a>
       <div class="sound-pill" id="btn-sound" role="button">SOUND: ON</div>
     </div>
 
@@ -197,6 +223,20 @@
 
     document.getElementById('tag-to-val').textContent = GIFT_CONFIG.recipientName;
     document.getElementById('tag-from-val').textContent = GIFT_CONFIG.fromName;
+
+    function navigateSafely(url) {
+      try {
+        window.location.href = url;
+      } catch (err) {
+        console.warn('Navigation blocked in sandbox:', url);
+      }
+    }
+
+    document.getElementById('btn-street-back').addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      navigateSafely('index.html');
+    });
 
     /* =========================================================================
        2. EMBEDDED 16-BIT SNES LOGO ENGINES (EXACT GDFFL CREST + BUFFALOHYDE SUB-BRAND)
@@ -876,7 +916,7 @@
     }
 
     /* =========================================================================
-       3. WEB AUDIO SYNTHESIZER (Holiday Chimes, Channel Click, 8-Bit Kick SFX)
+       3. WEB AUDIO SYNTHESIZER (Holiday Chimes, Fire Stoking, Channel & Kick SFX)
        ========================================================================= */
     const AudioFX = {
       ctx: null,
@@ -928,6 +968,52 @@
             osc.stop(now + 0.68);
           }
         }, 290);
+      },
+
+      stokeFireSound() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+
+        // Heavy timber log thud onto hearth grate
+        const thud = this.ctx.createOscillator();
+        const thudGain = this.ctx.createGain();
+        thud.type = 'triangle';
+        thud.frequency.setValueAtTime(145, now);
+        thud.frequency.exponentialRampToValueAtTime(42, now + 0.14);
+        thudGain.gain.setValueAtTime(0.18, now);
+        thudGain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+        thud.connect(thudGain);
+        thudGain.connect(this.ctx.destination);
+        thud.start(now);
+        thud.stop(now + 0.16);
+
+        // Warm roaring flame whoosh & ember crackle burst
+        const dur = 0.55;
+        const bufSize = Math.floor(this.ctx.sampleRate * dur);
+        const buf = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < bufSize; i++) {
+          const crackle = Math.random() < 0.04 ? (Math.random() * 2 - 1) * 1.6 : (Math.random() * 2 - 1) * 0.45;
+          data[i] = crackle * (1 - i / bufSize);
+        }
+        const src = this.ctx.createBufferSource();
+        src.buffer = buf;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(360, now + 0.05);
+        filter.frequency.linearRampToValueAtTime(980, now + 0.25);
+        filter.frequency.exponentialRampToValueAtTime(240, now + 0.05 + dur);
+
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.01, now + 0.05);
+        gain.gain.linearRampToValueAtTime(0.22, now + 0.16);
+        gain.gain.exponentialRampToValueAtTime(0.002, now + 0.05 + dur);
+
+        src.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        src.start(now + 0.05);
       },
 
       consolePowerBeep(turningOn) {
@@ -1142,7 +1228,6 @@
       return tex;
     }
 
-    // #68839B Harmonized Slate-Grey Plush Living Room Carpet
     const carpetTex = makeN64Texture((g, w, h) => {
       g.fillStyle = '#53677a';
       g.fillRect(0, 0, w, h);
@@ -1156,7 +1241,6 @@
     });
     carpetTex.repeat.set(8, 8);
 
-    // #68839B Primary Slate-Blue Striped Wallpaper + Deep Slate-Oak Wainscoting
     const wallTex = makeN64Texture((g, w, h) => {
       g.fillStyle = '#68839B';
       g.fillRect(0, 0, w, h);
@@ -1169,7 +1253,6 @@
     });
     wallTex.repeat.set(4, 1);
 
-    // Cool Slate-Stone & Painted Brick Fireplace Texture
     const brickTex = makeN64Texture((g, w, h) => {
       g.fillStyle = '#475969';
       g.fillRect(0, 0, w, h);
@@ -1182,7 +1265,6 @@
     });
     brickTex.repeat.set(2, 2);
 
-    // Tier 1 Outer Box Wrapping Paper: Classic Diagonal Red & White Candy-Cane Stripes!
     const candyCaneWrapTex = makeN64Texture((g, w, h) => {
       g.fillStyle = '#f7f3eb';
       g.fillRect(0, 0, w, h);
@@ -1194,7 +1276,6 @@
         g.lineTo(i + h, h);
         g.stroke();
       }
-      // Thin peppermint crimson edge pinstripes
       g.strokeStyle = '#8f1118';
       g.lineWidth = 2;
       for (let i = -w; i < w * 2; i += 36) {
@@ -1206,7 +1287,6 @@
     }, 128, 128);
     candyCaneWrapTex.repeat.set(2, 2);
 
-    // Tier 3 Innermost Small SNES Box Wrapping Paper: Tightly Wrapped Slate & Silver Plaid
     const innerSmallWrapTex = makeN64Texture((g, w, h) => {
       g.fillStyle = GIFT_CONFIG.innerWrapPrimary;
       g.fillRect(0, 0, w, h);
@@ -1242,8 +1322,8 @@
     treeWarmLight.position.set(-1.35, 2.1, -1.8);
     scene.add(treeWarmLight);
 
-    const hearthLight = new THREE.PointLight(0xff7b36, 0.85, 8);
-    hearthLight.position.set(-3.4, 0.9, -1.2);
+    const hearthLight = new THREE.PointLight(0xff7b36, 0.85, 8.5);
+    hearthLight.position.set(-3.4, 0.9, -1.05);
     scene.add(hearthLight);
 
     const tvGlowLight = new THREE.PointLight(0x9ec4ff, 0.62, 6.5);
@@ -1254,7 +1334,6 @@
     floor.rotation.x = -Math.PI / 2;
     scene.add(floor);
 
-    // Deep Slate-Blue Oval Holiday Rug (#2a3a4a)
     const rug = new THREE.Mesh(new THREE.CylinderGeometry(1.95, 1.95, 0.02, 24), new THREE.MeshLambertMaterial({ color: 0x2a3a4a }));
     rug.scale.set(1.38, 1, 0.95);
     rug.position.set(0.0, 0.01, -1.10);
@@ -1296,7 +1375,6 @@
       snowFlakes.push(f);
     }
 
-    // Crisp Off-White / Cool Timber Trim Matching #68839B Palette
     const trimWoodMat = new THREE.MeshLambertMaterial({ color: 0x3b4c5c });
     [[-1.08, 0, 0.1, 1.68], [1.08, 0, 0.1, 1.68], [0, 0.8, 2.26, 0.1], [0, -0.8, 2.26, 0.1], [0, 0, 0.05, 1.55], [0, 0, 2.1, 0.05]].forEach(([x, y, w, h]) => {
       const bar = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.08), trimWoodMat);
@@ -1306,13 +1384,21 @@
 
     // Painted Slate-Stone Fireplace & Stockings
     const fireplace = new THREE.Group();
-    fireplace.position.set(-3.85, 0, -1.35);
+    fireplace.position.set(-3.85, 0, -1.05);
     fireplace.rotation.y = Math.PI / 2;
     scene.add(fireplace);
 
     const hearthBody = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.85, 0.65), new THREE.MeshLambertMaterial({ map: brickTex }));
     hearthBody.position.y = 0.925;
     fireplace.add(hearthBody);
+
+    // Slate Hearth Slab Extending onto Floor
+    const hearthSlab = new THREE.Mesh(
+      new THREE.BoxGeometry(2.35, 0.07, 0.55),
+      new THREE.MeshLambertMaterial({ color: 0x344352 })
+    );
+    hearthSlab.position.set(0, 0.035, 0.52);
+    fireplace.add(hearthSlab);
 
     const mantel = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.14, 0.78), trimWoodMat);
     mantel.position.y = 1.88;
@@ -1322,10 +1408,47 @@
     fireBox.position.set(0, 0.48, 0.24);
     fireplace.add(fireBox);
 
-    const flameMesh = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.48, 6), new THREE.MeshBasicMaterial({ color: 0xff7b1c }));
-    flameMesh.position.set(0, 0.38, 0.28);
-    fireplace.add(flameMesh);
+    // Glowing Ember Bed + Multi-Tongue Animated Flames inside the Hearth
+    const emberBed = new THREE.Mesh(
+      new THREE.BoxGeometry(0.76, 0.10, 0.18),
+      new THREE.MeshBasicMaterial({ color: 0xd9380b })
+    );
+    emberBed.position.set(0, 0.12, 0.30);
+    fireplace.add(emberBed);
 
+    const flameGroup = new THREE.Group();
+    flameGroup.position.set(0, 0.16, 0.30);
+    fireplace.add(flameGroup);
+
+    const flameMain = new THREE.Mesh(
+      new THREE.ConeGeometry(0.26, 0.48, 6),
+      new THREE.MeshBasicMaterial({ color: 0xff7b1c })
+    );
+    flameMain.position.y = 0.22;
+    flameGroup.add(flameMain);
+
+    const flameCore = new THREE.Mesh(
+      new THREE.ConeGeometry(0.15, 0.34, 6),
+      new THREE.MeshBasicMaterial({ color: 0xffe066 })
+    );
+    flameCore.position.set(0, 0.16, 0.03);
+    flameGroup.add(flameCore);
+
+    const flameLeft = new THREE.Mesh(
+      new THREE.ConeGeometry(0.14, 0.32, 5),
+      new THREE.MeshBasicMaterial({ color: 0xff591c })
+    );
+    flameLeft.position.set(-0.18, 0.15, 0.01);
+    flameGroup.add(flameLeft);
+
+    const flameRight = new THREE.Mesh(
+      new THREE.ConeGeometry(0.14, 0.32, 5),
+      new THREE.MeshBasicMaterial({ color: 0xff591c })
+    );
+    flameRight.position.set(0.18, 0.15, 0.01);
+    flameGroup.add(flameRight);
+
+    // 4 Classic Stockings Hung on the Mantel
     [-0.72, -0.24, 0.24, 0.72].forEach((sx, i) => {
       const stGrp = new THREE.Group();
       stGrp.position.set(sx, 1.62, 0.41);
@@ -1340,10 +1463,100 @@
     });
 
     /* =========================================================================
-       6. TALL DECORATED POLYGON CHRISTMAS TREE & SECONDARY PRESENTS
+       6. INTERACTIVE FIREWOOD LOG PILE (BETWEEN TREE AND HEARTH)
+       ========================================================================= */
+    const logPileGroup = new THREE.Group();
+    // Positioned neatly on the slate/carpet corner between the tree (-1.68, -2.38) and fireplace (-3.85, -1.05)
+    logPileGroup.position.set(-3.28, 0.01, -2.36);
+    logPileGroup.rotation.y = 0.42;
+    scene.add(logPileGroup);
+
+    // Wrought-Iron U-Shaped Firewood Log Cradle
+    const ironMat = new THREE.MeshLambertMaterial({ color: 0x1e2226 });
+    const cradleBase = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.03, 0.44), ironMat);
+    cradleBase.position.y = 0.025;
+    logPileGroup.add(cradleBase);
+
+    [-0.36, 0.36].forEach(cx => {
+      const sideBar = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.56, 0.44), ironMat);
+      sideBar.position.set(cx, 0.28, 0);
+      logPileGroup.add(sideBar);
+    });
+
+    // Stack of 9 Split Birch/Oak Firewood Logs inside the Cradle
+    const barkMat = new THREE.MeshLambertMaterial({ color: 0x4d3321 });
+    const heartwoodMat = new THREE.MeshLambertMaterial({ color: 0xd9b382 });
+    const logSpecs = [
+      // Bottom row (3 logs)
+      { x: -0.20, y: 0.11 }, { x: 0.00, y: 0.11 }, { x: 0.20, y: 0.11 },
+      // Middle row (3 logs)
+      { x: -0.18, y: 0.25 }, { x: 0.02, y: 0.25 }, { x: 0.21, y: 0.25 },
+      // Top row (3 logs)
+      { x: -0.15, y: 0.39 }, { x: 0.05, y: 0.39 }, { x: 0.18, y: 0.51 }
+    ];
+
+    const availableLogs = [];
+    logSpecs.forEach((ls, idx) => {
+      const logMesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.075, 0.078, 0.48, 7),
+        [barkMat, heartwoodMat, heartwoodMat]
+      );
+      logMesh.rotation.x = Math.PI / 2;
+      logMesh.rotation.z = (idx * 0.7) % 1.2;
+      logMesh.position.set(ls.x, ls.y, 0);
+      logPileGroup.add(logMesh);
+      availableLogs.push(logMesh);
+    });
+
+    // Generous Invisible Touch Hit-Box around the Log Pile
+    const logPileHitBox = new THREE.Mesh(
+      new THREE.BoxGeometry(1.02, 0.85, 0.75),
+      new THREE.MeshBasicMaterial({ visible: false })
+    );
+    logPileHitBox.position.y = 0.35;
+    logPileGroup.add(logPileHitBox);
+
+    // Fire Stoking State & Flying Log Animation
+    let fireStokeLevel = 0.0; // 0.0 (normal) -> up to 2.4 (roaring blaze)
+    const tossedLogs = [];
+
+    function stokeFireplaceWithLog() {
+      AudioFX.stokeFireSound();
+      fireStokeLevel = Math.min(2.4, fireStokeLevel + 0.85);
+
+      // Pop top log from pile and arc it straight into the fireplace hearth!
+      if (availableLogs.length > 0) {
+        const logObj = availableLogs.pop();
+        scene.attach(logObj);
+        tossedLogs.push({
+          mesh: logObj,
+          startPos: logObj.position.clone(),
+          targetPos: new THREE.Vector3(-3.55, 0.22, -1.05),
+          t: 0
+        });
+      } else {
+        // If pile is empty, spawn a fresh split log from reserve to toss in
+        const freshLog = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.075, 0.078, 0.48, 7),
+          [barkMat, heartwoodMat, heartwoodMat]
+        );
+        freshLog.rotation.x = Math.PI / 2;
+        freshLog.position.set(-3.28, 0.25, -2.36);
+        scene.add(freshLog);
+        tossedLogs.push({
+          mesh: freshLog,
+          startPos: freshLog.position.clone(),
+          targetPos: new THREE.Vector3(-3.55, 0.22, -1.05),
+          t: 0
+        });
+      }
+    }
+
+    /* =========================================================================
+       7. TALL DECORATED POLYGON CHRISTMAS TREE & SECONDARY PRESENTS
        ========================================================================= */
     const treeGroup = new THREE.Group();
-    treeGroup.position.set(-1.68, 0, -2.38);
+    treeGroup.position.set(-1.68, 0, -2.42);
     scene.add(treeGroup);
 
     const treeSkirt = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.05, 0.03, 16), new THREE.MeshLambertMaterial({ color: 0x455c70 }));
@@ -1396,9 +1609,9 @@
     }
 
     [
-      { x: -2.35, z: -1.85, w: 0.42, h: 0.28, d: 0.36, c: 0x45627d },
-      { x: -2.05, z: -1.45, w: 0.34, h: 0.34, d: 0.34, c: 0x7b96ad },
-      { x: -1.35, z: -1.45, w: 0.32, h: 0.22, d: 0.30, c: 0x2f4354 }
+      { x: -2.35, z: -1.92, w: 0.42, h: 0.28, d: 0.36, c: 0x45627d },
+      { x: -2.05, z: -1.55, w: 0.34, h: 0.34, d: 0.34, c: 0x7b96ad },
+      { x: -1.35, z: -1.55, w: 0.32, h: 0.22, d: 0.30, c: 0x2f4354 }
     ].forEach(g => {
       const m = new THREE.Mesh(new THREE.BoxGeometry(g.w, g.h, g.d), new THREE.MeshLambertMaterial({ color: g.c }));
       m.position.set(g.x, g.h / 2, g.z);
@@ -1407,7 +1620,7 @@
     });
 
     /* =========================================================================
-       7. 32-INCH FAMILY CRT TV, TV STAND CUBBY WITH SNES CONSOLE, INSERTED
+       8. 32-INCH FAMILY CRT TV, TV STAND CUBBY WITH SNES CONSOLE, INSERTED
           "SYSTEM GENERIC FOOTBALL GAME" CART & WRAPPED CONTROLLERS
        ========================================================================= */
     const entertainmentUnit = new THREE.Group();
@@ -1649,7 +1862,7 @@
     entertainmentUnit.add(crtGlassMesh);
 
     /* =========================================================================
-       8. 8-BIT BLACK & WHITE TAP-TO-KICK FIELD GOAL MINI-GAME (CH 01 + CONSOLE ON)
+       9. 8-BIT BLACK & WHITE TAP-TO-KICK FIELD GOAL MINI-GAME (CH 01 + CONSOLE ON)
        ========================================================================= */
     let retroConsoleOn = false;
     const fgGame = {
@@ -1842,7 +2055,7 @@
     }
 
     /* =========================================================================
-       9. 5-CHANNEL CRT BROADCAST SYSTEM (CH 01 - CH 05)
+       10. 5-CHANNEL CRT BROADCAST SYSTEM (CH 01 - CH 05)
        ========================================================================= */
     let currentChannel = 2;
     let channelStaticTimer = 0.0;
@@ -2293,7 +2506,7 @@
     }
 
     /* =========================================================================
-       10. LLOYD'S 3-TIER NESTED MATRYOSHKA GIFT BOX SYSTEM
+       11. LLOYD'S 3-TIER NESTED MATRYOSHKA GIFT BOX SYSTEM
            TIER 1: Large 2x Box (Candy-Cane Paper ONLY -> Lid)
            TIER 2: Medium Box (Satin Bow & Ribbons -> Lid)
            TIER 3: Small SNES-Sized Box (Tight Wrapping Paper -> Lid)
@@ -2339,11 +2552,9 @@
     largeLid.position.y = L_H - 0.02;
     largeBoxGroup.add(largeLid);
 
-    // Candy-Cane Wrapping Paper ONLY on the Large Outer Box (no bow)
     const candyWrapMat = new THREE.MeshLambertMaterial({ map: candyCaneWrapTex, side: THREE.DoubleSide });
     const tier1PaperPanels = makePaperFlaps(largeBoxGroup, L_W, L_H, L_D, candyWrapMat, 0.018);
 
-    // Physical Paper Gift Tag on Large Box Corner
     const tagMesh = new THREE.Mesh(
       new THREE.PlaneGeometry(0.26, 0.14),
       new THREE.MeshLambertMaterial({ color: 0xf7f1e3 })
@@ -2373,7 +2584,6 @@
     medLid.position.y = M_H - 0.02;
     mediumBoxGroup.add(medLid);
 
-    // Medium Box Satin Cross-Ribbons & Sculpted 3D Gold Bow (Must be untied!)
     const medRibbonGroup = new THREE.Group();
     const ribbonMat = new THREE.MeshLambertMaterial({ color: GIFT_CONFIG.ribbonColor });
     const medBandX = new THREE.Mesh(new THREE.BoxGeometry(M_W + 0.04, M_H + 0.075, 0.10), ribbonMat);
@@ -2406,7 +2616,6 @@
     smallLid.position.y = S_H - 0.01;
     smallBoxGroup.add(smallLid);
 
-    // Tightly Wrapped Inner Wrapping Paper Panels Around the SNES Game Box
     const innerSmallWrapMat = new THREE.MeshLambertMaterial({ map: innerSmallWrapTex, side: THREE.DoubleSide });
     const tier3PaperPanels = makePaperFlaps(smallBoxGroup, S_W, S_H, S_D, innerSmallWrapMat, 0.006);
 
@@ -2421,7 +2630,6 @@
     snesGameBox.position.set(0, 0.11, 0);
     heroGiftRoot.add(snesGameBox);
 
-    // Generous Touch Hit-Box Covering the Large Outer Present
     const giftHitBox = new THREE.Mesh(
       new THREE.BoxGeometry(1.78, 1.05, 1.38),
       new THREE.MeshBasicMaterial({ visible: false })
@@ -2430,18 +2638,7 @@
     heroGiftRoot.add(giftHitBox);
 
     /* =========================================================================
-       11. 3-TIER NESTED UNWRAPPING STATE MACHINE & TOUCH-DRAG PHYSICS
-       =========================================================================
-       Stages:
-         'ROOM_OVERVIEW'  -> Room overview with large 2x candy-cane gift under tree
-         'T1_PAPER'       -> Tier 1: Tear off candy-cane wrapping paper
-         'T1_LID'         -> Tier 1: Lift off large box lid (reveals Medium Box)
-         'T2_RIBBON'      -> Tier 2: Untie & pull off bow/ribbon on Medium Box
-         'T2_LID'         -> Tier 2: Lift off Medium Box lid (reveals Small SNES-sized Box)
-         'T3_PAPER'       -> Tier 3: Tear off tight wrapping paper on Small Box
-         'T3_LID'         -> Tier 3: Pop off Small Box lid
-         'GAME_REVEALED'  -> Rotating GDFFL Tackle Football SNES Box!
-         'CRT_ZOOM_LAUNCH'-> Zoom into 32" CRT TV -> Static -> Launch Game
+       12. 3-TIER NESTED UNWRAPPING STATE MACHINE & TOUCH-DRAG PHYSICS
        ========================================================================= */
     let state = 'ROOM_OVERVIEW';
 
@@ -2530,7 +2727,6 @@
       largeLid.userData.removed = true;
       AudioFX.lidPopFanfare();
       detachWithPhysics(largeLid, new THREE.Vector3(0.04, 0.16, -0.09), new THREE.Vector3(-0.08, 0.05, 0.07));
-      // Drop outer box walls down slightly so the Medium Bow-Wrapped Box stands cleanly revealed!
       largeTray.scale.y = 0.25;
       largeTray.position.y = 0.07;
       state = 'T2_RIBBON';
@@ -2556,7 +2752,6 @@
       medLid.userData.removed = true;
       AudioFX.lidPopFanfare();
       detachWithPhysics(medLid, new THREE.Vector3(-0.04, 0.15, -0.08), new THREE.Vector3(-0.09, 0.06, 0.08));
-      // Lower medium box rim so the final small SNES-sized tightly wrapped box is front and center!
       medTray.scale.y = 0.22;
       medTray.position.y = 0.05;
       dragAccum = 0;
@@ -2629,7 +2824,7 @@
           if (frames < 48) {
             requestAnimationFrame(drawStaticFrame);
           } else {
-            window.location.href = GIFT_CONFIG.targetGameUrl;
+            navigateSafely(GIFT_CONFIG.targetGameUrl);
           }
         }
         drawStaticFrame();
@@ -2666,7 +2861,6 @@
         yawLook = THREE.MathUtils.clamp(yawLook - dx * 0.0025, -0.45, 0.45);
         pitchLook = THREE.MathUtils.clamp(pitchLook - dy * 0.0018, -0.20, 0.25);
       }
-      // TIER 1: Tear off Candy-Cane Wrapping Paper
       else if (state === 'T1_PAPER') {
         heroGiftRoot.rotation.y += dx * 0.0035;
         if (dragAccum > 38 && tier1PaperPanels.length > 0) {
@@ -2681,26 +2875,22 @@
           }
         }
       }
-      // TIER 1: Lift off Large Outer Lid -> Reveals Medium Box
       else if (state === 'T1_LID') {
         if ((dy < -6 && dragAccum > 30) || dragAccum > 56) {
           advanceTier1Lid();
         }
       }
-      // TIER 2: Untie & Pull off Bow & Ribbon on Medium Box
       else if (state === 'T2_RIBBON') {
         medRibbonGroup.rotation.z = Math.sin(dragAccum * 0.16) * 0.09;
         if (dragAccum > 44) {
           advanceTier2Ribbon(dx);
         }
       }
-      // TIER 2: Lift off Medium Box Lid -> Reveals Small SNES-sized Gift Box
       else if (state === 'T2_LID') {
         if ((dy < -6 && dragAccum > 30) || dragAccum > 56) {
           advanceTier2Lid();
         }
       }
-      // TIER 3: Tear off Tight Wrapping Paper on Small SNES-sized Box
       else if (state === 'T3_PAPER') {
         smallBoxGroup.rotation.y += dx * 0.005;
         if (dragAccum > 36 && tier3PaperPanels.length > 0) {
@@ -2713,13 +2903,11 @@
           }
         }
       }
-      // TIER 3: Pop off Small Lid -> Reveals Rotating GDFFL SNES Game Box
       else if (state === 'T3_LID') {
         if ((dy < -6 && dragAccum > 28) || dragAccum > 52) {
           advanceTier3Lid();
         }
       }
-      // FINAL: Rotate Revealed GDFFL Tackle Football SNES Box
       else if (state === 'GAME_REVEALED') {
         snesGameBox.rotation.y += dx * 0.013;
         snesGameBox.rotation.x += dy * 0.011;
@@ -2734,6 +2922,7 @@
       if (totalDragDist < 14 && state !== 'CRT_ZOOM_LAUNCH') {
         raycaster.setFromCamera(pointerNDC, camera);
 
+        // 1. Check CRT Bezel Channel Up / Down buttons
         if (raycaster.intersectObject(chUpHit, false).length > 0) {
           changeTVChannel(1);
           return;
@@ -2743,6 +2932,13 @@
           return;
         }
 
+        // 2. Check Firewood Log Pile or Hearth -> Toss a log into the fire & stoke the flame!
+        if (raycaster.intersectObjects([logPileHitBox, fireBox, emberBed, flameMain], false).length > 0) {
+          stokeFireplaceWithLog();
+          return;
+        }
+
+        // 3. Check SNES Console / Generic Football Cart click
         if (raycaster.intersectObjects([consoleHitBox, genericFootballCart], false).length > 0) {
           if (currentChannel === 1) {
             toggleRetroConsolePower();
@@ -2753,6 +2949,7 @@
           return;
         }
 
+        // 4. When playing the 8-bit B&W Field Goal game on CH 01, tapping the CRT kicks!
         if (currentChannel === 1 && retroConsoleOn) {
           if (raycaster.intersectObjects([crtGlassMesh, crtCabinet], false).length > 0) {
             handleFieldGoalTap();
@@ -2760,6 +2957,7 @@
           }
         }
 
+        // 5. Room Overview & Gift Unwrapping Taps
         if (state === 'ROOM_OVERVIEW') {
           if (raycaster.intersectObjects([crtGlassMesh, crtCabinet], false).length > 0) {
             zoomToTVWatch();
@@ -2798,7 +2996,7 @@
     });
 
     /* =========================================================================
-       12. MAIN RENDER & ANIMATION LOOP
+       13. MAIN RENDER & ANIMATION LOOP
        ========================================================================= */
     const clock = new THREE.Clock();
     let prevTime = 0;
@@ -2823,8 +3021,38 @@
         b.scale.setScalar(0.65 + Math.sin(t * 4.2 + b.userData.phase) * 0.35);
       });
 
-      hearthLight.intensity = 0.78 + Math.sin(t * 17) * 0.10 + Math.cos(t * 29) * 0.06;
-      flameMesh.scale.y = 0.9 + Math.sin(t * 19) * 0.14;
+      // Stoked Fireplace Flame & Warm Light Decay + Tossed Log Arc Animation
+      if (fireStokeLevel > 0) {
+        fireStokeLevel = Math.max(0, fireStokeLevel - dt * 0.085);
+      }
+      const flameBoost = 1.0 + fireStokeLevel * 0.42;
+      hearthLight.intensity = (0.82 + fireStokeLevel * 0.65) + Math.sin(t * 17) * 0.12 + Math.cos(t * 29) * 0.08;
+      hearthLight.distance = 8.5 + fireStokeLevel * 3.0;
+
+      flameGroup.scale.set(
+        1.0 + fireStokeLevel * 0.22,
+        flameBoost + Math.sin(t * 19) * 0.16,
+        1.0 + fireStokeLevel * 0.18
+      );
+      flameCore.scale.y = 0.92 + Math.cos(t * 23) * 0.18;
+      flameLeft.scale.y = 0.88 + Math.sin(t * 21 + 1.2) * 0.16;
+      flameRight.scale.y = 0.88 + Math.sin(t * 21 + 2.7) * 0.16;
+
+      for (let i = tossedLogs.length - 1; i >= 0; i--) {
+        const tl = tossedLogs[i];
+        tl.t += dt * 2.2;
+        if (tl.t >= 1.0) {
+          // Settle charred log inside the hearth firebox
+          tl.mesh.position.set(-3.58, 0.16, -1.05 + (Math.random() - 0.5) * 0.35);
+          tl.mesh.rotation.set(Math.PI / 2, 0.2, 0.3);
+          tl.mesh.scale.setScalar(0.75);
+          tossedLogs.splice(i, 1);
+        } else {
+          tl.mesh.position.lerpVectors(tl.startPos, tl.targetPos, tl.t);
+          tl.mesh.position.y += Math.sin(tl.t * Math.PI) * 0.55;
+          tl.mesh.rotation.z += 0.14;
+        }
+      }
 
       snowFlakes.forEach(f => {
         f.position.y -= f.userData.spd;

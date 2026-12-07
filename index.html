@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>GrizDen Way — 1997 GDFFL Holiday Block</title>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
   <style>
     :root {
       --gold: #f6c65b;
@@ -47,6 +48,14 @@
       flex-direction: column;
       justify-content: space-between;
       padding: max(14px, env(safe-area-inset-top)) 16px max(18px, env(safe-area-inset-bottom)) 16px;
+      opacity: 1;
+      transition: opacity 1.5s ease;
+    }
+    #hud.intro-hidden {
+      opacity: 0;
+    }
+    #hud.intro-hidden * {
+      pointer-events: none !important;
     }
 
     .hud-top {
@@ -256,13 +265,60 @@
       pointer-events: none;
       transition: opacity 0.48s ease;
     }
+
+    /* Opening Black Screen Pixel-Bit Intro Sequence */
+    #intro-curtain {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: #000000;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+      opacity: 1;
+      transition: opacity 2.4s ease-in-out;
+    }
+    #intro-curtain.fade-to-game {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .intro-pixel-date {
+      font-family: 'Press Start 2P', 'Courier New', Courier, monospace;
+      font-size: clamp(14px, 3.6vw, 22px);
+      color: #ffffff;
+      letter-spacing: 1.5px;
+      line-height: 1.6;
+      opacity: 0;
+      transition: opacity 0.9s ease;
+      -webkit-font-smoothing: none;
+      text-rendering: geometricPrecision;
+    }
+    .intro-pixel-sub {
+      font-family: 'Press Start 2P', 'Courier New', Courier, monospace;
+      font-size: clamp(10px, 2.3vw, 14px);
+      color: #ffffff;
+      letter-spacing: 1px;
+      line-height: 1.85;
+      margin-top: 22px;
+      max-width: 640px;
+      opacity: 0;
+      transition: opacity 0.9s ease;
+      -webkit-font-smoothing: none;
+      text-rendering: geometricPrecision;
+    }
+    .intro-text-visible {
+      opacity: 1;
+    }
   </style>
 </head>
 <body>
 
   <div id="webgl-container"></div>
 
-  <div id="hud">
+  <div id="hud" class="intro-hidden">
     <div class="hud-top">
       <div class="street-sign-box" id="top-street-box">
         <div class="street-sub" id="top-side-label">NORTH SIDE • RESIDENTIAL</div>
@@ -293,6 +349,11 @@
   </div>
 
   <div id="door-fade"></div>
+
+  <div id="intro-curtain">
+    <div class="intro-pixel-date" id="intro-date">December 25, 1997</div>
+    <div class="intro-pixel-sub" id="intro-sub">A Grizmas walk down GrizDen Way</div>
+  </div>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script>
@@ -2471,11 +2532,64 @@
        ========================================================================= */
     let currentIndex = 0;
     let enteringVenue = false;
+    let introLock = true;
+    let introCameraGlide = false;
     let doorSwingTarget = 0;
 
     const targetCamPos = new THREE.Vector3(0, GATE_CAM_Y, NORTH_CAM_Z);
     const targetLookAt = new THREE.Vector3(0, 1.45, NORTH_LOOK_Z);
     const currentLookAt = targetLookAt.clone();
+
+    // Opening Christmas 1997 Pixel-Text Intro Timeline
+    (function runOpeningIntro() {
+      const curtainEl = document.getElementById('intro-curtain');
+      const dateEl = document.getElementById('intro-date');
+      const subEl = document.getElementById('intro-sub');
+      const hudEl = document.getElementById('hud');
+
+      // Allow tapping during intro to unlock browser audio cleanly
+      curtainEl.addEventListener('pointerdown', () => {
+        AudioFX.init();
+      });
+
+      // 1. Fade in "December 25, 1997" on black screen
+      setTimeout(() => {
+        dateEl.classList.add('intro-text-visible');
+      }, 350);
+
+      // 2. One second after primary date finishes fading in, reveal secondary line
+      setTimeout(() => {
+        subEl.classList.add('intro-text-visible');
+      }, 2250);
+
+      // 3. Fade both white pixel lines back to pure black
+      setTimeout(() => {
+        dateEl.classList.remove('intro-text-visible');
+        subEl.classList.remove('intro-text-visible');
+      }, 4750);
+
+      // 4. Hold pure black screen for 1 full second (5650ms -> 6650ms), then slowly fade into Polygon GrizDen Way
+      setTimeout(() => {
+        camera.position.set(-1.35, GATE_CAM_Y + 0.55, NORTH_CAM_Z + 1.85);
+        currentLookAt.set(-0.5, 1.75, NORTH_LOOK_Z);
+        introCameraGlide = true;
+        curtainEl.classList.add('fade-to-game');
+      }, 6650);
+
+      // 5. Gently bring up the street HUD and unlock controls as the block comes into view
+      setTimeout(() => {
+        hudEl.classList.remove('intro-hidden');
+        introLock = false;
+      }, 7650);
+
+      // 6. Clean up intro curtain once fully dissolved
+      setTimeout(() => {
+        introCameraGlide = false;
+        if (curtainEl && curtainEl.parentNode) {
+          curtainEl.parentNode.removeChild(curtainEl);
+        }
+      }, 9200);
+    })();
 
     const dotsNorth = document.getElementById('dots-north');
     const dotsSouth = document.getElementById('dots-south');
@@ -2705,7 +2819,7 @@
     }, { passive: false });
 
     window.addEventListener('pointerup', (e) => {
-      if (!pointerDown || enteringVenue) return;
+      if (!pointerDown || enteringVenue || introLock) return;
       pointerDown = false;
 
       const dx = e.clientX - startPt.x;
@@ -2739,7 +2853,7 @@
     });
 
     window.addEventListener('keydown', (e) => {
-      if (enteringVenue) return;
+      if (enteringVenue || introLock) return;
       if (e.code === 'ArrowLeft' || e.code === 'KeyA') selectSlot(currentIndex - 1);
       if (e.code === 'ArrowRight' || e.code === 'KeyD') selectSlot(currentIndex + 1);
       if (e.code === 'ArrowDown' || e.code === 'KeyS') crossToOppositeSide();
@@ -2762,7 +2876,7 @@
       const dt = Math.min(clock.getDelta(), 0.05);
       const t = clock.elapsedTime;
 
-      const panSpeed = enteringVenue ? 0.065 : 0.13;
+      const panSpeed = enteringVenue ? 0.065 : (introCameraGlide ? 0.036 : 0.13);
       camera.position.lerp(targetCamPos, panSpeed);
       currentLookAt.lerp(targetLookAt, panSpeed);
       camera.lookAt(currentLookAt);

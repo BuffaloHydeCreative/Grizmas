@@ -58,14 +58,21 @@
       gap: 10px;
     }
     .addr-pill {
+      pointer-events: auto;
       background: var(--panel);
-      border: 1px solid rgba(246, 198, 91, 0.35);
+      border: 1px solid rgba(246, 198, 91, 0.48);
       color: var(--gold);
       padding: 7px 11px;
       border-radius: 6px;
       font-size: 11px;
       font-weight: bold;
       letter-spacing: 0.6px;
+      cursor: pointer;
+      transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+    .addr-pill:active {
+      transform: scale(0.95);
+      border-color: #ffffff;
     }
     .sound-pill {
       pointer-events: auto;
@@ -172,7 +179,7 @@
   <!-- Minimal Touch HUD -->
   <div id="hud">
     <div class="hud-top">
-      <div class="addr-pill">07 GRIZDEN WAY</div>
+      <div class="addr-pill" id="btn-street-block" role="button">◀ 07 GRIZDEN WAY</div>
       <div class="sound-pill" id="btn-sound" role="button">SOUND: ON</div>
     </div>
 
@@ -1212,6 +1219,11 @@
       }
     };
 
+    document.getElementById('btn-street-block').addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      window.location.href = 'index.html';
+    });
+
     document.getElementById('btn-sound').addEventListener('pointerdown', (e) => {
       e.stopPropagation();
       AudioFX.init();
@@ -1819,7 +1831,10 @@
     chUpHit.position.set(0.335, 0.84, 0.48);
     entertainmentUnit.add(chUpHit);
 
-    const tvLed = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.025, 0.02), new THREE.MeshBasicMaterial({ color: 0x39ff14 }));
+    const tvLed = new THREE.Mesh(
+      new THREE.BoxGeometry(0.03, 0.025, 0.02),
+      new THREE.MeshBasicMaterial({ color: 0x39ff14 })
+    );
     tvLed.position.set(0.51, 0.84, 0.475);
     entertainmentUnit.add(tvLed);
 
@@ -1831,28 +1846,19 @@
     tvScreenTex.magFilter = THREE.NearestFilter;
     tvScreenTex.minFilter = THREE.NearestFilter;
 
-    const crtGlassMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.18, 0.84), new THREE.MeshBasicMaterial({ map: tvScreenTex }));
-    crtGlassMesh.position.set(0, 1.39, 0.465);
+    const crtGlassMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.18, 0.86),
+      new THREE.MeshBasicMaterial({ map: tvScreenTex })
+    );
+    crtGlassMesh.position.set(0, 1.38, 0.465);
     entertainmentUnit.add(crtGlassMesh);
 
     /* =========================================================================
-       9. UNIFIED 5-CHANNEL CRT TUNER (CH 01 - CH 05) + BUILT-IN VCR VHS PLAYER
-          & CH 01 8-BIT TAP-TO-KICK FIELD GOAL MINI-GAME
+       8B. 8-BIT BLACK & WHITE TAP-TO-KICK FIELD GOAL MINI-GAME (CH 01 + CONSOLE ON)
        ========================================================================= */
-    let currentChannel = 4;      // Boots onto CH 04 ON AIR Holiday Specials!
-    let channelStaticTimer = 0.0;
-    let channelOsdTimer = 2.8;
-    let chUpPressAnim = 0;
-    let chDownPressAnim = 0;
-
-    let activeVhsIndex = -1;     // -1 = no tape inserted; 0..2 = Elf / Santa Clause / Christmas Vacation
-    let vcrState = 'NONE';       // 'NONE' | 'LOADING' | 'PLAYING'
-    let vcrLoadTimer = 0;
-    let vcrPlayTimer = 0;
-
     let retroConsoleOn = false;
     const fgGame = {
-      phase: 'AIM',
+      phase: 'AIM',        // 'AIM' -> 'POWER' -> 'FLIGHT' -> 'RESULT'
       score: 0,
       yardLine: 25,
       aimPos: 0.5,
@@ -1868,48 +1874,10 @@
       resultTimer: 0
     };
 
-    const CHANNEL_OSD_LABELS = {
-      1: 'CH 01 INPUT',
-      2: 'CH 02 PARADE',
-      3: 'CH 03 SPORTS',
-      4: 'CH 04 ON AIR',
-      5: 'CH 05 TV-90S'
-    };
-
-    function ejectVhsIfLoaded() {
-      if (activeVhsIndex !== -1 || vcrState !== 'NONE') {
-        activeVhsIndex = -1;
-        vcrState = 'NONE';
-        vcrLoadTimer = 0;
-        vcrPlayTimer = 0;
-      }
-    }
-
-    function insertVHSTape(vhsIdx) {
-      AudioFX.vcrLoadSound();
-      activeVhsIndex = vhsIdx;
-      vcrState = 'LOADING';
-      vcrLoadTimer = 0;
-      vcrPlayTimer = 0;
-      if (state === 'ROOM_OVERVIEW') {
-        zoomToTVWatch();
-      }
-    }
-
-    function changeTVChannel(delta) {
-      ejectVhsIfLoaded();
-      currentChannel += delta;
-      if (currentChannel > 5) currentChannel = 1;
-      if (currentChannel < 1) currentChannel = 5;
-      channelStaticTimer = 0.18;
-      channelOsdTimer = 2.8;
-      if (delta > 0) chUpPressAnim = 1.0;
-      else chDownPressAnim = 1.0;
-      AudioFX.channelClick(currentChannel);
-    }
-
     function resetFieldGoalAttempt(advanceYards = false) {
-      if (advanceYards) fgGame.yardLine = Math.min(55, fgGame.yardLine + 5);
+      if (advanceYards) {
+        fgGame.yardLine = Math.min(55, fgGame.yardLine + 5);
+      }
       fgGame.phase = 'AIM';
       fgGame.aimPos = 0.5;
       fgGame.aimDir = 1;
@@ -1925,7 +1893,8 @@
       consolePowerLed.material.color.setHex(retroConsoleOn ? 0xff2222 : 0x3b1212);
 
       if (retroConsoleOn) {
-        ejectVhsIfLoaded();
+        vcrState = 'NONE';
+        activeVhsIndex = -1;
         channelStaticTimer = 0.14;
         fgGame.score = 0;
         fgGame.yardLine = 25;
@@ -1957,10 +1926,15 @@
         fgGame.isGood = withinUprights && enoughLeg;
         fgGame.ballPeakY = Math.max(18, 92 - fgGame.powerPos * 68);
 
-        if (!enoughLeg) fgGame.resultMsg = 'SHORT!';
-        else if (fgGame.ballTargetX < 79) fgGame.resultMsg = 'WIDE LEFT!';
-        else if (fgGame.ballTargetX > 121) fgGame.resultMsg = 'WIDE RIGHT!';
-        else fgGame.resultMsg = "IT'S GOOD! +3";
+        if (!enoughLeg) {
+          fgGame.resultMsg = 'SHORT!';
+        } else if (fgGame.ballTargetX < 79) {
+          fgGame.resultMsg = 'WIDE LEFT!';
+        } else if (fgGame.ballTargetX > 121) {
+          fgGame.resultMsg = 'WIDE RIGHT!';
+        } else {
+          fgGame.resultMsg = "IT'S GOOD! +3";
+        }
       } else if (fgGame.phase === 'RESULT') {
         resetFieldGoalAttempt(fgGame.isGood);
       }
@@ -1993,7 +1967,9 @@
         }
       } else if (fgGame.phase === 'RESULT') {
         fgGame.resultTimer -= dt;
-        if (fgGame.resultTimer <= 0) resetFieldGoalAttempt(fgGame.isGood);
+        if (fgGame.resultTimer <= 0) {
+          resetFieldGoalAttempt(fgGame.isGood);
+        }
       }
 
       tvCtx.fillStyle = '#000000';
@@ -2008,7 +1984,9 @@
       tvCtx.fillStyle = '#ffffff';
       tvCtx.fillRect(0, 62, W, 2);
       [74, 90, 110, 134].forEach((ly, idx) => {
-        for (let x = 6; x < W - 6; x += 6) tvCtx.fillRect(x, ly, 3, idx > 1 ? 2 : 1);
+        for (let x = 6; x < W - 6; x += 6) {
+          tvCtx.fillRect(x, ly, 3, idx > 1 ? 2 : 1);
+        }
       });
       for (let y = 64; y < H; y += 2) {
         const inset = Math.floor(((H - y) / (H - 64)) * 46);
@@ -2023,6 +2001,7 @@
       tvCtx.fillRect(121, 22, 3, 30);
 
       const cursorX = Math.round(48 + fgGame.aimPos * 104);
+      tvCtx.fillStyle = '#ffffff';
       tvCtx.fillRect(cursorX - 1, 24, 2, 24);
       tvCtx.fillRect(cursorX - 4, 35, 8, 2);
 
@@ -2067,9 +2046,11 @@
       tvCtx.fillStyle = '#ffffff';
       tvCtx.font = 'bold 9px "Courier New", monospace';
       tvCtx.textAlign = 'center';
-      if (fgGame.phase === 'AIM') tvCtx.fillText('TAP TV: LOCK AIM', 100, 144);
-      else if (fgGame.phase === 'POWER') tvCtx.fillText('TAP TV: KICK!', 100, 144);
-      else if (fgGame.phase === 'RESULT') {
+      if (fgGame.phase === 'AIM') {
+        tvCtx.fillText('TAP TV: LOCK AIM', 100, 144);
+      } else if (fgGame.phase === 'POWER') {
+        tvCtx.fillText('TAP TV: KICK!', 100, 144);
+      } else if (fgGame.phase === 'RESULT') {
         tvCtx.fillRect(34, 68, 132, 20);
         tvCtx.strokeStyle = '#ffffff';
         tvCtx.strokeRect(34, 68, 132, 20);
@@ -2078,6 +2059,63 @@
       tvCtx.textAlign = 'left';
 
       tvGlowLight.color.setHex(0xd8d8d8);
+    }
+
+    /* =========================================================================
+       9. 5-CHANNEL CRT BROADCAST SYSTEM (CH 01 - CH 05) & BUILT-IN VCR ENGINE
+       ========================================================================= */
+    let currentChannel = 4; // Boot onto CH 04 ON AIR Holiday Specials
+    let channelStaticTimer = 0.0;
+    let channelOsdTimer = 2.8;
+    let chUpPressAnim = 0;
+    let chDownPressAnim = 0;
+
+    let vcrState = 'NONE';  // 'NONE' | 'LOADING' | 'PLAYING'
+    let activeVhsIndex = -1;
+    let vcrLoadTimer = 0;
+    let vcrPlayTimer = 0;
+
+    const CHANNEL_OSD_LABELS = {
+      1: 'CH 01 INPUT',
+      2: 'CH 02 LIVE',
+      3: 'CH 03 SPORTS',
+      4: 'CH 04 ON AIR',
+      5: 'CH 05 TV-90S'
+    };
+
+    function insertVHSTape(vhsIdx) {
+      if (vcrState !== 'NONE' && activeVhsIndex === vhsIdx) {
+        // Eject if tapping the currently inserted tape again
+        vcrState = 'NONE';
+        activeVhsIndex = -1;
+        channelStaticTimer = 0.18;
+        channelOsdTimer = 2.6;
+        AudioFX.channelClick(currentChannel);
+        return;
+      }
+      activeVhsIndex = vhsIdx;
+      vcrState = 'LOADING';
+      vcrLoadTimer = 0;
+      vcrPlayTimer = 0;
+      AudioFX.vcrLoadSound();
+      if (state === 'ROOM_OVERVIEW') {
+        zoomToTVWatch();
+      }
+    }
+
+    function changeTVChannel(delta) {
+      if (vcrState !== 'NONE') {
+        vcrState = 'NONE';
+        activeVhsIndex = -1;
+      }
+      currentChannel += delta;
+      if (currentChannel > 5) currentChannel = 1;
+      if (currentChannel < 1) currentChannel = 5;
+      channelStaticTimer = 0.18;
+      channelOsdTimer = 2.8;
+      if (delta > 0) chUpPressAnim = 1.0;
+      else chDownPressAnim = 1.0;
+      AudioFX.channelClick(currentChannel);
     }
 
     function drawPoly(ctx, pts, fill, stroke = null) {
@@ -2090,7 +2128,6 @@
       if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1; ctx.stroke(); }
     }
 
-    // CH 01: Input • <Static>
     function renderCh01InputStatic(t) {
       const W = 200, H = 150;
       const img = tvCtx.createImageData(W, H);
@@ -2119,13 +2156,30 @@
       tvGlowLight.color.setHex(0xb8c8d8);
     }
 
-    // CH 02: LIVE • GRIZDEN HOLIDAY PARADE
+    // CH 02: LIVE • GRIZDEN HOLIDAY PARADE (Extended multi-unit parade & flyover clips)
     function renderCh02GrizdenParade(t) {
       const W = 200, H = 150;
+      const clip = Math.floor(t / 7.5) % 2;
+
       tvCtx.fillStyle = '#5a8fd6';
       tvCtx.fillRect(0, 0, W, 72);
       tvCtx.fillStyle = '#89b8f0';
       tvCtx.fillRect(0, 44, W, 30);
+
+      // Overhead holiday garland & wreaths strung across GrizDen Ave
+      tvCtx.strokeStyle = '#1b5e34';
+      tvCtx.lineWidth = 2;
+      tvCtx.beginPath();
+      tvCtx.moveTo(0, 14);
+      tvCtx.quadraticCurveTo(50, 24, 100, 14);
+      tvCtx.quadraticCurveTo(150, 24, 200, 14);
+      tvCtx.stroke();
+      [50, 150].forEach(wx => {
+        tvCtx.fillStyle = '#c82028';
+        tvCtx.fillRect(wx - 3, 16, 6, 6);
+        tvCtx.fillStyle = '#f6c65b';
+        tvCtx.fillRect(wx - 1, 18, 2, 2);
+      });
 
       const bldgs = [
         { x: 0, w: 34, h: 48, c: '#6e5246', roof: '#4a352c' },
@@ -2161,27 +2215,86 @@
       tvCtx.fillStyle = '#f6c65b';
       for (let lx = -((t * 28) % 24); lx < W; lx += 24) tvCtx.fillRect(lx, 107, 12, 2);
 
-      const cycleW = 340;
-      const scroll = (t * 26) % cycleW;
+      const cycleW = 460;
+      const scroll = (t * 28) % cycleW;
 
-      const balloonX = ((270 - scroll + cycleW) % cycleW) - 70;
-      const by = 36 + Math.sin(t * 3.1) * 3.5;
-      drawPoly(tvCtx, [[balloonX - 24, by + 10], [balloonX - 8, by - 4], [balloonX + 16, by - 2], [balloonX + 22, by + 12], [balloonX - 10, by + 16]], '#e06824', '#7a3108');
-      drawPoly(tvCtx, [[balloonX + 12, by - 2], [balloonX + 24, by - 14], [balloonX + 36, by - 8], [balloonX + 30, by + 2]], '#f27930', '#7a3108');
+      if (clip === 0) {
+        // Clip 1: Giant Grizzly Balloon, High School Marching Band & Santa Sleigh Float
+        const balloonX = ((370 - scroll + cycleW) % cycleW) - 80;
+        const by = 36 + Math.sin(t * 3.1) * 3.5;
+        tvCtx.strokeStyle = 'rgba(255,255,255,0.75)';
+        tvCtx.lineWidth = 1;
+        [[-12, 12], [4, 14], [18, 10]].forEach(([ox, oy]) => {
+          tvCtx.beginPath();
+          tvCtx.moveTo(balloonX + ox, by + oy);
+          tvCtx.lineTo(balloonX + ox - 6, 98);
+          tvCtx.stroke();
+        });
+        drawPoly(tvCtx, [[balloonX - 24, by + 10], [balloonX - 8, by - 4], [balloonX + 16, by - 2], [balloonX + 22, by + 12], [balloonX - 10, by + 16]], '#e06824', '#7a3108');
+        drawPoly(tvCtx, [[balloonX + 12, by - 2], [balloonX + 24, by - 14], [balloonX + 36, by - 8], [balloonX + 30, by + 2]], '#f27930', '#7a3108');
+        tvCtx.fillStyle = '#111';
+        tvCtx.fillRect(balloonX + 26, by - 10, 2, 2);
 
-      const bandX = ((145 - scroll + cycleW) % cycleW) - 70;
-      for (let m = 0; m < 4; m++) {
-        const mx = bandX + m * 14;
-        tvCtx.fillStyle = '#c82028';
-        tvCtx.fillRect(mx - 1, 93, 6, 7);
+        const bandX = ((210 - scroll + cycleW) % cycleW) - 80;
+        for (let m = 0; m < 5; m++) {
+          const mx = bandX + m * 13;
+          const step = Math.sin(t * 9 + m) > 0 ? 1 : -1;
+          tvCtx.fillStyle = '#1e2430';
+          tvCtx.fillRect(mx, 100, 2, 5 + step);
+          tvCtx.fillRect(mx + 3, 100, 2, 5 - step);
+          tvCtx.fillStyle = '#c82028';
+          tvCtx.fillRect(mx - 1, 93, 6, 7);
+          tvCtx.fillStyle = '#f6c65b';
+          tvCtx.fillRect(mx - 5, 94, 5, 3);
+          tvCtx.fillStyle = '#ffffff';
+          tvCtx.fillRect(mx, 87, 4, 4);
+        }
+
+        const floatX = ((70 - scroll + cycleW) % cycleW) - 80;
+        drawPoly(tvCtx, [[floatX - 28, 114], [floatX + 32, 114], [floatX + 36, 100], [floatX - 24, 100]], '#b8242a', '#f6c65b');
+        drawPoly(tvCtx, [[floatX + 16, 76], [floatX + 8, 94], [floatX + 24, 94]], '#1b6338');
+        tvCtx.fillStyle = '#d92626';
+        tvCtx.fillRect(floatX - 6, 78, 7, 8);
         tvCtx.fillStyle = '#ffffff';
-        tvCtx.fillRect(mx, 87, 4, 4);
+        tvCtx.fillRect(floatX - 6, 75, 6, 4);
+      } else {
+        // Clip 2: Giant Football Balloon, GrizDen Fire Truck & Ice Princess Float
+        const fbX = ((360 - scroll + cycleW) % cycleW) - 80;
+        const fby = 34 + Math.cos(t * 3.4) * 3;
+        drawPoly(tvCtx, [[fbX - 22, fby], [fbX, fby - 11], [fbX + 22, fby], [fbX, fby + 11]], '#8c4218', '#f6c65b');
+        tvCtx.fillStyle = '#ffffff';
+        tvCtx.fillRect(fbX - 8, fby - 1, 16, 2);
+        [-6, -2, 2, 6].forEach(lx => tvCtx.fillRect(fbX + lx, fby - 3, 1, 6));
+
+        // Vintage Red Fire Engine with Flashing Roof Beacon
+        const truckX = ((200 - scroll + cycleW) % cycleW) - 80;
+        tvCtx.fillStyle = '#d92626';
+        tvCtx.fillRect(truckX - 26, 94, 52, 16);
+        tvCtx.fillRect(truckX + 12, 86, 14, 10);
+        tvCtx.fillStyle = '#e8ecf2';
+        tvCtx.fillRect(truckX - 22, 91, 32, 3); // Extension ladder
+        tvCtx.fillStyle = (Math.floor(t * 8) % 2 === 0) ? '#ffe600' : '#ff3333';
+        tvCtx.fillRect(truckX + 17, 82, 4, 4);
+        tvCtx.fillStyle = '#111';
+        tvCtx.fillRect(truckX - 18, 108, 7, 7);
+        tvCtx.fillRect(truckX + 12, 108, 7, 7);
+
+        // Snow Castle Float
+        const castleX = ((60 - scroll + cycleW) % cycleW) - 80;
+        drawPoly(tvCtx, [[castleX - 26, 114], [castleX + 26, 114], [castleX + 30, 100], [castleX - 22, 100]], '#2b6cb0', '#ffffff');
+        tvCtx.fillStyle = '#e8f4ff';
+        tvCtx.fillRect(castleX - 14, 82, 10, 18);
+        tvCtx.fillRect(castleX + 4, 82, 10, 18);
+        tvCtx.fillRect(castleX - 6, 76, 12, 24);
       }
 
-      const floatX = ((35 - scroll + cycleW) % cycleW) - 70;
-      drawPoly(tvCtx, [[floatX - 28, 114], [floatX + 32, 114], [floatX + 36, 100], [floatX - 24, 100]], '#b8242a', '#f6c65b');
-      tvCtx.fillStyle = '#d92626';
-      tvCtx.fillRect(floatX - 6, 78, 7, 8);
+      // Falling snow & confetti over parade
+      tvCtx.fillStyle = '#ffffff';
+      for (let s = 0; s < 16; s++) {
+        const sx = ((s * 37 + t * 14) % W) | 0;
+        const sy = ((s * 29 + t * 24) % 126) | 0;
+        tvCtx.fillRect(sx, sy, 2, 2);
+      }
 
       tvCtx.fillStyle = 'rgba(14, 24, 48, 0.92)';
       tvCtx.fillRect(0, 128, W, 22);
@@ -2189,12 +2302,12 @@
       tvCtx.fillRect(0, 126, W, 3);
       tvCtx.fillStyle = '#f6c65b';
       tvCtx.font = 'bold 8px "Courier New", monospace';
-      tvCtx.fillText('CH 02 LIVE • GRIZDEN HOLIDAY PARADE', 6, 141);
+      tvCtx.fillText(clip === 0 ? 'CH 02 LIVE • GRIZDEN HOLIDAY PARADE' : 'CH 02 LIVE • DOWNTOWN FLOAT CAM', 6, 141);
 
       tvGlowLight.color.setHex(0x9ec4ff);
     }
 
-    // CH 03: LIVE • Grizz Hacksaw Sports Desk Update
+    // CH 03: LIVE • Grizz Hacksaw Sports Desk Update (3 rotating highlight clips)
     function renderCh03SportsDesk(t) {
       const W = 200, H = 150;
       tvCtx.fillStyle = '#0d1930';
@@ -2209,14 +2322,19 @@
       tvCtx.lineWidth = 2;
       tvCtx.strokeRect(10, 12, 82, 66);
 
-      if (Math.floor(t / 3.5) % 2 === 0) {
+      const clip = Math.floor(t / 4.2) % 3;
+      if (clip === 0) {
+        // Clip 1: GDFFL Playoff Crest Graphic
         tvCtx.drawImage(gdfflCrestSprite, 24, 15, 54, 52);
         tvCtx.fillStyle = '#f6c65b';
         tvCtx.font = 'bold 7px "Courier New", monospace';
         tvCtx.fillText('PLAYOFF BLITZ', 18, 74);
-      } else {
+      } else if (clip === 1) {
+        // Clip 2: Breakaway Touchdown Run Highlight
         tvCtx.fillStyle = '#1f6e32';
         tvCtx.fillRect(12, 14, 78, 62);
+        tvCtx.fillStyle = 'rgba(255,255,255,0.45)';
+        for (let x = 20; x < 88; x += 16) tvCtx.fillRect(x, 14, 2, 62);
         const runnerX = 22 + ((t * 28) % 54);
         tvCtx.fillStyle = '#f26419';
         tvCtx.fillRect(runnerX, 38, 7, 9);
@@ -2225,6 +2343,21 @@
         tvCtx.fillStyle = '#f6c65b';
         tvCtx.font = 'bold 7px "Courier New", monospace';
         tvCtx.fillText('GRIZ 28 - BAY 21', 15, 24);
+      } else {
+        // Clip 3: Snow-Bowl Hail Mary Pass & Catch
+        tvCtx.fillStyle = '#235c36';
+        tvCtx.fillRect(12, 14, 78, 62);
+        const passT = (t * 0.85) % 1;
+        const bx = Math.round(20 + passT * 58);
+        const by = Math.round(52 - Math.sin(passT * Math.PI) * 26);
+        tvCtx.fillStyle = '#f26419';
+        tvCtx.fillRect(18, 48, 6, 9);
+        tvCtx.fillRect(76, 44, 6, 9);
+        tvCtx.fillStyle = '#ffe600';
+        tvCtx.fillRect(bx, by, 5, 3);
+        tvCtx.fillStyle = '#ffffff';
+        tvCtx.font = 'bold 7px "Courier New", monospace';
+        tvCtx.fillText('HAIL MARY TD!', 18, 24);
       }
 
       const ax = 142;
@@ -2267,173 +2400,267 @@
       tvGlowLight.color.setHex(0x6e9ef5);
     }
 
-    // CH 04: LIVE ON AIR • 3 Rotating Holiday Specials (Charlie Brown, Rudolph, Frosty)
+    // CH 04: LIVE ON AIR • 3 Rotating Holiday Specials (each with 2 distinct scenes!)
     function renderCh04HolidaySpecials(t) {
-      const subSpecial = Math.floor(t / 7.5) % 3;
+      const subSpecial = Math.floor(t / 9.0) % 3;
+      const sceneClip = Math.floor(t / 4.5) % 2;
       if (subSpecial === 0) {
-        renderSpecialCharlieBrown(t);
+        renderSpecialCharlieBrown(t, sceneClip);
         tvGlowLight.color.setHex(0xf6c65b);
       } else if (subSpecial === 1) {
-        renderSpecialRudolph(t);
+        renderSpecialRudolph(t, sceneClip);
         tvGlowLight.color.setHex(0x88b4ff);
       } else {
-        renderSpecialFrosty(t);
+        renderSpecialFrosty(t, sceneClip);
         tvGlowLight.color.setHex(0x9ce8ff);
       }
     }
 
-    function renderSpecialCharlieBrown(t) {
+    function renderSpecialCharlieBrown(t, clip) {
       const W = 200, H = 150;
-      tvCtx.fillStyle = '#203864';
-      tvCtx.fillRect(0, 0, W, 94);
-      tvCtx.fillStyle = '#c48f56';
-      tvCtx.fillRect(0, 94, W, 56);
-      tvCtx.fillStyle = '#9c6c39';
-      for (let y = 102; y < H; y += 10) tvCtx.fillRect(0, y, W, 2);
+      if (clip === 0) {
+        // Scene A: Peanuts Gang Holiday Auditorium Dance
+        tvCtx.fillStyle = '#203864';
+        tvCtx.fillRect(0, 0, W, 94);
+        tvCtx.fillStyle = '#c48f56';
+        tvCtx.fillRect(0, 94, W, 56);
+        tvCtx.fillStyle = '#9c6c39';
+        for (let y = 102; y < H; y += 10) tvCtx.fillRect(0, y, W, 2);
 
-      tvCtx.fillStyle = '#14161a';
-      tvCtx.fillRect(14, 72, 34, 24);
-      tvCtx.fillRect(18, 96, 4, 14);
-      tvCtx.fillRect(40, 96, 4, 14);
-      tvCtx.fillStyle = '#ffffff';
-      tvCtx.fillRect(42, 76, 6, 4);
+        tvCtx.fillStyle = '#14161a';
+        tvCtx.fillRect(14, 72, 34, 24);
+        tvCtx.fillRect(18, 96, 4, 14);
+        tvCtx.fillRect(40, 96, 4, 14);
+        tvCtx.fillStyle = '#ffffff';
+        tvCtx.fillRect(42, 76, 6, 4);
 
-      const dancers = [
-        { x: 68, shirt: '#f6c65b', stripe: true,  hair: '#3b2416' },
-        { x: 102, shirt: '#2b6cb0', stripe: false, hair: '#1a1412' },
-        { x: 136, shirt: '#c82828', stripe: true,  hair: '#2b1e16' },
-        { x: 168, shirt: '#2f855a', stripe: false, hair: '#d9a441' }
-      ];
-      dancers.forEach((d, i) => {
-        const bounce = Math.abs(Math.sin(t * 6.5 + i * 1.3)) * 5;
-        const sway = Math.round(Math.sin(t * 4.5 + i) * 3);
-        const py = Math.round(78 - bounce);
-        tvCtx.fillStyle = '#f5cba7';
-        tvCtx.fillRect(d.x - 8 + sway, py - 16, 16, 15);
-        tvCtx.fillStyle = d.hair;
-        tvCtx.fillRect(d.x - 8 + sway, py - 18, 16, 4);
-        tvCtx.fillStyle = d.shirt;
-        tvCtx.fillRect(d.x - 7 + sway, py, 14, 15);
-        if (d.stripe) {
+        const dancers = [
+          { x: 68, shirt: '#f6c65b', stripe: true,  hair: '#3b2416' },
+          { x: 102, shirt: '#2b6cb0', stripe: false, hair: '#1a1412' },
+          { x: 136, shirt: '#c82828', stripe: true,  hair: '#2b1e16' },
+          { x: 168, shirt: '#2f855a', stripe: false, hair: '#d9a441' }
+        ];
+        dancers.forEach((d, i) => {
+          const bounce = Math.abs(Math.sin(t * 6.5 + i * 1.3)) * 5;
+          const sway = Math.round(Math.sin(t * 4.5 + i) * 3);
+          const py = Math.round(78 - bounce);
+          tvCtx.fillStyle = '#f5cba7';
+          tvCtx.fillRect(d.x - 8 + sway, py - 16, 16, 15);
+          tvCtx.fillStyle = d.hair;
+          tvCtx.fillRect(d.x - 8 + sway, py - 18, 16, 4);
+          tvCtx.fillStyle = d.shirt;
+          tvCtx.fillRect(d.x - 7 + sway, py, 14, 15);
+          if (d.stripe) {
+            tvCtx.fillStyle = '#111';
+            tvCtx.fillRect(d.x - 7 + sway, py + 6, 14, 3);
+          }
           tvCtx.fillStyle = '#111';
-          tvCtx.fillRect(d.x - 7 + sway, py + 6, 14, 3);
-        }
-        tvCtx.fillStyle = '#111';
-        tvCtx.fillRect(d.x - 6 + sway, py + 15, 5, 4);
-        tvCtx.fillRect(d.x + 2 + sway, py + 15, 5, 4);
-      });
+          tvCtx.fillRect(d.x - 6 + sway, py + 15, 5, 4);
+          tvCtx.fillRect(d.x + 2 + sway, py + 15, 5, 4);
+        });
+      } else {
+        // Scene B: Linus Spotlight Speech with Blue Blanket & Sapling Tree
+        tvCtx.fillStyle = '#090d16';
+        tvCtx.fillRect(0, 0, W, H);
+        // Dramatic Stage Spotlight Cone
+        drawPoly(tvCtx, [[84, 0], [116, 0], [156, 128], [44, 128]], 'rgba(255, 244, 184, 0.16)');
+        tvCtx.fillStyle = '#8c6239';
+        tvCtx.fillRect(0, 108, W, 22);
+
+        // Linus in Red Striped Shirt + Blue Security Blanket
+        tvCtx.fillStyle = '#f5cba7';
+        tvCtx.fillRect(92, 62, 16, 15);
+        tvCtx.fillStyle = '#2b1e16';
+        tvCtx.fillRect(92, 60, 16, 4);
+        tvCtx.fillStyle = '#c82828';
+        tvCtx.fillRect(93, 77, 14, 16);
+        tvCtx.fillStyle = '#3b82f6'; // Blue Blanket
+        tvCtx.fillRect(80, 82, 13, 22);
+
+        // Tiny Sapling Tree with Single Red Bulb beside him
+        tvCtx.fillStyle = '#5c381e';
+        tvCtx.fillRect(128, 86, 3, 22);
+        tvCtx.fillStyle = '#d92626';
+        tvCtx.fillRect(130, 94, 5, 5);
+      }
 
       tvCtx.fillStyle = 'rgba(12, 18, 32, 0.88)';
       tvCtx.fillRect(0, 130, W, 20);
       tvCtx.fillStyle = '#f6c65b';
       tvCtx.font = 'bold 8px "Courier New", monospace';
-      tvCtx.fillText('CH 04 ON AIR • CHARLIE BROWN XMAS', 8, 143);
+      tvCtx.fillText(clip === 0 ? 'CH 04 ON AIR • CHARLIE BROWN DANCE' : 'CH 04 ON AIR • LINUS CHRISTMAS SPEECH', 8, 143);
     }
 
-    function renderSpecialRudolph(t) {
+    function renderSpecialRudolph(t, clip) {
       const W = 200, H = 150;
-      tvCtx.fillStyle = '#173866';
-      tvCtx.fillRect(0, 0, W, 86);
-      tvCtx.fillStyle = '#eef5fc';
-      tvCtx.fillRect(0, 82, W, 68);
-
-      [26, 168].forEach(tx => {
-        drawPoly(tvCtx, [[tx, 46], [tx - 16, 86], [tx + 16, 86]], '#1c5e36');
-        drawPoly(tvCtx, [[tx, 34], [tx - 12, 64], [tx + 12, 64]], '#267546');
-      });
-
       const stepT = Math.floor(t * 8) / 8;
-      const hop = Math.abs(Math.sin(stepT * 5)) * 4;
 
-      const rx = 74, ry = Math.round(78 - hop);
-      tvCtx.fillStyle = '#8c5327';
-      tvCtx.fillRect(rx - 14, ry, 24, 14);
-      tvCtx.fillRect(rx + 6, ry - 12, 11, 13);
-      tvCtx.fillRect(rx - 12, ry + 14, 4, 10);
-      tvCtx.fillRect(rx + 4, ry + 14, 4, 10);
-      tvCtx.fillStyle = '#d9b382';
-      tvCtx.fillRect(rx + 8, ry - 19, 2, 7);
-      tvCtx.fillRect(rx + 12, ry - 18, 2, 6);
-      const noseGlow = (Math.floor(t * 5) % 2 === 0);
-      tvCtx.fillStyle = noseGlow ? '#ff2a2a' : '#b81414';
-      tvCtx.fillRect(rx + 17, ry - 8, 5, 5);
+      if (clip === 0) {
+        // Scene A: Rudolph & Bumble in the Stop-Motion Snowfield
+        tvCtx.fillStyle = '#173866';
+        tvCtx.fillRect(0, 0, W, 86);
+        tvCtx.fillStyle = '#eef5fc';
+        tvCtx.fillRect(0, 82, W, 68);
 
-      const bx = 132, by = Math.round(62 + Math.sin(stepT * 4) * 2);
-      tvCtx.fillStyle = '#dce6f2';
-      tvCtx.fillRect(bx - 14, by, 28, 32);
-      tvCtx.fillStyle = '#89b8f0';
-      tvCtx.fillRect(bx - 8, by + 4, 16, 11);
-      tvCtx.fillStyle = '#ffffff';
-      tvCtx.fillRect(bx - 6, by + 11, 12, 3);
+        [26, 168].forEach(tx => {
+          drawPoly(tvCtx, [[tx, 46], [tx - 16, 86], [tx + 16, 86]], '#1c5e36');
+          drawPoly(tvCtx, [[tx, 34], [tx - 12, 64], [tx + 12, 64]], '#267546');
+        });
+
+        const hop = Math.abs(Math.sin(stepT * 5)) * 4;
+        const rx = 74, ry = Math.round(78 - hop);
+        tvCtx.fillStyle = '#8c5327';
+        tvCtx.fillRect(rx - 14, ry, 24, 14);
+        tvCtx.fillRect(rx + 6, ry - 12, 11, 13);
+        tvCtx.fillRect(rx - 12, ry + 14, 4, 10);
+        tvCtx.fillRect(rx + 4, ry + 14, 4, 10);
+        tvCtx.fillStyle = '#d9b382';
+        tvCtx.fillRect(rx + 8, ry - 19, 2, 7);
+        tvCtx.fillRect(rx + 12, ry - 18, 2, 6);
+        const noseGlow = (Math.floor(t * 5) % 2 === 0);
+        tvCtx.fillStyle = noseGlow ? '#ff2a2a' : '#b81414';
+        tvCtx.fillRect(rx + 17, ry - 8, 5, 5);
+
+        const bx = 132, by = Math.round(62 + Math.sin(stepT * 4) * 2);
+        tvCtx.fillStyle = '#dce6f2';
+        tvCtx.fillRect(bx - 14, by, 28, 32);
+        tvCtx.fillStyle = '#89b8f0';
+        tvCtx.fillRect(bx - 8, by + 4, 16, 11);
+        tvCtx.fillStyle = '#ffffff';
+        tvCtx.fillRect(bx - 6, by + 11, 12, 3);
+      } else {
+        // Scene B: Island of Misfit Toys (Charlie-in-the-Box & Spotted Elephant)
+        tvCtx.fillStyle = '#1b2b4a';
+        tvCtx.fillRect(0, 0, W, 92);
+        tvCtx.fillStyle = '#e2eef8';
+        tvCtx.fillRect(0, 90, W, 60);
+
+        // Charlie-in-the-Box bouncing
+        const bounce = Math.abs(Math.sin(stepT * 6)) * 6;
+        tvCtx.fillStyle = '#c82828';
+        tvCtx.fillRect(54, 78, 22, 20);
+        tvCtx.fillStyle = '#f6c65b';
+        tvCtx.fillRect(63, Math.round(66 - bounce), 4, 12);
+        tvCtx.fillStyle = '#f5cba7';
+        tvCtx.fillRect(59, Math.round(54 - bounce), 12, 12);
+        tvCtx.fillStyle = '#2b6cb0';
+        tvCtx.fillRect(59, Math.round(49 - bounce), 12, 5);
+
+        // Spotted Elephant
+        tvCtx.fillStyle = '#f7f7f7';
+        tvCtx.fillRect(114, 72, 28, 18);
+        tvCtx.fillRect(136, 66, 12, 12);
+        tvCtx.fillRect(148, 72, 8, 4); // Trunk
+        tvCtx.fillRect(116, 90, 5, 8);
+        tvCtx.fillRect(134, 90, 5, 8);
+        tvCtx.fillStyle = '#ff4d94'; // Polka dots
+        tvCtx.fillRect(120, 76, 4, 4);
+        tvCtx.fillRect(130, 82, 4, 4);
+      }
 
       tvCtx.fillStyle = 'rgba(12, 18, 32, 0.88)';
       tvCtx.fillRect(0, 130, W, 20);
       tvCtx.fillStyle = '#ff6b6b';
       tvCtx.font = 'bold 8px "Courier New", monospace';
-      tvCtx.fillText('CH 04 ON AIR • RUDOLPH CLAYMATION', 8, 143);
+      tvCtx.fillText(clip === 0 ? 'CH 04 ON AIR • RUDOLPH & BUMBLE' : 'CH 04 ON AIR • MISFIT TOYS ISLAND', 8, 143);
     }
 
-    function renderSpecialFrosty(t) {
+    function renderSpecialFrosty(t, clip) {
       const W = 200, H = 150;
-      tvCtx.fillStyle = '#3b6ea5';
-      tvCtx.fillRect(0, 0, W, 92);
-      tvCtx.fillStyle = '#f2f7fc';
-      tvCtx.fillRect(0, 90, W, 60);
+      if (clip === 0) {
+        // Scene A: Frosty Dancing with Magic Silk Top Hat
+        tvCtx.fillStyle = '#3b6ea5';
+        tvCtx.fillRect(0, 0, W, 92);
+        tvCtx.fillStyle = '#f2f7fc';
+        tvCtx.fillRect(0, 90, W, 60);
 
-      const fx = 68 + Math.round(Math.sin(t * 1.8) * 36);
-      const bounce = Math.abs(Math.sin(t * 6)) * 5;
-      const fy = Math.round(88 - bounce);
+        const fx = 68 + Math.round(Math.sin(t * 1.8) * 36);
+        const bounce = Math.abs(Math.sin(t * 6)) * 5;
+        const fy = Math.round(88 - bounce);
 
-      tvCtx.fillStyle = '#ffffff';
-      tvCtx.fillRect(fx - 15, fy - 14, 30, 22);
-      tvCtx.fillRect(fx - 11, fy - 30, 22, 17);
-      tvCtx.fillRect(fx - 8, fy - 43, 16, 14);
+        tvCtx.fillStyle = '#ffffff';
+        tvCtx.fillRect(fx - 15, fy - 14, 30, 22);
+        tvCtx.fillRect(fx - 11, fy - 30, 22, 17);
+        tvCtx.fillRect(fx - 8, fy - 43, 16, 14);
 
-      tvCtx.fillStyle = '#d92626';
-      tvCtx.fillRect(fx - 9, fy - 30, 18, 4);
-      tvCtx.fillRect(fx - 15, fy - 28, 7, 10);
+        tvCtx.fillStyle = '#d92626';
+        tvCtx.fillRect(fx - 9, fy - 30, 18, 4);
+        tvCtx.fillRect(fx - 15, fy - 28, 7, 10);
 
-      tvCtx.fillStyle = '#14161a';
-      tvCtx.fillRect(fx - 11, fy - 46, 22, 3);
-      tvCtx.fillRect(fx - 7, fy - 57, 14, 11);
-      tvCtx.fillStyle = '#ff69b4';
-      tvCtx.fillRect(fx + 5, fy - 50, 4, 4);
+        tvCtx.fillStyle = '#14161a';
+        tvCtx.fillRect(fx - 11, fy - 46, 22, 3);
+        tvCtx.fillRect(fx - 7, fy - 57, 14, 11);
+        tvCtx.fillStyle = '#ff69b4';
+        tvCtx.fillRect(fx + 5, fy - 50, 4, 4);
 
-      tvCtx.fillStyle = '#111';
-      tvCtx.fillRect(fx - 4, fy - 39, 2, 2);
-      tvCtx.fillRect(fx + 2, fy - 39, 2, 2);
-      tvCtx.fillStyle = '#c47d3b';
-      tvCtx.fillRect(fx + 6, fy - 35, 8, 3);
+        tvCtx.fillStyle = '#111';
+        tvCtx.fillRect(fx - 4, fy - 39, 2, 2);
+        tvCtx.fillRect(fx + 2, fy - 39, 2, 2);
+        tvCtx.fillStyle = '#c47d3b';
+        tvCtx.fillRect(fx + 6, fy - 35, 8, 3);
+      } else {
+        // Scene B: "Happy Birthday!" Train Caboose Ride North
+        tvCtx.fillStyle = '#13264d';
+        tvCtx.fillRect(0, 0, W, 106);
+        tvCtx.fillStyle = '#e8f0f8';
+        tvCtx.fillRect(0, 104, W, 46);
+
+        const trainX = ((t * 48) % 280) - 80;
+        // Red Caboose & Frosty Waving from Roof
+        tvCtx.fillStyle = '#c82028';
+        tvCtx.fillRect(trainX, 74, 58, 26);
+        tvCtx.fillStyle = '#f6c65b';
+        tvCtx.fillRect(trainX - 2, 72, 62, 3);
+        tvCtx.fillStyle = '#111';
+        tvCtx.fillRect(trainX + 8, 98, 8, 8);
+        tvCtx.fillRect(trainX + 42, 98, 8, 8);
+
+        // Frosty on Caboose
+        tvCtx.fillStyle = '#ffffff';
+        tvCtx.fillRect(trainX + 22, 56, 14, 16);
+        tvCtx.fillRect(trainX + 24, 45, 10, 11);
+        tvCtx.fillStyle = '#14161a';
+        tvCtx.fillRect(trainX + 23, 38, 12, 7);
+      }
 
       tvCtx.fillStyle = 'rgba(12, 18, 32, 0.88)';
       tvCtx.fillRect(0, 130, W, 20);
       tvCtx.fillStyle = '#7af5f5';
       tvCtx.font = 'bold 8px "Courier New", monospace';
-      tvCtx.fillText('CH 04 ON AIR • FROSTY THE SNOWMAN', 8, 143);
+      tvCtx.fillText(clip === 0 ? 'CH 04 ON AIR • FROSTY THE SNOWMAN' : 'CH 04 ON AIR • NORTH POLE EXPRESS', 8, 143);
     }
 
     // CH 05: LIVE • Seinfeld/Friends-esque Sitcom Re-Runs & 90s Aesthetic Commercials
     function renderCh05SitcomAndCommercials(t) {
       const W = 200, H = 150;
-      const seg = Math.floor(t / 5.5) % 4;
+      const seg = Math.floor(t / 5.0) % 5;
 
       if (seg === 0 || seg === 2) {
-        tvCtx.fillStyle = '#7b68a6';
+        // Sitcom Clip 1 & 2: Apartment Sofa Banter & Coffeehouse Perk
+        tvCtx.fillStyle = seg === 0 ? '#7b68a6' : '#5e3a24';
         tvCtx.fillRect(0, 0, 128, 118);
         tvCtx.fillStyle = '#7d382e';
         tvCtx.fillRect(128, 0, 72, 118);
 
-        tvCtx.fillStyle = '#5e4b8b';
-        tvCtx.fillRect(22, 16, 44, 88);
-        tvCtx.strokeStyle = '#3f3063';
-        tvCtx.strokeRect(22, 16, 44, 88);
-        tvCtx.strokeStyle = '#f6c65b';
-        tvCtx.lineWidth = 2;
-        tvCtx.strokeRect(38, 32, 12, 15);
+        if (seg === 0) {
+          tvCtx.fillStyle = '#5e4b8b';
+          tvCtx.fillRect(22, 16, 44, 88);
+          tvCtx.strokeStyle = '#3f3063';
+          tvCtx.strokeRect(22, 16, 44, 88);
+          tvCtx.strokeStyle = '#f6c65b';
+          tvCtx.lineWidth = 2;
+          tvCtx.strokeRect(38, 32, 12, 15);
+        } else {
+          // Neon Coffeehouse Window Sign
+          tvCtx.fillStyle = '#1b4d3e';
+          tvCtx.fillRect(18, 22, 52, 26);
+          tvCtx.fillStyle = '#f6c65b';
+          tvCtx.font = 'bold 8px "Courier New", monospace';
+          tvCtx.fillText('PERK CAFE', 22, 38);
+        }
 
         tvCtx.fillStyle = '#8c5832';
         tvCtx.fillRect(0, 102, W, 48);
-
         drawPoly(tvCtx, [[76, 78], [176, 78], [182, 112], [70, 112]], '#b85d28', '#6e3212');
 
         const gesture = Math.round(Math.sin(t * 8) * 3);
@@ -2459,14 +2686,14 @@
         tvCtx.font = 'bold 8px "Courier New", monospace';
         const line = seg === 0
           ? '"WHAT IS THE DEAL WITH TINSEL?!"'
-          : '"COULD THIS TREE BE ANY TALLER?!"';
+          : '"HOW YOU DOIN, HOLIDAY MOCHA?!"';
         tvCtx.fillText(line, 18, 135);
 
         tvGlowLight.color.setHex(0xe8b89a);
       } else if (seg === 1) {
+        // 90s Commercial 1: Memphis Jazz Cup Soda
         tvCtx.fillStyle = '#f7f4f0';
         tvCtx.fillRect(0, 0, W, H);
-
         drawPoly(tvCtx, [[0, 52], [65, 34], [135, 62], [200, 38], [200, 78], [130, 96], [62, 72], [0, 88]], '#00b4b4');
         drawPoly(tvCtx, [[0, 76], [70, 58], [138, 86], [200, 64], [200, 96], [132, 112], [65, 88], [0, 104]], '#7b2cbf');
 
@@ -2493,7 +2720,8 @@
         tvCtx.fillText('UNLEASH THE FIZZ! 99¢', 36, 134);
 
         tvGlowLight.color.setHex(0x7af5f5);
-      } else {
+      } else if (seg === 3) {
+        // 90s Commercial 2: 1-800 Holiday Hits Compilation
         tvCtx.fillStyle = '#1438a6';
         tvCtx.fillRect(0, 0, W, H);
         tvCtx.fillStyle = '#1e4ed8';
@@ -2521,115 +2749,228 @@
         tvCtx.fillText('NO CODs • RUSH DELIVERY', 36, 139);
 
         tvGlowLight.color.setHex(0x4c80ff);
+      } else {
+        // 90s Commercial 3: TURBO SKATEBOARDS '97 Neon Commercial!
+        tvCtx.fillStyle = '#140c24';
+        tvCtx.fillRect(0, 0, W, H);
+        tvCtx.strokeStyle = '#ff2a85';
+        tvCtx.lineWidth = 2;
+        for (let gx = 0; gx < W; gx += 20) {
+          tvCtx.beginPath(); tvCtx.moveTo(gx, 90); tvCtx.lineTo(gx - 15, H); tvCtx.stroke();
+        }
+        // Kickflipping Skateboard Deck
+        const flipAngle = t * 6;
+        tvCtx.save();
+        tvCtx.translate(100, 66 - Math.abs(Math.sin(t * 4)) * 18);
+        tvCtx.rotate(Math.sin(flipAngle) * 0.45);
+        tvCtx.fillStyle = '#00f0ff';
+        tvCtx.fillRect(-32, -5, 64, 10);
+        tvCtx.fillStyle = '#ffe600';
+        tvCtx.fillRect(-22, 5, 8, 6);
+        tvCtx.fillRect(14, 5, 8, 6);
+        tvCtx.restore();
+
+        tvCtx.fillStyle = '#ffe600';
+        tvCtx.font = 'bold 11px "Courier New", monospace';
+        tvCtx.fillText('SK8EBO PRO DECK 97!', 30, 24);
+        tvCtx.fillStyle = '#00f0ff';
+        tvCtx.font = 'bold 9px "Courier New", monospace';
+        tvCtx.fillText('SHRED THE CUL-DE-SAC!', 34, 136);
+        tvGlowLight.color.setHex(0xff55cc);
       }
     }
 
-    // --- PLAYABLE VHS MOVIE LOOPS (ELF, THE SANTA CLAUSE, CHRISTMAS VACATION) ---
+    // --- PLAYABLE VHS MOVIE LOOPS (2 Extended Clips Each!) ---
     function renderVHSMovieLoop(vhsId, t) {
       const W = 200, H = 150;
+      const vhsClip = Math.floor(t / 5.5) % 2;
 
       if (vhsId === 'ELF') {
-        tvCtx.fillStyle = '#5c2626';
-        tvCtx.fillRect(0, 0, W, 98);
-        tvCtx.fillStyle = '#c49a6c';
-        tvCtx.fillRect(0, 96, W, 54);
+        if (vhsClip === 0) {
+          // Clip 1: Buddy Testing Jack-in-the-Boxes at Gimbels
+          tvCtx.fillStyle = '#5c2626';
+          tvCtx.fillRect(0, 0, W, 98);
+          tvCtx.fillStyle = '#c49a6c';
+          tvCtx.fillRect(0, 96, W, 54);
+          tvCtx.fillStyle = '#1f5c3a';
+          tvCtx.fillRect(46, 82, 108, 22);
 
-        tvCtx.fillStyle = '#1f5c3a';
-        tvCtx.fillRect(46, 82, 108, 22);
+          const jump = (Math.sin(t * 7) > 0.55) ? 6 : 0;
+          const bx = 66, by = 52 - jump;
+          tvCtx.fillStyle = '#1b6e36';
+          tvCtx.fillRect(bx - 10, by, 20, 32);
+          tvCtx.fillStyle = '#f5cba7';
+          tvCtx.fillRect(bx - 7, by - 14, 14, 14);
+          drawPoly(tvCtx, [[bx - 9, by - 14], [bx + 9, by - 14], [bx, by - 28]], '#1b6e36');
+          tvCtx.fillStyle = '#d92626';
+          tvCtx.fillRect(bx + 6, by - 22, 3, 7);
 
-        const jump = (Math.sin(t * 7) > 0.55) ? 6 : 0;
-        const bx = 66, by = 52 - jump;
-        tvCtx.fillStyle = '#1b6e36';
-        tvCtx.fillRect(bx - 10, by, 20, 32);
-        tvCtx.fillStyle = '#f5cba7';
-        tvCtx.fillRect(bx - 7, by - 14, 14, 14);
-        drawPoly(tvCtx, [[bx - 9, by - 14], [bx + 9, by - 14], [bx, by - 28]], '#1b6e36');
-        tvCtx.fillStyle = '#d92626';
-        tvCtx.fillRect(bx + 6, by - 22, 3, 7);
+          const pop = Math.sin(t * 7) > 0.4;
+          tvCtx.fillStyle = '#d92626';
+          tvCtx.fillRect(114, 66, 18, 16);
+          tvCtx.fillStyle = '#f6c65b';
+          tvCtx.fillRect(116, 70, 14, 8);
+          if (pop) {
+            tvCtx.fillStyle = '#cccccc';
+            tvCtx.fillRect(121, 52, 4, 14);
+            tvCtx.fillStyle = '#ffea00';
+            tvCtx.fillRect(117, 42, 12, 11);
+            tvCtx.fillStyle = '#ff2a2a';
+            tvCtx.fillRect(122, 46, 3, 3);
+          }
+          tvCtx.fillStyle = 'rgba(0,0,0,0.75)';
+          tvCtx.fillRect(0, 132, W, 18);
+          tvCtx.fillStyle = '#f6c65b';
+          tvCtx.font = 'bold 8px "Courier New", monospace';
+          tvCtx.fillText('VHS • ELF (GIMBELS TOYLAND)', 10, 144);
+        } else {
+          // Clip 2: Buddy Pouring Maple Syrup Over Breakfast Spaghetti!
+          tvCtx.fillStyle = '#f2e8d5';
+          tvCtx.fillRect(0, 0, W, 94);
+          tvCtx.fillStyle = '#8c5832';
+          tvCtx.fillRect(0, 92, W, 58);
 
-        const pop = Math.sin(t * 7) > 0.4;
-        tvCtx.fillStyle = '#d92626';
-        tvCtx.fillRect(114, 66, 18, 16);
-        tvCtx.fillStyle = '#f6c65b';
-        tvCtx.fillRect(116, 70, 14, 8);
-        if (pop) {
-          tvCtx.fillStyle = '#cccccc';
-          tvCtx.fillRect(121, 52, 4, 14);
-          tvCtx.fillStyle = '#ffea00';
-          tvCtx.fillRect(117, 42, 12, 11);
-          tvCtx.fillStyle = '#ff2a2a';
-          tvCtx.fillRect(122, 46, 3, 3);
+          // Plate of Spaghetti & M&Ms
+          tvCtx.fillStyle = '#ffffff';
+          tvCtx.fillRect(62, 102, 76, 8);
+          tvCtx.fillStyle = '#f6c65b';
+          tvCtx.fillRect(72, 92, 56, 10);
+          // Maple Syrup Bottle Pouring Stream
+          tvCtx.fillStyle = '#5c2d16';
+          tvCtx.fillRect(114, 54, 14, 24);
+          const streamH = 14 + Math.round(Math.sin(t * 8) * 4);
+          tvCtx.fillStyle = '#8c4218';
+          tvCtx.fillRect(119, 78, 4, streamH);
+
+          tvCtx.fillStyle = 'rgba(0,0,0,0.75)';
+          tvCtx.fillRect(0, 132, W, 18);
+          tvCtx.fillStyle = '#f6c65b';
+          tvCtx.font = 'bold 8px "Courier New", monospace';
+          tvCtx.fillText('VHS • ELF (MAPLE SPAGHETTI)', 10, 144);
         }
-
-        tvCtx.fillStyle = 'rgba(0,0,0,0.75)';
-        tvCtx.fillRect(0, 132, W, 18);
-        tvCtx.fillStyle = '#f6c65b';
-        tvCtx.font = 'bold 8px "Courier New", monospace';
-        tvCtx.fillText('VHS • ELF (GIMBELS TOYLAND)', 10, 144);
       }
       else if (vhsId === 'SANTA') {
-        tvCtx.fillStyle = '#0b162e';
-        tvCtx.fillRect(0, 0, W, H);
-        tvCtx.fillStyle = '#fff5cc';
-        tvCtx.beginPath();
-        tvCtx.arc(146, 44, 24, 0, Math.PI * 2);
-        tvCtx.fill();
+        if (vhsClip === 0) {
+          // Clip 1: Sleigh Flying Past the Full Moon
+          tvCtx.fillStyle = '#0b162e';
+          tvCtx.fillRect(0, 0, W, H);
+          tvCtx.fillStyle = '#fff5cc';
+          tvCtx.beginPath();
+          tvCtx.arc(146, 44, 24, 0, Math.PI * 2);
+          tvCtx.fill();
 
-        tvCtx.fillStyle = '#1e293b';
-        tvCtx.fillRect(0, 108, W, 42);
-        drawPoly(tvCtx, [[10, 108], [46, 86], [82, 108]], '#dce8f2');
-        drawPoly(tvCtx, [[104, 108], [148, 82], [192, 108]], '#dce8f2');
+          tvCtx.fillStyle = '#1e293b';
+          tvCtx.fillRect(0, 108, W, 42);
+          drawPoly(tvCtx, [[10, 108], [46, 86], [82, 108]], '#dce8f2');
+          drawPoly(tvCtx, [[104, 108], [148, 82], [192, 108]], '#dce8f2');
 
-        const sx = ((t * 42) % 260) - 50;
-        const sy = 44 + Math.round(Math.sin(t * 3.5) * 5);
-        drawPoly(tvCtx, [[sx - 18, sy + 6], [sx + 4, sy + 6], [sx + 8, sy - 4], [sx - 14, sy - 4]], '#c82028', '#f6c65b');
-        tvCtx.fillStyle = '#d92626';
-        tvCtx.fillRect(sx - 10, sy - 10, 7, 7);
-        tvCtx.fillStyle = '#8c5327';
-        tvCtx.fillRect(sx + 16, sy - 2, 10, 6);
-        tvCtx.fillRect(sx + 32, sy - 4, 10, 6);
-        tvCtx.fillStyle = '#ff3333';
-        tvCtx.fillRect(sx + 42, sy - 4, 3, 3);
+          const sx = ((t * 42) % 260) - 50;
+          const sy = 44 + Math.round(Math.sin(t * 3.5) * 5);
+          drawPoly(tvCtx, [[sx - 18, sy + 6], [sx + 4, sy + 6], [sx + 8, sy - 4], [sx - 14, sy - 4]], '#c82028', '#f6c65b');
+          tvCtx.fillStyle = '#d92626';
+          tvCtx.fillRect(sx - 10, sy - 10, 7, 7);
+          tvCtx.fillStyle = '#8c5327';
+          tvCtx.fillRect(sx + 16, sy - 2, 10, 6);
+          tvCtx.fillRect(sx + 32, sy - 4, 10, 6);
+          tvCtx.fillStyle = '#ff3333';
+          tvCtx.fillRect(sx + 42, sy - 4, 3, 3);
 
-        tvCtx.fillStyle = 'rgba(0,0,0,0.75)';
-        tvCtx.fillRect(0, 132, W, 18);
-        tvCtx.fillStyle = '#ffe680';
-        tvCtx.font = 'bold 8px "Courier New", monospace';
-        tvCtx.fillText('VHS • THE SANTA CLAUSE', 10, 144);
+          tvCtx.fillStyle = 'rgba(0,0,0,0.75)';
+          tvCtx.fillRect(0, 132, W, 18);
+          tvCtx.fillStyle = '#ffe680';
+          tvCtx.font = 'bold 8px "Courier New", monospace';
+          tvCtx.fillText('VHS • THE SANTA CLAUSE', 10, 144);
+        } else {
+          // Clip 2: Scott Calvin on the Snowy Roof Next to Brick Chimney
+          tvCtx.fillStyle = '#0e1d3d';
+          tvCtx.fillRect(0, 0, W, H);
+          drawPoly(tvCtx, [[0, 130], [100, 66], [200, 130]], '#e8f2fc');
+          tvCtx.fillStyle = '#7a2e26';
+          tvCtx.fillRect(114, 48, 28, 42);
+          tvCtx.fillStyle = '#ffffff';
+          tvCtx.fillRect(112, 45, 32, 5);
+
+          // Scott in Red Santa Coat Waving by Chimney
+          const wave = Math.round(Math.sin(t * 8) * 3);
+          tvCtx.fillStyle = '#d92626';
+          tvCtx.fillRect(78, 62, 16, 22);
+          tvCtx.fillStyle = '#f5cba7';
+          tvCtx.fillRect(81, 50, 10, 11);
+          tvCtx.fillStyle = '#d92626';
+          tvCtx.fillRect(80, 44, 12, 6);
+          tvCtx.fillRect(94, 62 + wave, 8, 4);
+
+          tvCtx.fillStyle = 'rgba(0,0,0,0.75)';
+          tvCtx.fillRect(0, 132, W, 18);
+          tvCtx.fillStyle = '#ffe680';
+          tvCtx.font = 'bold 8px "Courier New", monospace';
+          tvCtx.fillText('VHS • SANTA CLAUSE (ROOFTOP)', 10, 144);
+        }
       }
       else {
-        const lightsBlinding = (Math.floor(t * 1.4) % 2 === 1);
-        tvCtx.fillStyle = lightsBlinding ? '#e8f4ff' : '#0c1426';
-        tvCtx.fillRect(0, 0, W, 114);
-        tvCtx.fillStyle = '#dce8f2';
-        tvCtx.fillRect(0, 110, W, 40);
+        if (vhsClip === 0) {
+          // Clip 1: Clark Plugging in the 25,000 Twinkling House Lights
+          const lightsBlinding = (Math.floor(t * 1.4) % 2 === 1);
+          tvCtx.fillStyle = lightsBlinding ? '#e8f4ff' : '#0c1426';
+          tvCtx.fillRect(0, 0, W, 114);
+          tvCtx.fillStyle = '#dce8f2';
+          tvCtx.fillRect(0, 110, W, 40);
 
-        tvCtx.fillStyle = lightsBlinding ? '#ffffff' : '#3a322d';
-        tvCtx.fillRect(48, 60, 104, 52);
-        drawPoly(tvCtx, [[42, 60], [100, 30], [158, 60]], lightsBlinding ? '#fff9c4' : '#22262e');
+          tvCtx.fillStyle = lightsBlinding ? '#ffffff' : '#3a322d';
+          tvCtx.fillRect(48, 60, 104, 52);
+          drawPoly(tvCtx, [[42, 60], [100, 30], [158, 60]], lightsBlinding ? '#fff9c4' : '#22262e');
 
-        if (lightsBlinding) {
-          tvCtx.fillStyle = 'rgba(255, 250, 170, 0.78)';
-          tvCtx.fillRect(22, 20, 156, 94);
-          const cols = ['#ff2a2a', '#39ff14', '#ffe600', '#00f0ff'];
-          for (let lx = 50; lx < 150; lx += 8) {
-            for (let ly = 58; ly < 108; ly += 10) {
-              tvCtx.fillStyle = cols[((lx + ly) / 8) % cols.length | 0];
-              tvCtx.fillRect(lx, ly, 4, 4);
+          if (lightsBlinding) {
+            tvCtx.fillStyle = 'rgba(255, 250, 170, 0.78)';
+            tvCtx.fillRect(22, 20, 156, 94);
+            const cols = ['#ff2a2a', '#39ff14', '#ffe600', '#00f0ff'];
+            for (let lx = 50; lx < 150; lx += 8) {
+              for (let ly = 58; ly < 108; ly += 10) {
+                tvCtx.fillStyle = cols[((lx + ly) / 8) % cols.length | 0];
+                tvCtx.fillRect(lx, ly, 4, 4);
+              }
             }
           }
+          tvCtx.fillStyle = '#1f5c3a';
+          tvCtx.fillRect(24, 92, 10, 18);
+          tvCtx.fillStyle = '#f5cba7';
+          tvCtx.fillRect(26, 84, 6, 8);
+
+          tvCtx.fillStyle = 'rgba(0,0,0,0.82)';
+          tvCtx.fillRect(0, 132, W, 18);
+          tvCtx.fillStyle = '#ffea54';
+          tvCtx.font = 'bold 8px "Courier New", monospace';
+          tvCtx.fillText('VHS • CHRISTMAS VACATION (LIGHTS)', 10, 144);
+        } else {
+          // Clip 2: Cousin Eddie's RV Parked Out Front in the Snow!
+          tvCtx.fillStyle = '#14223d';
+          tvCtx.fillRect(0, 0, W, 108);
+          tvCtx.fillStyle = '#e8f0f8';
+          tvCtx.fillRect(0, 106, W, 44);
+
+          // Classic 1970s Cream/Brown RV Camper
+          tvCtx.fillStyle = '#e6dec8';
+          tvCtx.fillRect(44, 62, 108, 38);
+          tvCtx.fillStyle = '#7a4b2a';
+          tvCtx.fillRect(44, 78, 108, 10);
+          tvCtx.fillStyle = '#89b8f0';
+          tvCtx.fillRect(132, 66, 16, 12);
+          tvCtx.fillStyle = '#111';
+          tvCtx.fillRect(60, 96, 12, 12);
+          tvCtx.fillRect(126, 96, 12, 12);
+
+          // Eddie in White Robe & Trapper Hat Waving
+          tvCtx.fillStyle = '#ffffff';
+          tvCtx.fillRect(26, 84, 10, 22);
+          tvCtx.fillStyle = '#5c381e';
+          tvCtx.fillRect(26, 76, 10, 7);
+
+          tvCtx.fillStyle = 'rgba(0,0,0,0.82)';
+          tvCtx.fillRect(0, 132, W, 18);
+          tvCtx.fillStyle = '#ffea54';
+          tvCtx.font = 'bold 8px "Courier New", monospace';
+          tvCtx.fillText('VHS • COUSIN EDDIE RV ARRIVAL', 10, 144);
         }
-
-        tvCtx.fillStyle = '#1f5c3a';
-        tvCtx.fillRect(24, 92, 10, 18);
-        tvCtx.fillStyle = '#f5cba7';
-        tvCtx.fillRect(26, 84, 6, 8);
-
-        tvCtx.fillStyle = 'rgba(0,0,0,0.82)';
-        tvCtx.fillRect(0, 132, W, 18);
-        tvCtx.fillStyle = '#ffea54';
-        tvCtx.font = 'bold 8px "Courier New", monospace';
-        tvCtx.fillText('VHS • CHRISTMAS VACATION', 10, 144);
       }
     }
 

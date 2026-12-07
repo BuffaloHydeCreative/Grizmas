@@ -232,6 +232,25 @@
     document.getElementById('tag-to-val').textContent = GIFT_CONFIG.recipientName;
     document.getElementById('tag-from-val').textContent = GIFT_CONFIG.fromName;
 
+    function navigateSafely(url) {
+      if (!url) return;
+      try {
+        window.location.assign(url);
+      } catch (err) {
+        try {
+          window.top.location.href = url;
+        } catch (e) {
+          console.warn('Navigation blocked in sandboxed preview:', url);
+        }
+      }
+    }
+
+    document.getElementById('btn-street-return').addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      navigateSafely('index.html');
+    });
+
     /* =========================================================================
        2. EMBEDDED 16-BIT SNES LOGO ENGINES (EXACT GDFFL CREST + BUFFALOHYDE SUB-BRAND)
        ========================================================================= */
@@ -2680,7 +2699,7 @@
           if (frames < 48) {
             requestAnimationFrame(drawStaticFrame);
           } else {
-            window.location.href = GIFT_CONFIG.targetGameUrl;
+            navigateSafely(GIFT_CONFIG.targetGameUrl);
           }
         }
         drawStaticFrame();

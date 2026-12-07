@@ -1,0 +1,3378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>13 GrizDen Way — GrizDen Stadium (50-Yard Line)</title>
+  <style>
+    :root {
+      --gold: #f6c65b;
+      --cream: #f7f1e3;
+      --orange: #ff6219;
+      --panel: rgba(16, 18, 24, 0.86);
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      touch-action: none;
+      background: #080d18;
+      font-family: 'Courier New', Courier, monospace;
+      color: var(--cream);
+    }
+    #webgl-container {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      touch-action: none;
+      cursor: pointer;
+    }
+
+    /* Minimal Spectator HUD */
+    #hud {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(14px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)) 16px;
+    }
+
+    .hud-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    /* Top-Left GrizDen Way Return Street Sign */
+    .street-return-sign {
+      pointer-events: auto;
+      background: #145338;
+      border: 2px solid #e8f0e8;
+      border-radius: 6px;
+      padding: 8px 13px;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.68);
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-block;
+      transition: transform 0.1s ease, border-color 0.15s ease;
+    }
+    .street-return-sign:active {
+      transform: scale(0.95);
+      border-color: var(--gold);
+    }
+    .street-sub {
+      font-size: 10px;
+      color: #a8e6cf;
+      letter-spacing: 1.3px;
+      font-weight: bold;
+    }
+    .street-addr {
+      font-size: 14px;
+      font-weight: bold;
+      color: #ffffff;
+      margin-top: 2px;
+      letter-spacing: 0.6px;
+    }
+
+    .sound-pill {
+      pointer-events: auto;
+      background: var(--panel);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: var(--cream);
+      padding: 7px 12px;
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.55);
+    }
+    .sound-pill:active {
+      transform: scale(0.95);
+    }
+
+    /* Subtle Bottom 3-Way Seat Look Indicator (Left / Center 50 / Right) */
+    .hud-bottom {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      width: 100%;
+    }
+    .look-bar {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(14, 16, 22, 0.78);
+      border: 1px solid rgba(246, 198, 91, 0.38);
+      border-radius: 20px;
+      padding: 5px 8px;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.65);
+    }
+    .look-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: rgba(247, 241, 227, 0.68);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: bold;
+      padding: 5px 11px;
+      border-radius: 14px;
+      cursor: pointer;
+      letter-spacing: 0.6px;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .look-btn.active {
+      background: rgba(255, 98, 25, 0.24);
+      border-color: var(--gold);
+      color: #ffffff;
+    }
+
+    #exit-fade {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: #080b12;
+      opacity: 1;
+      pointer-events: none;
+      transition: opacity 0.55s ease;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="webgl-container"></div>
+
+  <div id="hud">
+    <div class="hud-top">
+      <div class="street-return-sign" id="btn-return-street" role="button" aria-label="Return to GrizDen Way">
+        <div class="street-sub">◀ RETURN TO STREET</div>
+        <div class="street-addr">13 GRIZDEN WAY</div>
+      </div>
+      <button class="sound-pill" id="btn-sound">SOUND: ON</button>
+    </div>
+
+    <div class="hud-bottom">
+      <div class="look-bar">
+        <button class="look-btn" id="look-left" data-view="LEFT">◀ WEST END</button>
+        <button class="look-btn active" id="look-center" data-view="CENTER">50 YD LINE</button>
+        <button class="look-btn" id="look-right" data-view="RIGHT">EAST END ▶</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="exit-fade"></div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    /* =========================================================================
+       1. SANDBOX-SAFE NAVIGATION BACK TO GRIZDEN WAY (index.html)
+       ========================================================================= */
+    function navigateToStreet() {
+      const fade = document.getElementById('exit-fade');
+      fade.style.opacity = '1';
+      setTimeout(() => {
+        try {
+          window.location.assign('index.html');
+        } catch (err) {
+          window.location.href = 'index.html';
+        }
+      }, 420);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      requestAnimationFrame(() => {
+        document.getElementById('exit-fade').style.opacity = '0';
+      });
+    });
+
+    document.getElementById('btn-return-street').addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      navigateToStreet();
+    });
+
+    /* =========================================================================
+       2. LIVE STADIUM WEB AUDIO ENGINE
+          - Sold-Out Big Christmas Classic Crowd Roar & Cheering Swells
+          - Stadium Loudspeaker PA Announcer (Live Play-by-Play w/ Slapback Echo)
+          - "The Commish" Referee Pea-Whistle Trills
+          - Shoulder-Pad Tackle Thuds & Stadium Touchdown Horn
+          - Punchy 5-Piece Halftime Drumline (Snares, Quads/Toms, Bass, Cymbals)
+       ========================================================================= */
+    const StadiumAudio = {
+      ctx: null,
+      enabled: true,
+      started: false,
+      crowdTimer: null,
+      paTimer: null,
+      paStep: 0,
+      paActiveBurst: 0,
+      paExcited: false,
+      bandStep: 0,
+      bandTimer: null,
+      inHalftime: false,
+      excitement: 0.34, // Sold-out Big Christmas Classic baseline buzz
+      noiseBuf: null,
+      voiceBuffers: {},
+      voiceBusyUntil: 0,
+
+      init() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+        if (this.ctx && !this.noiseBuf) {
+          const len = this.ctx.sampleRate * 1.0;
+          this.noiseBuf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+          const data = this.noiseBuf.getChannelData(0);
+          for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+        }
+        if (this.ctx && !this.voiceBuffers.TOUCHDOWN) {
+          this.buildBitCrushedVoiceBuffers();
+        }
+        if (!this.started && this.ctx) {
+          this.started = true;
+          this.startCrowdLoop();
+          this.startPALoudspeakerLoop();
+        }
+      },
+
+      // N64-Style 8kHz / 4-Bit Crushed Formant Speech Synthesizer for Stadium Voice Callouts
+      synthBitCrushedPhrase(segments) {
+        const sr = this.ctx.sampleRate;
+        let totalDur = 0;
+        segments.forEach((s) => { totalDur += s.dur; });
+        const totalSamples = Math.max(1, Math.floor(totalDur * sr));
+        const buf = this.ctx.createBuffer(1, totalSamples, sr);
+        const out = buf.getChannelData(0);
+
+        // 3 Cascade/Parallel Formant Resonator States + Consonantal Noise Bandpass State
+        const res = [
+          { y1: 0, y2: 0, bw: 85,  gain: 1.00 },
+          { y1: 0, y2: 0, bw: 115, gain: 0.72 },
+          { y1: 0, y2: 0, bw: 165, gain: 0.38 }
+        ];
+        let fricY1 = 0, fricY2 = 0;
+        let glottalPhase = 0;
+
+        // N64 Low-Rate PCM Sample-and-Hold (~7600 Hz) & 4-Bit Signed Quantization
+        const holdStep = Math.max(1, Math.round(sr / 7600));
+        let heldSample = 0;
+
+        let sampleCursor = 0;
+        for (let segIdx = 0; segIdx < segments.length; segIdx++) {
+          const seg = segments[segIdx];
+          const segSamples = Math.max(1, Math.floor(seg.dur * sr));
+
+          for (let i = 0; i < segSamples && sampleCursor < totalSamples; i++, sampleCursor++) {
+            const u = i / segSamples;
+            // Smooth attack/release envelope per phoneme
+            let env = 1.0;
+            if (u < 0.08) env = u / 0.08;
+            else if (u > 0.88) env = (1.0 - u) / 0.12;
+
+            const f0 = THREE.MathUtils.lerp(seg.f0Start || 135, seg.f0End || (seg.f0Start || 135), u);
+            const f1 = THREE.MathUtils.lerp(seg.f1[0], seg.f1[1], u);
+            const f2 = THREE.MathUtils.lerp(seg.f2[0], seg.f2[1], u);
+            const f3 = THREE.MathUtils.lerp(seg.f3[0], seg.f3[1], u);
+            const formants = [f1, f2, f3];
+
+            // Voiced Glottal Pulse Train (rich harmonics like retro vocal codecs)
+            glottalPhase += f0 / sr;
+            if (glottalPhase >= 1.0) glottalPhase -= 1.0;
+            const p = glottalPhase;
+            const rawGlottal = (p < 0.38)
+              ? Math.sin((p / 0.38) * Math.PI) * 1.35 - 0.25
+              : -0.25 * Math.exp(-(p - 0.38) * 5.0);
+
+            const white = Math.random() * 2 - 1;
+            // Voiced excitation + breath aspiration through the vocal tract
+            const tractIn = (rawGlottal * (seg.av || 0) + white * (seg.ah || 0)) * env;
+
+            let vocalSum = 0;
+            for (let r = 0; r < 3; r++) {
+              const fc = formants[r];
+              const rad = Math.exp(-Math.PI * res[r].bw / sr);
+              const c1 = 2 * rad * Math.cos((2 * Math.PI * fc) / sr);
+              const c2 = -(rad * rad);
+              const y = (1 - rad) * tractIn + c1 * res[r].y1 + c2 * res[r].y2;
+              res[r].y2 = res[r].y1;
+              res[r].y1 = y;
+              vocalSum += y * res[r].gain;
+            }
+
+            // Unvoiced Fricative / Plosive Sibilant Resonator (F, S, CH, T, G)
+            let fricOut = 0;
+            if (seg.af) {
+              const fn = seg.fn || 4000;
+              const fbw = seg.fbw || 900;
+              const rF = Math.exp(-Math.PI * fbw / sr);
+              const a1 = 2 * rF * Math.cos((2 * Math.PI * fn) / sr);
+              const a2 = -(rF * rF);
+              const fy = (1 - rF) * (white * seg.af * env) + a1 * fricY1 + a2 * fricY2;
+              fricY2 = fricY1;
+              fricY1 = fy;
+              fricOut = fy;
+            }
+
+            // N64 Bit-Crusher: Downsample Hold + Pre-Emphasis Clipping + 4-Bit Quantizer
+            if (sampleCursor % holdStep === 0) {
+              const rawMix = (vocalSum * 2.1 + fricOut * 1.5);
+              const driven = Math.tanh(rawMix * 1.75);
+              heldSample = Math.round(driven * 8) / 8; // Crunchy 4-bit N64 DAC steps
+            }
+            out[sampleCursor] = heldSample;
+          }
+        }
+        return buf;
+      },
+
+      buildBitCrushedVoiceBuffers() {
+        // 1. "TOUCH-DOWN!"
+        this.voiceBuffers.TOUCHDOWN = this.synthBitCrushedPhrase([
+          { dur: 0.04, av: 0.0,  af: 0.85, fn: 4300, fbw: 1400, f1: [500, 620], f2: [1450, 1250], f3: [2500, 2450] }, // T burst
+          { dur: 0.18, av: 1.0,  ah: 0.08, f0Start: 162, f0End: 174, f1: [640, 650], f2: [1220, 1180], f3: [2450, 2400] }, // UH
+          { dur: 0.03, av: 0.0,  af: 0.0,  f1: [400, 400], f2: [1500, 1500], f3: [2400, 2400] }, // CH stop
+          { dur: 0.11, av: 0.0,  af: 0.95, fn: 2750, fbw: 1100, f1: [400, 450], f2: [1600, 1550], f3: [2400, 2400] }, // CH sibilant
+          { dur: 0.04, av: 0.45, af: 0.35, fn: 3400, f0Start: 150, f0End: 156, f1: [280, 580], f2: [1650, 1340], f3: [2500, 2450] }, // D
+          { dur: 0.32, av: 1.05, ah: 0.06, f0Start: 158, f0End: 122, f1: [760, 410], f2: [1320, 790],  f3: [2450, 2350] }, // OW diphthong
+          { dur: 0.16, av: 0.72, ah: 0.02, f0Start: 122, f0End: 108, f1: [290, 260], f2: [1450, 1480], f3: [2400, 2400] }  // N
+        ]);
+
+        // 2. "FIRST DOWN!"
+        this.voiceBuffers.FIRST_DOWN = this.synthBitCrushedPhrase([
+          { dur: 0.08, av: 0.0,  af: 0.60, fn: 4200, fbw: 1800, f1: [450, 480], f2: [1350, 1350], f3: [1800, 1700] }, // F
+          { dur: 0.21, av: 1.0,  ah: 0.06, f0Start: 150, f0End: 164, f1: [480, 490], f2: [1340, 1360], f3: [1680, 1690] }, // ER (rhotic low F3)
+          { dur: 0.09, av: 0.0,  af: 0.82, fn: 5500, fbw: 1200, f1: [380, 380], f2: [1550, 1600], f3: [2500, 2500] }, // S
+          { dur: 0.04, av: 0.0,  af: 0.55, fn: 4400, fbw: 1300, f1: [350, 350], f2: [1650, 1650], f3: [2500, 2500] }, // T
+          { dur: 0.04, av: 0.45, af: 0.30, fn: 3400, f0Start: 152, f0End: 155, f1: [280, 560], f2: [1650, 1340], f3: [2500, 2450] }, // D
+          { dur: 0.28, av: 1.05, ah: 0.05, f0Start: 156, f0End: 118, f1: [750, 410], f2: [1300, 800],  f3: [2450, 2350] }, // OW
+          { dur: 0.15, av: 0.72, ah: 0.02, f0Start: 118, f0End: 106, f1: [280, 260], f2: [1450, 1480], f3: [2400, 2400] }  // N
+        ]);
+
+        // 3. "HALF TIME!"
+        this.voiceBuffers.HALF_TIME = this.synthBitCrushedPhrase([
+          { dur: 0.07, av: 0.15, ah: 0.65, f0Start: 142, f0End: 148, f1: [680, 720], f2: [1680, 1720], f3: [2450, 2450] }, // HH
+          { dur: 0.22, av: 1.0,  ah: 0.06, f0Start: 148, f0End: 156, f1: [730, 700], f2: [1720, 1650], f3: [2450, 2450] }, // AE
+          { dur: 0.09, av: 0.0,  af: 0.58, fn: 4100, fbw: 1800, f1: [500, 450], f2: [1400, 1400], f3: [2400, 2400] }, // F
+          { dur: 0.04, av: 0.0,  af: 0.0,  f1: [350, 350], f2: [1650, 1650], f3: [2500, 2500] }, // T stop
+          { dur: 0.05, av: 0.0,  af: 0.80, fn: 4500, fbw: 1400, f1: [450, 650], f2: [1650, 1300], f3: [2500, 2450] }, // T burst
+          { dur: 0.30, av: 1.05, ah: 0.05, f0Start: 160, f0End: 124, f1: [760, 340], f2: [1220, 2180], f3: [2450, 2750] }, // AY diphthong
+          { dur: 0.16, av: 0.75, ah: 0.02, f0Start: 124, f0End: 110, f1: [270, 250], f2: [1080, 1020], f3: [2300, 2300] }  // M
+        ]);
+
+        // 4. "END OF GAME!"
+        this.voiceBuffers.END_OF_GAME = this.synthBitCrushedPhrase([
+          { dur: 0.16, av: 1.0,  ah: 0.05, f0Start: 152, f0End: 156, f1: [560, 540], f2: [1840, 1780], f3: [2500, 2500] }, // EH
+          { dur: 0.08, av: 0.75, ah: 0.0,  f0Start: 154, f0End: 148, f1: [290, 280], f2: [1580, 1620], f3: [2450, 2450] }, // N
+          { dur: 0.04, av: 0.45, af: 0.28, fn: 3400, f0Start: 146, f0End: 142, f1: [260, 480], f2: [1640, 1250], f3: [2500, 2400] }, // D
+          { dur: 0.10, av: 0.90, ah: 0.04, f0Start: 140, f0End: 136, f1: [530, 500], f2: [1160, 1080], f3: [2400, 2350] }, // AH (of)
+          { dur: 0.06, av: 0.55, af: 0.30, fn: 3800, f0Start: 136, f0End: 134, f1: [280, 280], f2: [1080, 1150], f3: [2350, 2350] }, // V
+          { dur: 0.05, av: 0.35, af: 0.48, fn: 2200, fbw: 900, f0Start: 148, f0End: 158, f1: [280, 460], f2: [2080, 1980], f3: [2220, 2580] }, // G
+          { dur: 0.30, av: 1.08, ah: 0.05, f0Start: 162, f0End: 120, f1: [490, 310], f2: [1940, 2320], f3: [2600, 2800] }, // EY diphthong
+          { dur: 0.17, av: 0.75, ah: 0.02, f0Start: 120, f0End: 105, f1: [260, 250], f2: [1080, 1020], f3: [2300, 2300] }  // M
+        ]);
+
+        // 5. Bit-Crushed Chiptune Mock-Voice PA Syllables (for continuous stadium PA chatter)
+        this.voiceBuffers.MOCK_PA_A = this.synthBitCrushedPhrase([
+          { dur: 0.04, av: 0.0,  af: 0.65, fn: 3800, fbw: 1300, f1: [420, 560], f2: [1550, 1320], f3: [2450, 2400] },
+          { dur: 0.11, av: 0.95, ah: 0.06, f0Start: 146, f0End: 158, f1: [620, 540], f2: [1320, 1520], f3: [2450, 2450] },
+          { dur: 0.11, av: 0.90, ah: 0.05, f0Start: 158, f0End: 134, f1: [520, 410], f2: [1480, 1080], f3: [2400, 2350] }
+        ]);
+        this.voiceBuffers.MOCK_PA_B = this.synthBitCrushedPhrase([
+          { dur: 0.05, av: 0.35, af: 0.45, fn: 2800, fbw: 1100, f0Start: 142, f0End: 150, f1: [340, 580], f2: [1720, 1400], f3: [2500, 2450] },
+          { dur: 0.10, av: 1.00, ah: 0.06, f0Start: 154, f0End: 168, f1: [680, 620], f2: [1240, 1380], f3: [2450, 2450] },
+          { dur: 0.04, av: 0.0,  af: 0.70, fn: 4800, fbw: 1200, f1: [380, 380], f2: [1550, 1600], f3: [2500, 2500] },
+          { dur: 0.10, av: 0.85, ah: 0.04, f0Start: 150, f0End: 128, f1: [480, 360], f2: [1640, 1220], f3: [2450, 2400] }
+        ]);
+        this.voiceBuffers.MOCK_PA_C = this.synthBitCrushedPhrase([
+          { dur: 0.11, av: 0.95, ah: 0.06, f0Start: 162, f0End: 176, f1: [540, 680], f2: [1780, 1350], f3: [2550, 2450] },
+          { dur: 0.04, av: 0.40, af: 0.35, fn: 3200, f0Start: 168, f0End: 160, f1: [280, 520], f2: [1600, 1280], f3: [2450, 2400] },
+          { dur: 0.12, av: 0.90, ah: 0.05, f0Start: 164, f0End: 130, f1: [710, 420], f2: [1280, 920],  f3: [2400, 2350] }
+        ]);
+      },
+
+      // Play N64 Bit-Crushed Stadium Voice Callout with Bowl Slapback Echo (Blended with Crowd Noise)
+      playVoiceCallout(key, opts = {}) {
+        if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+        const buf = this.voiceBuffers[key];
+        if (!buf) return;
+
+        const now = this.ctx.currentTime;
+        const isMockChatter = !!opts.isMockChatter;
+        if (!isMockChatter) {
+          this.voiceBusyUntil = now + buf.duration + 0.45;
+        }
+
+        const src = this.ctx.createBufferSource();
+        src.buffer = buf;
+        if (opts.playbackRate) {
+          src.playbackRate.setValueAtTime(opts.playbackRate, now);
+        }
+
+        // N64 Cartridge Lowpass + Stadium PA Horn EQ
+        const lp = this.ctx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.setValueAtTime(3400, now);
+
+        const presence = this.ctx.createBiquadFilter();
+        presence.type = 'peaking';
+        presence.frequency.setValueAtTime(1250, now);
+        presence.gain.setValueAtTime(5.0, now);
+
+        // Matched to crowd noise floor (0.024 - 0.092) so PA sits well behind the bowl crowd
+        const dryLevel = opts.dryGain !== undefined ? opts.dryGain : 0.025;
+        const echoLevel = opts.echoGain !== undefined ? opts.echoGain : 0.011;
+
+        const dry = this.ctx.createGain();
+        dry.gain.setValueAtTime(dryLevel, now);
+
+        const dly = this.ctx.createDelay();
+        dly.delayTime.setValueAtTime(0.17, now);
+        const echo = this.ctx.createGain();
+        echo.gain.setValueAtTime(echoLevel, now);
+
+        src.connect(lp);
+        lp.connect(presence);
+        presence.connect(dry);
+        dry.connect(this.ctx.destination);
+
+        presence.connect(dly);
+        dly.connect(echo);
+        echo.connect(this.ctx.destination);
+
+        src.start(now);
+      },
+
+      toggle() {
+        this.enabled = !this.enabled;
+        return this.enabled;
+      },
+
+      triggerPAAnnouncement(burstSyllables = 6, excited = false) {
+        this.paActiveBurst = Math.max(this.paActiveBurst, burstSyllables);
+        this.paExcited = excited;
+      },
+
+      startCrowdLoop() {
+        if (this.crowdTimer) return;
+        this.crowdTimer = setInterval(() => {
+          if (!this.enabled || !this.ctx || this.ctx.state !== 'running' || !this.noiseBuf) return;
+          const now = this.ctx.currentTime;
+          const src = this.ctx.createBufferSource();
+          src.buffer = this.noiseBuf;
+
+          const filt = this.ctx.createBiquadFilter();
+          filt.type = 'bandpass';
+          filt.frequency.setValueAtTime(520 + this.excitement * 720, now);
+          filt.Q.setValueAtTime(0.85, now);
+
+          const g = this.ctx.createGain();
+          const peak = 0.024 + this.excitement * 0.068;
+          g.gain.setValueAtTime(0.001, now);
+          g.gain.linearRampToValueAtTime(peak, now + 0.18);
+          g.gain.exponentialRampToValueAtTime(0.003, now + 0.54);
+
+          src.connect(filt);
+          filt.connect(g);
+          g.connect(this.ctx.destination);
+          src.start(now);
+          src.stop(now + 0.56);
+
+          this.excitement = Math.max(0.30, this.excitement * 0.91);
+        }, 360);
+      },
+
+      // Chiptune Bit-Crushed Mock-Voice PA Announcer (Blended evenly with Stadium Crowd Noise)
+      startPALoudspeakerLoop() {
+        if (this.paTimer) return;
+        const mockKeys = ['MOCK_PA_A', 'MOCK_PA_B', 'MOCK_PA_C'];
+        const pitchRates = [0.92, 1.04, 0.96, 1.10, 0.89, 1.07];
+        this.paTimer = setInterval(() => {
+          if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+          if (this.ctx.currentTime < this.voiceBusyUntil) return;
+
+          // Occasional ambient PA down-and-distance callouts even between bursts
+          if (this.paActiveBurst <= 0) {
+            if (this.paStep % 11 === 0) {
+              this.paActiveBurst = 4;
+              this.paExcited = this.inHalftime || this.excitement > 0.65;
+            } else {
+              this.paStep++;
+              return;
+            }
+          }
+
+          this.paActiveBurst--;
+          const key = mockKeys[this.paStep % mockKeys.length];
+          const rate = pitchRates[this.paStep % pitchRates.length] * (this.paExcited ? 1.08 : 0.98);
+          this.paStep++;
+
+          // Tucked behind crowd noise floor (0.014 baseline -> 0.034 excited) with bowl echo
+          const crowdMatchedGain = (0.012 + this.excitement * 0.014) * 0.4;
+          this.playVoiceCallout(key, {
+            isMockChatter: true,
+            playbackRate: rate,
+            dryGain: crowdMatchedGain,
+            echoGain: crowdMatchedGain * 0.32
+          });
+        }, 320);
+      },
+
+      // "The Commish" Referee Pea-Whistle Trill
+      blowWhistle(longBlast = false) {
+        if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+        const now = this.ctx.currentTime;
+        const dur = longBlast ? 0.62 : 0.34;
+        const osc = this.ctx.createOscillator();
+        const mod = this.ctx.createOscillator();
+        const modGain = this.ctx.createGain();
+        const g = this.ctx.createGain();
+
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(2840, now);
+
+        // Rapid pea-whistle warble
+        mod.type = 'sine';
+        mod.frequency.setValueAtTime(46, now);
+        modGain.gain.setValueAtTime(145, now);
+
+        g.gain.setValueAtTime(0.001, now);
+        g.gain.linearRampToValueAtTime(0.055, now + 0.02);
+        g.gain.setValueAtTime(0.05, now + dur - 0.06);
+        g.gain.exponentialRampToValueAtTime(0.0005, now + dur);
+
+        mod.connect(modGain);
+        modGain.connect(osc.frequency);
+        osc.connect(g);
+        g.connect(this.ctx.destination);
+
+        mod.start(now);
+        osc.start(now);
+        mod.stop(now + dur);
+        osc.stop(now + dur);
+      },
+
+      // Pad & Helmet Collision Thud
+      playPadHit() {
+        if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(135, now);
+        osc.frequency.exponentialRampToValueAtTime(42, now + 0.14);
+        g.gain.setValueAtTime(0.09, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+        osc.connect(g);
+        g.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.16);
+      },
+
+      // Classic Midwest Stadium Touchdown Brass Horn & Crowd Eruption
+      playTouchdownHorn(isHome = true) {
+        this.excitement = 1.0;
+        if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+        const now = this.ctx.currentTime;
+        const chord = isHome ? [233.08, 293.66, 349.23, 466.16] : [196.00, 246.94, 293.66];
+        chord.forEach((freq) => {
+          const osc = this.ctx.createOscillator();
+          const filt = this.ctx.createBiquadFilter();
+          const g = this.ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(freq, now);
+          filt.type = 'lowpass';
+          filt.frequency.setValueAtTime(1400, now);
+          g.gain.setValueAtTime(0.001, now);
+          g.gain.linearRampToValueAtTime(0.032, now + 0.08);
+          g.gain.setValueAtTime(0.028, now + 0.95);
+          g.gain.exponentialRampToValueAtTime(0.0005, now + 1.35);
+          osc.connect(filt);
+          filt.connect(g);
+          g.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 1.38);
+        });
+      },
+
+      // Firework Pop
+      playFireworkPop() {
+        if (!this.enabled || !this.ctx || this.ctx.state !== 'running' || !this.noiseBuf) return;
+        const now = this.ctx.currentTime;
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.noiseBuf;
+        const filt = this.ctx.createBiquadFilter();
+        filt.type = 'bandpass';
+        filt.frequency.setValueAtTime(950, now);
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.06, now);
+        g.gain.exponentialRampToValueAtTime(0.0008, now + 0.28);
+        src.connect(filt);
+        filt.connect(g);
+        g.connect(this.ctx.destination);
+        src.start(now);
+        src.stop(now + 0.30);
+      },
+
+      // Punchy 5-Piece Halftime Drumline Sequencer (Snare 1, Snare 2, Quads/Toms, Tonal Bass, Crash Cymbals)
+      setHalftimeBand(active) {
+        if (this.inHalftime === active) return;
+        this.inHalftime = active;
+        if (active) {
+          this.bandStep = 0;
+          if (!this.bandTimer) {
+            // 136 BPM 16th-note punchy street/collegiate drumline groove (~110ms per 16th step)
+            this.bandTimer = setInterval(() => this.tickDrumline(), 115);
+          }
+        } else if (this.bandTimer) {
+          clearInterval(this.bandTimer);
+          this.bandTimer = null;
+        }
+      },
+
+      tickDrumline() {
+        if (!this.enabled || !this.ctx || this.ctx.state !== 'running' || !this.inHalftime) return;
+        const now = this.ctx.currentTime;
+        const step = this.bandStep % 32;
+        this.bandStep++;
+
+        // 32-Step (2-Bar 16th-Note) Showpiece Drumline Cadence:
+        // 1 = normal stroke, 2 = rimshot/accent, 3 = buzz/double-roll
+        const snare1 = [
+          2, 0, 1, 1, 2, 0, 1, 3, 2, 0, 1, 2, 0, 1, 3, 3,
+          2, 1, 0, 2, 1, 2, 0, 1, 3, 3, 2, 0, 2, 2, 3, 2
+        ];
+        const snare2 = [
+          0, 1, 0, 1, 2, 1, 0, 1, 0, 1, 2, 0, 2, 1, 3, 3,
+          2, 0, 1, 0, 2, 0, 1, 2, 3, 3, 0, 2, 2, 0, 3, 2
+        ];
+        // Multi-Tenor Quads: 1=High6", 2=Mid8", 3=Low10", 4=Deep12" around-the-drums sweeps!
+        const quads = [
+          0, 0, 0, 0, 1, 1, 2, 3, 0, 0, 1, 2, 3, 4, 0, 0,
+          1, 2, 1, 2, 3, 2, 3, 4, 1, 1, 2, 2, 3, 3, 4, 4
+        ];
+        // Giant Tonal Bass Drum: 1=Deep Boom, 2= Heavy Unison Accent
+        const bass = [
+          2, 0, 0, 1, 0, 0, 2, 0, 1, 0, 0, 2, 0, 1, 0, 0,
+          2, 0, 1, 0, 2, 0, 0, 1, 2, 0, 2, 0, 2, 0, 0, 2
+        ];
+        // Marching Hand Cymbals: 1=Closed Hi-Choke Chick, 2=Full Open Flash Crash!
+        const cymbals = [
+          2, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0, 1, 0, 0, 0,
+          2, 0, 0, 0, 1, 0, 2, 0, 0, 0, 2, 0, 2, 0, 0, 2
+        ];
+
+        // Helper for Kevlar High-Tension Marching Snare
+        const hitSnare = (mode, panFreq, gainScale) => {
+          if (!mode || !this.noiseBuf) return;
+          const hits = mode === 3 ? 2 : 1;
+          for (let h = 0; h < hits; h++) {
+            const t = now + h * 0.052;
+            const n = this.ctx.createBufferSource();
+            n.buffer = this.noiseBuf;
+            const bp = this.ctx.createBiquadFilter();
+            bp.type = 'bandpass';
+            bp.frequency.setValueAtTime(panFreq, t);
+            bp.Q.setValueAtTime(mode === 2 ? 1.6 : 2.3, t);
+
+            const ng = this.ctx.createGain();
+            const vol = (mode === 2 ? 0.065 : (mode === 3 ? 0.038 : 0.045)) * gainScale;
+            ng.gain.setValueAtTime(vol, t);
+            ng.gain.exponentialRampToValueAtTime(0.0008, t + 0.085);
+
+            n.connect(bp);
+            bp.connect(ng);
+            ng.connect(this.ctx.destination);
+            n.start(t);
+            n.stop(t + 0.09);
+
+            // Crisp shell crack body
+            const body = this.ctx.createOscillator();
+            const bg = this.ctx.createGain();
+            body.type = 'triangle';
+            body.frequency.setValueAtTime(mode === 2 ? 420 : 310, t);
+            body.frequency.exponentialRampToValueAtTime(165, t + 0.055);
+            bg.gain.setValueAtTime(vol * 0.85, t);
+            bg.gain.exponentialRampToValueAtTime(0.0006, t + 0.06);
+            body.connect(bg);
+            bg.connect(this.ctx.destination);
+            body.start(t);
+            body.stop(t + 0.065);
+          }
+        };
+
+        hitSnare(snare1[step], 2850, 1.0);
+        hitSnare(snare2[step], 2350, 0.85);
+
+        // Melodic Multi-Tenor Quad Toms
+        const qPitchMap = [0, 330, 265, 205, 155];
+        const qVal = quads[step];
+        if (qVal > 0) {
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'sine';
+          const f0 = qPitchMap[qVal];
+          osc.frequency.setValueAtTime(f0, now);
+          osc.frequency.exponentialRampToValueAtTime(f0 * 0.58, now + 0.11);
+          g.gain.setValueAtTime(0.075, now);
+          g.gain.exponentialRampToValueAtTime(0.0008, now + 0.12);
+          osc.connect(g);
+          g.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.125);
+        }
+
+        // Chest-Thumping Giant Stadium Bass Drum
+        const bVal = bass[step];
+        if (bVal > 0) {
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(bVal === 2 ? 118 : 98, now);
+          osc.frequency.exponentialRampToValueAtTime(38, now + 0.17);
+          g.gain.setValueAtTime(bVal === 2 ? 0.15 : 0.11, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+          osc.connect(g);
+          g.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.19);
+        }
+
+        // Marching Brass Hand Cymbals (Choke vs Open Crash)
+        const cVal = cymbals[step];
+        if (cVal > 0 && this.noiseBuf) {
+          const n = this.ctx.createBufferSource();
+          n.buffer = this.noiseBuf;
+          const hp = this.ctx.createBiquadFilter();
+          hp.type = 'highpass';
+          hp.frequency.setValueAtTime(5800, now);
+          const g = this.ctx.createGain();
+          const dur = cVal === 2 ? 0.34 : 0.075;
+          g.gain.setValueAtTime(cVal === 2 ? 0.055 : 0.032, now);
+          g.gain.exponentialRampToValueAtTime(0.0005, now + dur);
+          n.connect(hp);
+          hp.connect(g);
+          g.connect(this.ctx.destination);
+          n.start(now);
+          n.stop(now + dur + 0.01);
+        }
+      }
+    };
+
+    document.getElementById('btn-sound').addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      StadiumAudio.init();
+      const on = StadiumAudio.toggle();
+      e.currentTarget.textContent = on ? 'SOUND: ON' : 'SOUND: OFF';
+    });
+
+    /* =========================================================================
+       3. PROCEDURAL N64 STADIUM TEXTURES (100-YD TURF, BRICK BOWL, LUMBERJACK PLAID, SCOREBOARD)
+       ========================================================================= */
+    function makeCanvasTex(drawFn, w = 256, h = 256, repX = 1, repY = 1) {
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      drawFn(c.getContext('2d'), w, h);
+      const tex = new THREE.CanvasTexture(c);
+      tex.magFilter = THREE.LinearFilter;
+      tex.minFilter = THREE.LinearFilter;
+      if (repX > 1 || repY > 1) {
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(repX, repY);
+      }
+      return tex;
+    }
+
+    /* =========================================================================
+       3B. GDFFL 16-BIT SNES ISOLATED GRIZZLY BEAR LOGO ENGINE
+           Exact RGB555 SDF + 4x4 Bayer Dithered Bear Crest for Midfield Turf,
+           Souvenir Drinking Cup, Game Program, Fan Rally Signs, Bass Drum & Banners
+       ========================================================================= */
+    const snesBearLogoCanvas = (function buildSnesBearLogoCanvas() {
+      const SPRITE_W = 224;
+      const SPRITE_H = 200;
+      const CX = SPRITE_W * 0.5;
+
+      const c = document.createElement('canvas');
+      c.width = SPRITE_W;
+      c.height = SPRITE_H;
+      const bCtx = c.getContext('2d');
+
+      const BAYER_4X4 = [
+        [ 0,  8,  2, 10],
+        [12,  4, 14,  6],
+        [ 3, 11,  1,  9],
+        [15,  7, 13,  5]
+      ];
+      function bayerThreshold(px, py) {
+        return (BAYER_4X4[py & 3][px & 3] / 16.0) - 0.5;
+      }
+      function q555(v) {
+        const clamped = v < 0 ? 0 : (v > 255 ? 255 : v);
+        const fiveBit = Math.round((clamped / 255) * 31);
+        return Math.round((fiveBit / 31) * 255);
+      }
+      function samplePaletteRamp(ramp, t, px, py, ditherStrength = 0.6) {
+        const maxIdx = ramp.length - 1;
+        const scaled = Math.max(0, Math.min(maxIdx, t * maxIdx + bayerThreshold(px, py) * ditherStrength));
+        const idx = Math.max(0, Math.min(maxIdx, Math.round(scaled)));
+        return ramp[idx];
+      }
+
+      const PALETTE = {
+        cavity: [10, 12, 15],
+        chrome: [
+          [66,  72,  80], [96,  104, 114], [132, 140, 150],
+          [168, 176, 186], [204, 212, 220], [238, 244, 250]
+        ],
+        charcoal: [
+          [15, 17, 21], [22, 25, 30], [30, 34, 41],
+          [40, 45, 54], [54, 60, 72], [70, 78, 92]
+        ],
+        orange: [
+          [124, 38,  8], [162, 54,  14], [194, 74,  20],
+          [218, 94,  28], [238, 116, 40], [250, 148, 64]
+        ],
+        fang: [
+          [168, 178, 192], [206, 214, 226], [234, 240, 248], [252, 254, 255]
+        ]
+      };
+
+      function sdPolygon(px, py, v) {
+        const n = v.length;
+        let d = (px - v[0][0]) ** 2 + (py - v[0][1]) ** 2;
+        let s = 1.0;
+        for (let i = 0, j = n - 1; i < n; j = i++) {
+          const ex = v[j][0] - v[i][0];
+          const ey = v[j][1] - v[i][1];
+          const wx = px - v[i][0];
+          const wy = py - v[i][1];
+          const denom = ex * ex + ey * ey;
+          const t = denom > 1e-6 ? Math.max(0, Math.min(1, (wx * ex + wy * ey) / denom)) : 0;
+          const bx = wx - ex * t;
+          const by = wy - ey * t;
+          const distSq = bx * bx + by * by;
+          if (distSq < d) d = distSq;
+          const c1 = py >= v[i][1];
+          const c2 = py < v[j][1];
+          const c3 = ex * wy > ey * wx;
+          if ((c1 && c2 && c3) || (!c1 && !c2 && !c3)) s = -s;
+        }
+        return s * Math.sqrt(d);
+      }
+      function sdBox(px, py, x0, y0, x1, y1) {
+        const cx = (x0 + x1) * 0.5;
+        const cy = (y0 + y1) * 0.5;
+        const hx = (x1 - x0) * 0.5;
+        const hy = (y1 - y0) * 0.5;
+        const dx = Math.abs(px - cx) - hx;
+        const dy = Math.abs(py - cy) - hy;
+        return Math.hypot(Math.max(dx, 0), Math.max(dy, 0)) + Math.min(Math.max(dx, dy), 0);
+      }
+      function sdCircle(px, py, cx, cy, r) {
+        return Math.hypot(px - cx, py - cy) - r;
+      }
+
+      const GEOM = {
+        facePoly: [
+          [  0.0,  21.0], [ 55.0,  34.0], [ 79.0,  64.0], [ 77.0, 127.0],
+          [  0.0, 183.5], [-77.0, 127.0], [-79.0,  64.0], [-55.0,  34.0]
+        ],
+        leftEyePoly:  [[-41.5, 76.5], [-14.5, 76.5], [-27.5, 99.5]],
+        rightEyePoly: [[ 14.5, 76.5], [ 41.5, 76.5], [ 27.5, 99.5]],
+        noseOuterPoly: [[0.0, 89.0], [26.0, 106.0], [0.0, 124.0], [-26.0, 106.0]],
+        noseInnerPoly: [[0.0, 94.2], [19.8, 106.0], [0.0, 118.6], [-20.5, 106.0]],
+        mouthOuterPoly: [[0.0, 128.0], [29.5, 149.0], [0.0, 170.0], [-29.5, 149.0]],
+        mouthInnerPoly: [[0.0, 133.2], [23.2, 149.0], [0.0, 164.8], [-23.2, 149.0]]
+      };
+
+      function evalBearEnvelopeSDF(x, y) {
+        return Math.min(
+          sdPolygon(x, y, GEOM.facePoly),
+          sdCircle(x, y, -68.0, 42.5, 23.5),
+          sdCircle(x, y,  68.0, 42.5, 23.5)
+        );
+      }
+
+      const imgData = bCtx.createImageData(SPRITE_W, SPRITE_H);
+      const data = imgData.data;
+
+      for (let py = 0; py < SPRITE_H; py++) {
+        const y = py + 0.5;
+        for (let px = 0; px < SPRITE_W; px++) {
+          const x = (px + 0.5) - CX;
+          const outIdx = (py * SPRITE_W + px) * 4;
+
+          const dFace = sdPolygon(x, y, GEOM.facePoly);
+          const dEarL = sdCircle(x, y, -68.0, 42.5, 23.5);
+          const dEarR = sdCircle(x, y,  68.0, 42.5, 23.5);
+          const dBear = Math.min(dFace, dEarL, dEarR);
+
+          if (dBear >= 4.2) {
+            data[outIdx + 3] = 0;
+            continue;
+          }
+
+          let rgb = PALETTE.cavity;
+          if (dBear >= 3.1) {
+            rgb = PALETTE.cavity;
+          } else if (dBear >= -0.2) {
+            const dR = evalBearEnvelopeSDF(x + 1.0, y);
+            const dD = evalBearEnvelopeSDF(x, y + 1.0);
+            const nx = dR - dBear;
+            const ny = dD - dBear;
+            const nLen = Math.hypot(nx, ny) || 1.0;
+            const light = ((-nx * 0.58 - ny * 0.81) / nLen) * 0.5 + 0.5;
+            const rimT = light * 0.78 + (1.0 - y / SPRITE_H) * 0.18;
+            rgb = samplePaletteRamp(PALETTE.chrome, rimT, px, py, 0.45);
+          } else if (dBear >= -5.6) {
+            const frameT = (dBear > -2.4 && (x * -0.4 + (100 - y) * 0.6) > 15) ? 0.36 : 0.14;
+            rgb = samplePaletteRamp(PALETTE.charcoal, frameT, px, py, 0.35);
+          } else {
+            const isLeftHalf = x < 0;
+            if (dFace >= -5.2) {
+              if (dFace >= -5.2 && dFace <= 0.4) rgb = PALETTE.charcoal[1];
+              if (dEarL < -5.4 && dFace > 0.4) {
+                if (sdCircle(x, y, -62.0, 49.0, 10.2) < 0) {
+                  rgb = samplePaletteRamp(PALETTE.charcoal, 0.22, px, py, 0.4);
+                } else {
+                  const earLight = 0.78 - ((y - 22.0) / 36.0) * 0.32 - ((x + 86.0) / 36.0) * 0.14;
+                  rgb = samplePaletteRamp(PALETTE.orange, earLight, px, py, 0.55);
+                }
+              }
+              if (dEarR < -5.8 && dFace > 0.4) {
+                if (sdCircle(x, y, 62.0, 49.0, 10.8) < 0) {
+                  rgb = samplePaletteRamp(PALETTE.charcoal, 0.20, px, py, 0.4);
+                } else {
+                  const earLightR = 0.72 - ((y - 22.0) / 36.0) * 0.34 + ((x - 52.0) / 36.0) * 0.12;
+                  rgb = samplePaletteRamp(PALETTE.orange, earLightR, px, py, 0.55);
+                }
+              }
+            } else {
+              const vNorm = (y - 24.0) / 156.0;
+              const hNorm = Math.abs(x) / 76.0;
+              if (isLeftHalf) {
+                let furT = 0.74 - vNorm * 0.36 + hNorm * 0.10;
+                if (dFace > -9.0 && y < 122) furT += 0.18;
+                else if (dFace > -8.5 && y >= 122) furT -= 0.14;
+                if (x > -2.2) furT += 0.07;
+                rgb = samplePaletteRamp(PALETTE.orange, furT, px, py, 0.62);
+              } else {
+                let darkT = 0.34 - vNorm * 0.20 + hNorm * 0.16;
+                if (dFace > -9.0 && y < 118) darkT += 0.28;
+                if (x < 2.2) darkT -= 0.12;
+                rgb = samplePaletteRamp(PALETTE.charcoal, darkT, px, py, 0.62);
+              }
+
+              if (isLeftHalf) {
+                const dFeatL = Math.min(sdBox(x, y, -55.0, 68.5, -8.0, 77.5), sdPolygon(x, y, GEOM.leftEyePoly));
+                if (dFeatL < 0) {
+                  rgb = samplePaletteRamp(PALETTE.charcoal, (dFeatL > -2.0 && y < 73) ? 0.42 : 0.16, px, py, 0.35);
+                } else if (dFeatL < 2.0 && y > 76) {
+                  rgb = PALETTE.orange[0];
+                }
+              } else {
+                const dFeatR = Math.min(sdBox(x, y, 8.0, 68.5, 55.0, 77.5), sdPolygon(x, y, GEOM.rightEyePoly));
+                if (dFeatR < 0) {
+                  let rEyeT = 0.72 - ((y - 68.5) / 31.0) * 0.28;
+                  if (dFeatR > -2.0 && y < 72.5) rEyeT += 0.16;
+                  if (dFeatR > -1.8 && y > 82.0) rEyeT -= 0.16;
+                  rgb = samplePaletteRamp(PALETTE.orange, rEyeT, px, py, 0.48);
+                } else if (dFeatR < 2.0 && y > 76) {
+                  rgb = PALETTE.cavity;
+                }
+              }
+
+              const dNoseOut = sdPolygon(x, y, GEOM.noseOuterPoly);
+              const dNoseIn  = sdPolygon(x, y, GEOM.noseInnerPoly);
+              if (dNoseOut < 0) {
+                if (isLeftHalf) {
+                  if (dNoseIn < 0) {
+                    rgb = samplePaletteRamp(PALETTE.charcoal, (dNoseIn > -3.2 && y < 105) ? 0.52 : 0.15, px, py, 0.4);
+                  } else if (dNoseIn < 2.0) {
+                    rgb = PALETTE.orange[1];
+                  }
+                } else if (dNoseIn >= 0) {
+                  rgb = samplePaletteRamp(PALETTE.orange, y < 106 ? 0.74 : 0.50, px, py, 0.4);
+                } else {
+                  rgb = samplePaletteRamp(PALETTE.charcoal, (dNoseIn > -2.5 && y < 103) ? 0.34 : 0.10, px, py, 0.35);
+                }
+              }
+
+              const dMouthOut = sdPolygon(x, y, GEOM.mouthOuterPoly);
+              const dMouthIn  = sdPolygon(x, y, GEOM.mouthInnerPoly);
+              if (dMouthOut < 0) {
+                if (dMouthIn >= 0) {
+                  rgb = isLeftHalf
+                    ? samplePaletteRamp(PALETTE.charcoal, 0.14, px, py, 0.3)
+                    : samplePaletteRamp(PALETTE.orange, y < 149 ? 0.72 : 0.48, px, py, 0.4);
+                } else {
+                  rgb = PALETTE.cavity;
+                  const ax = Math.abs(x);
+                  if (ax <= 13.8) {
+                    const topFangUpper = 134.2 + ax * 0.68;
+                    const topFangLower = topFangUpper + 5.6;
+                    const botFangLower = 163.8 - ax * 0.68;
+                    const botFangUpper = botFangLower - 5.6;
+                    const inTopFang = y >= topFangUpper && y <= topFangLower;
+                    const inBotFang = y >= botFangUpper && y <= botFangLower;
+                    if (inTopFang || inBotFang) {
+                      let fangT = 0.96 - (ax / 14.0) * 0.48;
+                      if (inTopFang && y > topFangLower - 1.3) fangT -= 0.22;
+                      if (inBotFang && y < botFangUpper + 1.3) fangT -= 0.18;
+                      rgb = samplePaletteRamp(PALETTE.fang, fangT, px, py, 0.3);
+                    }
+                  }
+                }
+              } else if (dMouthOut < 2.0 && isLeftHalf && y > 148) {
+                rgb = PALETTE.orange[1];
+              }
+            }
+          }
+
+          data[outIdx]     = q555(rgb[0]);
+          data[outIdx + 1] = q555(rgb[1]);
+          data[outIdx + 2] = q555(rgb[2]);
+          data[outIdx + 3] = 255;
+        }
+      }
+
+      bCtx.putImageData(imgData, 0, 0);
+      return c;
+    })();
+
+    const snesBearTex = new THREE.CanvasTexture(snesBearLogoCanvas);
+    snesBearTex.magFilter = THREE.NearestFilter;
+    snesBearTex.minFilter = THREE.NearestFilter;
+
+    // 16-Bit Pixel Red-Handled Lumberjack Axe Logo for Scoreboard & Opposing Timbers Helmets
+    const lumberjackAxeCanvas = (function buildLumberjackAxeCanvas() {
+      const c = document.createElement('canvas');
+      c.width = 128;
+      c.height = 128;
+      const g = c.getContext('2d');
+      g.imageSmoothingEnabled = false;
+
+      // Crisp 16x16 pixel-art grid scaled 8x (128x128) for authentic retro console clarity
+      const P = 8;
+      const palette = {
+        '.': null,
+        'K': '#101216', // Dark charcoal selvedge outline
+        'R': '#c82424', // Classic bright red painted lumberjack handle
+        'D': '#841414', // Shaded crimson handle underside
+        'H': '#f0564a', // Handle top bevel highlight
+        'W': '#d9b382', // Raw hickory tip / eye wedge
+        'S': '#b8c4d0', // Steel axe blade mid-tone
+        'L': '#eef4fa', // Razor honed silver cutting-edge gleam
+        'M': '#687380'  // Forged iron poll / inner cheek shadow
+      };
+
+      // Diagonal Red-Handled Felling Axe Sprite (16x16)
+      const rows = [
+        '........KKKK....',
+        '.......KLLLLK...',
+        '......KLLSSSWK..',
+        '.....KLLSSMMRK..',
+        '.....KLSSMMHRDK.',
+        '.....KLSSMMRDK..',
+        '......KLLSMK....',
+        '.......KKKKHRK..',
+        '.........KHRDK..',
+        '........KHRDK...',
+        '.......KHRDK....',
+        '......KHRDK.....',
+        '.....KHRDK......',
+        '....KHRDK.......',
+        '...KWRDK........',
+        '...KKKK.........'
+      ];
+
+      for (let y = 0; y < 16; y++) {
+        const row = rows[y];
+        for (let x = 0; x < 16; x++) {
+          const col = palette[row[x]];
+          if (col) {
+            g.fillStyle = col;
+            g.fillRect(x * P, y * P, P, P);
+          }
+        }
+      }
+      return c;
+    })();
+
+    const lumberjackAxeTex = new THREE.CanvasTexture(lumberjackAxeCanvas);
+    lumberjackAxeTex.magFilter = THREE.NearestFilter;
+    lumberjackAxeTex.minFilter = THREE.NearestFilter;
+
+    // Branded Souvenir Drinking Cup Wrap Texture (SNES Bear Logo + Big Christmas Classic)
+    const brandedCupTex = makeCanvasTex((g, w, h) => {
+      g.fillStyle = '#191c24';
+      g.fillRect(0, 0, w, h);
+      g.fillStyle = '#ff6219';
+      g.fillRect(0, 0, w, 24);
+      g.fillRect(0, h - 24, w, 24);
+      g.fillStyle = '#f6c65b';
+      g.fillRect(0, 24, w, 5);
+      g.fillRect(0, h - 29, w, 5);
+      g.imageSmoothingEnabled = false;
+      // Draw SNES Bear Logo on front & back of the cylinder wrap
+      g.drawImage(snesBearLogoCanvas, 22, 36, 92, 82);
+      g.drawImage(snesBearLogoCanvas, 150, 36, 92, 82);
+    }, 256, 160);
+    brandedCupTex.magFilter = THREE.NearestFilter;
+
+    // Branded Official Game Program Cover Texture
+    const brandedProgramTex = makeCanvasTex((g, w, h) => {
+      g.fillStyle = '#181b22';
+      g.fillRect(0, 0, w, h);
+      g.strokeStyle = '#f6c65b';
+      g.lineWidth = 10;
+      g.strokeRect(6, 6, w - 12, h - 12);
+      g.fillStyle = '#ff6219';
+      g.fillRect(14, 14, w - 28, 36);
+      g.fillStyle = '#ffffff';
+      g.font = 'bold 20px "Courier New", monospace';
+      g.textAlign = 'center';
+      g.fillText('CHRISTMAS CLASSIC', w / 2, 38);
+      g.imageSmoothingEnabled = false;
+      g.drawImage(snesBearLogoCanvas, 34, 58, 188, 164);
+      g.fillStyle = '#f6c65b';
+      g.font = 'bold 18px "Courier New", monospace';
+      g.fillText('GRIZZLIES vs TIMBERS', w / 2, 242);
+    }, 256, 256);
+    brandedProgramTex.magFilter = THREE.NearestFilter;
+
+    // Branded Bass Drumhead Texture with Centered 16-Bit Bear Logo
+    const brandedDrumheadTex = makeCanvasTex((g, w, h) => {
+      g.fillStyle = '#f4efe4';
+      g.fillRect(0, 0, w, h);
+      g.strokeStyle = '#ff6219';
+      g.lineWidth = 18;
+      g.beginPath();
+      g.arc(w / 2, h / 2, w * 0.45, 0, Math.PI * 2);
+      g.stroke();
+      g.imageSmoothingEnabled = false;
+      g.drawImage(snesBearLogoCanvas, 32, 40, 192, 172);
+    }, 256, 256);
+    brandedDrumheadTex.magFilter = THREE.NearestFilter;
+
+    // Stadium Parapet Banner & Fan Rally Placard Textures featuring SNES Bear Logo
+    function makeBearSignTex(bgHex, borderHex, slogan) {
+      const tex = makeCanvasTex((g, w, h) => {
+        g.fillStyle = bgHex;
+        g.fillRect(0, 0, w, h);
+        g.strokeStyle = borderHex;
+        g.lineWidth = 10;
+        g.strokeRect(5, 5, w - 10, h - 10);
+        g.imageSmoothingEnabled = false;
+        g.drawImage(snesBearLogoCanvas, 12, 14, 108, 98);
+        g.fillStyle = '#ffffff';
+        g.font = 'bold 28px "Courier New", monospace';
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        const parts = slogan.split('|');
+        if (parts.length > 1) {
+          g.fillText(parts[0], 184, 46);
+          g.fillStyle = borderHex;
+          g.fillText(parts[1], 184, 82);
+        } else {
+          g.fillText(slogan, 184, 64);
+        }
+      }, 256, 128);
+      tex.magFilter = THREE.NearestFilter;
+      return tex;
+    }
+
+    const fanSignTextures = [
+      makeBearSignTex('#161920', '#ff6219', 'GO|GRIZ!'),
+      makeBearSignTex('#8f280c', '#f6c65b', 'DEFEND|THE DEN'),
+      makeBearSignTex('#143d28', '#f6c65b', 'XMAS|CLASSIC'),
+      makeBearSignTex('#1b1f29', '#ff6219', 'CHOP|TIMBERS')
+    ];
+
+    // Full 120-Yard (100 yd + two 10-yd endzones) Midwest Winter Gridiron Texture
+    const gridironTex = makeCanvasTex((g, w, h) => {
+      // Endzones: West (left 1/12) & East (right 1/12)
+      const ezW = w / 12;
+      const fieldW = w - ezW * 2;
+
+      // Alternating mown grass bands every 5 yards (20 bands across 100 yards)
+      for (let i = 0; i < 20; i++) {
+        g.fillStyle = (i % 2 === 0) ? '#1f5e2e' : '#256b36';
+        g.fillRect(ezW + (i * fieldW / 20), 0, fieldW / 20 + 1, h);
+      }
+
+      // GrizDen Grizzlies Endzones (Dark Charcoal base with Bright Orange borders & lettering)
+      g.fillStyle = '#1b1e24';
+      g.fillRect(0, 0, ezW, h);
+      g.fillRect(w - ezW, 0, ezW, h);
+
+      // Diagonal endzone stripes
+      g.fillStyle = 'rgba(255, 98, 25, 0.22)';
+      for (let y = -h; y < h * 2; y += 36) {
+        g.fillRect(4, y, ezW - 8, 14);
+        g.fillRect(w - ezW + 4, y, ezW - 8, 14);
+      }
+
+      // Endzone Bold Block Text ("GRIZZLIES" West, "GRIZDEN" East)
+      g.save();
+      g.translate(ezW * 0.52, h * 0.5);
+      g.rotate(-Math.PI / 2);
+      g.fillStyle = '#ff6219';
+      g.font = 'bold 46px "Courier New", monospace';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText('GRIZZLIES', 0, 0);
+      g.restore();
+
+      g.save();
+      g.translate(w - ezW * 0.52, h * 0.5);
+      g.rotate(Math.PI / 2);
+      g.fillStyle = '#ff6219';
+      g.font = 'bold 50px "Courier New", monospace';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText('GRIZDEN', 0, 0);
+      g.restore();
+
+      // White Sideline & Endline Perimeter Chalk
+      g.strokeStyle = '#f2f5f8';
+      g.lineWidth = 8;
+      g.strokeRect(4, 4, w - 8, h - 8);
+
+      // Goal lines & every 5-yard line
+      for (let i = 0; i <= 20; i++) {
+        const lx = ezW + (i * fieldW / 20);
+        g.fillStyle = (i === 0 || i === 10 || i === 20) ? '#ffffff' : 'rgba(255,255,255,0.85)';
+        const lw = (i === 0 || i === 10 || i === 20) ? 5 : 3;
+        g.fillRect(lx - lw / 2, 6, lw, h - 12);
+      }
+
+      // Hash marks along upper/lower thirds & sidelines
+      g.fillStyle = 'rgba(255,255,255,0.75)';
+      for (let yd = 1; yd < 100; yd++) {
+        const hx = ezW + (yd * fieldW / 100);
+        g.fillRect(hx - 1, h * 0.36, 2, 10);
+        g.fillRect(hx - 1, h * 0.64 - 10, 2, 10);
+      }
+
+      // Yardage Numbers (10 20 30 40 50 40 30 20 10)
+      const nums = ['10', '20', '30', '40', '50', '40', '30', '20', '10'];
+      g.fillStyle = 'rgba(255, 255, 255, 0.88)';
+      g.font = 'bold 28px "Courier New", monospace';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      nums.forEach((n, idx) => {
+        const nx = ezW + ((idx + 1) * fieldW / 10);
+        // Bottom numbers facing our Front-50 seat
+        g.fillText(n, nx, h * 0.82);
+        // Top numbers upside-down facing far stands
+        g.save();
+        g.translate(nx, h * 0.18);
+        g.rotate(Math.PI);
+        g.fillText(n, 0, 0);
+        g.restore();
+      });
+
+      // 50-Yard Line Midfield 16-Bit SNES Grizzly Bear Logo (Crisp Isolated Crest)
+      const midX = w * 0.5;
+      const midY = h * 0.5;
+      const logoW = 146;
+      const logoH = 130;
+      g.save();
+      g.imageSmoothingEnabled = false;
+      g.drawImage(snesBearLogoCanvas, midX - logoW * 0.5, midY - logoH * 0.5, logoW, logoH);
+      g.restore();
+
+      // Subtle December frost patches near sidelines
+      g.fillStyle = 'rgba(232, 242, 255, 0.14)';
+      for (let i = 0; i < 160; i++) {
+        g.fillRect((i * 47) % w, ((i * 23) % 36), 14, 6);
+        g.fillRect((i * 53) % w, h - 6 - ((i * 19) % 36), 14, 6);
+      }
+    }, 1024, 512);
+
+    // Stadium Brick Texture matching GrizDen Way exterior
+    const stadiumBrickTex = makeCanvasTex((g, w, h) => {
+      g.fillStyle = '#7a3123';
+      g.fillRect(0, 0, w, h);
+      for (let y = 0; y < h; y += 16) {
+        const off = ((y / 16) % 2) * 16;
+        for (let x = -16; x < w; x += 32) {
+          g.fillStyle = ((x + y) % 3 === 0) ? '#632419' : '#8c3c2d';
+          g.fillRect(x + off + 1, y + 1, 30, 14);
+        }
+        g.fillStyle = '#a69888';
+        g.fillRect(0, y, w, 1);
+      }
+      g.fillStyle = '#cfc3ae';
+      g.fillRect(0, 0, w, 8);
+      g.fillRect(0, h - 8, w, 8);
+    }, 128, 128, 18, 4);
+
+    // Concrete Seating Tiers Texture
+    const bleacherConcreteTex = makeCanvasTex((g, w, h) => {
+      g.fillStyle = '#747c87';
+      g.fillRect(0, 0, w, h);
+      for (let y = 0; y < h; y += 32) {
+        g.fillStyle = '#59606b';
+        g.fillRect(0, y + 26, w, 6);
+        g.fillStyle = '#929aa6';
+        g.fillRect(0, y, w, 4);
+      }
+    }, 128, 128, 12, 4);
+
+    // Rival Visiting Team "Timbers" Red & Forest-Green Buffalo-Plaid Lumberjack Jersey Texture
+    const timbersPlaidTex = makeCanvasTex((g, w, h) => {
+      g.fillStyle = '#b81d1d';
+      g.fillRect(0, 0, w, h);
+      // Deep forest-green & dark-charcoal lumberjack plaid cross-bands
+      g.fillStyle = 'rgba(20, 78, 38, 0.85)';
+      for (let x = 0; x < w; x += 32) {
+        g.fillRect(x, 0, 16, h);
+      }
+      for (let y = 0; y < h; y += 32) {
+        g.fillRect(0, y, w, 16);
+      }
+      g.fillStyle = '#102916';
+      for (let x = 0; x < w; x += 32) {
+        for (let y = 0; y < h; y += 32) {
+          g.fillRect(x, y, 16, 16);
+        }
+      }
+    }, 64, 64, 2, 2);
+
+    // "The Commish" Referee Vertical Black & White Stripes Texture
+    const commishStripeTex = makeCanvasTex((g, w, h) => {
+      g.fillStyle = '#f4f6f8';
+      g.fillRect(0, 0, w, h);
+      g.fillStyle = '#14161a';
+      for (let x = 0; x < w; x += 16) {
+        g.fillRect(x, 0, 8, h);
+      }
+    }, 64, 64, 2, 1);
+
+    // Dynamic 1997 Dot-Matrix Stadium Scoreboard Canvas & Texture (Pure Football Stat Board + Team Logos Above Cards)
+    const scoreboardCanvas = document.createElement('canvas');
+    scoreboardCanvas.width = 512;
+    scoreboardCanvas.height = 240;
+    const scoreboardCtx = scoreboardCanvas.getContext('2d');
+    const scoreboardTex = new THREE.CanvasTexture(scoreboardCanvas);
+    scoreboardTex.magFilter = THREE.LinearFilter;
+    scoreboardTex.minFilter = THREE.LinearFilter;
+
+    function updateScoreboardDisplay(homeScore, awayScore, qtrText, clockText, downStr, ydsStr, ballOnStr) {
+      const g = scoreboardCtx;
+      g.fillStyle = '#0d1015';
+      g.fillRect(0, 0, 512, 240);
+
+      // Outer Classic Stadium Scoreboard Frame
+      g.strokeStyle = '#cfc3ae';
+      g.lineWidth = 6;
+      g.strokeRect(4, 4, 504, 232);
+
+      // TOP CREST ROW: Grizzlies Bear Logo Above Home Scorecard | Clock & QTR Center | Lumberjack Red-Handled Axe Above Visitor Scorecard
+      g.fillStyle = '#161a22';
+      g.fillRect(14, 12, 156, 66);
+      g.fillRect(342, 12, 156, 66);
+      g.strokeStyle = '#343c4a';
+      g.lineWidth = 2;
+      g.strokeRect(14, 12, 156, 66);
+      g.strokeRect(342, 12, 156, 66);
+
+      g.save();
+      g.imageSmoothingEnabled = false;
+      // Grizzlies 16-Bit Bear Logo centered above Home scorecard
+      g.drawImage(snesBearLogoCanvas, 58, 15, 68, 60);
+      // Lumberjacks Red-Handled Axe Logo centered above Visitor scorecard
+      g.drawImage(lumberjackAxeCanvas, 390, 15, 60, 60);
+      g.restore();
+
+      // Center Game Clock & QTR Box (Spans Top & Middle)
+      g.fillStyle = '#07090c';
+      g.fillRect(180, 12, 152, 148);
+      g.strokeStyle = '#f6c65b';
+      g.lineWidth = 3;
+      g.strokeRect(180, 12, 152, 148);
+
+      g.fillStyle = '#ff9838';
+      g.font = 'bold 38px "Courier New", monospace';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText(clockText, 256, 48);
+
+      g.fillStyle = '#9fb0c7';
+      g.font = 'bold 15px "Courier New", monospace';
+      g.fillText('QTR', 256, 94);
+
+      g.fillStyle = '#f6c65b';
+      g.font = 'bold 32px "Courier New", monospace';
+      g.fillText(qtrText, 256, 128);
+
+      // Home Scorecard (GRIZZLIES)
+      g.fillStyle = '#181d26';
+      g.fillRect(14, 82, 156, 78);
+      g.strokeStyle = '#ff6219';
+      g.lineWidth = 2;
+      g.strokeRect(14, 82, 156, 78);
+      g.fillStyle = '#ff6219';
+      g.font = 'bold 20px "Courier New", monospace';
+      g.fillText('GRIZZLIES', 92, 99);
+      g.fillStyle = '#ffd666';
+      g.font = 'bold 46px "Courier New", monospace';
+      g.fillText(String(homeScore).padStart(2, '0'), 92, 136);
+
+      // Visitor Scorecard (TIMBERS)
+      g.fillStyle = '#181d26';
+      g.fillRect(342, 82, 156, 78);
+      g.strokeStyle = '#c82424';
+      g.lineWidth = 2;
+      g.strokeRect(342, 82, 156, 78);
+      g.fillStyle = '#4ad66d';
+      g.font = 'bold 20px "Courier New", monospace';
+      g.fillText('TIMBERS', 420, 99);
+      g.fillStyle = '#ffd666';
+      g.font = 'bold 46px "Courier New", monospace';
+      g.fillText(String(awayScore).padStart(2, '0'), 420, 136);
+
+      // BOTTOM REAL FOOTBALL STAT LINE: DOWN (1ST/2ND/3RD/4TH) | TO GO (# YDS) | BALL ON
+      const statBoxes = [
+        { x: 14,  w: 156, label: 'DOWN',    val: downStr },
+        { x: 180, w: 152, label: 'TO GO',   val: ydsStr },
+        { x: 342, w: 156, label: 'BALL ON', val: ballOnStr }
+      ];
+      statBoxes.forEach((sb) => {
+        g.fillStyle = '#090b0f';
+        g.fillRect(sb.x, 168, sb.w, 58);
+        g.strokeStyle = '#384152';
+        g.lineWidth = 2;
+        g.strokeRect(sb.x, 168, sb.w, 58);
+
+        g.fillStyle = '#a8e6cf';
+        g.font = 'bold 14px "Courier New", monospace';
+        g.fillText(sb.label, sb.x + sb.w * 0.5, 182);
+
+        g.fillStyle = '#ffd666';
+        g.font = 'bold 26px "Courier New", monospace';
+        g.fillText(sb.val, sb.x + sb.w * 0.5, 208);
+      });
+
+      scoreboardTex.needsUpdate = true;
+    }
+
+    updateScoreboardDisplay(0, 0, '1ST', '14:20', '1ST', '10 YDS', 'GRIZ 30');
+
+    /* =========================================================================
+       4. THREE.JS SCENE: YOUR FRONT-ROW 50-YARD LINE SEAT INSIDE GRIZDEN STADIUM
+       ========================================================================= */
+    const container = document.getElementById('webgl-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0a1120);
+    scene.fog = new THREE.Fog(0x0a1120, 52, 138);
+
+    // Elevated Front-Row 50-Yard Line Seat at X = 0, Y = 5.8, Z = 21.6
+    const camera = new THREE.PerspectiveCamera(54, window.innerWidth / window.innerHeight, 0.1, 180);
+    const SEAT_POS = new THREE.Vector3(0, 5.85, 21.6);
+    camera.position.copy(SEAT_POS);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
+    container.appendChild(renderer.domElement);
+
+    // Crisp December Night Stadium Floodlighting
+    scene.add(new THREE.AmbientLight(0xa8bede, 0.68));
+
+    const stadiumKeyLight = new THREE.DirectionalLight(0xfff5de, 0.82);
+    stadiumKeyLight.position.set(10, 38, 18);
+    scene.add(stadiumKeyLight);
+
+    const rimFillLight = new THREE.DirectionalLight(0x9fc2ff, 0.35);
+    rimFillLight.position.set(-18, 26, -24);
+    scene.add(rimFillLight);
+
+    /* =========================================================================
+       5. BUILD THE FIELD, GOALPOSTS, FRONT-ROW RAIL & TWO-LAYER BRICK BOWL
+       ========================================================================= */
+    const snowMat = new THREE.MeshLambertMaterial({ color: 0xeaf2fc });
+    const brickMat = new THREE.MeshLambertMaterial({ map: stadiumBrickTex });
+    const limestoneMat = new THREE.MeshLambertMaterial({ color: 0xd8ccb8 });
+    const darkRecessMat = new THREE.MeshBasicMaterial({ color: 0x0b0708 });
+    const concreteMat = new THREE.MeshLambertMaterial({ map: bleacherConcreteTex });
+    const darkIronMat = new THREE.MeshLambertMaterial({ color: 0x181c22 });
+    const goalpostGoldMat = new THREE.MeshLambertMaterial({ color: 0xf5c842 });
+
+    // Snowy Apron Surrounding the Playing Surface
+    const apronPlane = new THREE.Mesh(
+      new THREE.PlaneGeometry(118, 66),
+      snowMat
+    );
+    apronPlane.rotation.x = -Math.PI / 2;
+    apronPlane.position.y = -0.02;
+    scene.add(apronPlane);
+
+    // 120-Yard Playing Field (X = -36 to +36 -> 72m scaled gridiron; Z = -14.5 to +14.5)
+    // Endzones: X = -36..-30 (West) and X = +30..+36 (East); 50-Yd Line = X = 0
+    const turfMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(72, 29),
+      new THREE.MeshLambertMaterial({ map: gridironTex })
+    );
+    turfMesh.rotation.x = -Math.PI / 2;
+    turfMesh.position.y = 0.01;
+    scene.add(turfMesh);
+
+    // Classic Slingshot Yellow Goalposts at Both Endlines (X = -36.3 & X = +36.3)
+    const ribbonTips = [];
+    [-36.3, 36.3].forEach((gx) => {
+      const dir = gx < 0 ? -1 : 1;
+      const gp = new THREE.Group();
+      gp.position.set(gx, 0, 0);
+      scene.add(gp);
+
+      // Padded base post & gooseneck
+      const basePad = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.24, 0.24, 2.1, 8),
+        new THREE.MeshLambertMaterial({ color: 0xff6219 })
+      );
+      basePad.position.set(dir * 0.9, 1.05, 0);
+      const neckVert = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 1.4, 8), goalpostGoldMat);
+      neckVert.position.set(dir * 0.9, 2.6, 0);
+      const neckArm = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.10, 1.0, 8), goalpostGoldMat);
+      neckArm.rotation.z = Math.PI / 2;
+      neckArm.position.set(dir * 0.45, 3.25, 0);
+      const crossbar = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.10, 5.6, 8), goalpostGoldMat);
+      crossbar.rotation.x = Math.PI / 2;
+      crossbar.position.set(0, 3.25, 0);
+      gp.add(basePad, neckVert, neckArm, crossbar);
+
+      [-2.75, 2.75].forEach((uz) => {
+        const upright = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 6.2, 8), goalpostGoldMat);
+        upright.position.set(0, 6.35, uz);
+        gp.add(upright);
+
+        const ribbon = new THREE.Mesh(
+          new THREE.BoxGeometry(0.55, 0.10, 0.06),
+          new THREE.MeshBasicMaterial({ color: 0xff6219 })
+        );
+        ribbon.position.set(0.22, 9.45, uz);
+        gp.add(ribbon);
+        ribbonTips.push(ribbon);
+      });
+
+      // Four bright-orange endzone corner pylons
+      [-14.3, 14.3].forEach((pz) => {
+        [-30, 0].forEach(() => {});
+        const pylonOut = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.55, 0.18), new THREE.MeshBasicMaterial({ color: 0xff6b1a }));
+        pylonOut.position.set(0, 0.28, pz);
+        const pylonGoal = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.55, 0.18), new THREE.MeshBasicMaterial({ color: 0xff6b1a }));
+        pylonGoal.position.set(-dir * 6.3, 0.28, pz);
+        gp.add(pylonOut, pylonGoal);
+      });
+    });
+
+    // YOUR FRONT-ROW 50-YARD LINE PARAPET RAILING & COZY GAME-DAY PROPS (Foreground Z = 20.1)
+    {
+      const myRowGrp = new THREE.Group();
+      scene.add(myRowGrp);
+
+      // Concrete front-row wall & limestone coping right below your knees
+      const parapetWall = new THREE.Mesh(new THREE.BoxGeometry(36, 1.45, 0.55), brickMat);
+      parapetWall.position.set(0, 3.95, 20.15);
+      const parapetLedge = new THREE.Mesh(new THREE.BoxGeometry(36.2, 0.16, 0.72), limestoneMat);
+      parapetLedge.position.set(0, 4.74, 20.15);
+      const safetyRail = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 34, 8), darkIronMat);
+      safetyRail.rotation.z = Math.PI / 2;
+      safetyRail.position.set(0, 5.04, 19.95);
+      myRowGrp.add(parapetWall, parapetLedge, safetyRail);
+
+      for (let rx = -15; rx <= 15; rx += 3.0) {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.32, 0.06), darkIronMat);
+        post.position.set(rx, 4.90, 19.95);
+        myRowGrp.add(post);
+      }
+
+      // Steaming Branded Grizzlies Souvenir Drinking Cup & Official Game Program on your front-row ledge
+      const cup = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.10, 0.075, 0.27, 12),
+        new THREE.MeshLambertMaterial({ map: brandedCupTex })
+      );
+      cup.position.set(0.68, 4.95, 20.22);
+      cup.rotation.y = -Math.PI * 0.35;
+      const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.104, 0.104, 0.03, 12), snowMat);
+      lid.position.set(0.68, 5.10, 20.22);
+      const straw = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.012, 0.012, 0.12, 6),
+        new THREE.MeshBasicMaterial({ color: 0xff6219 })
+      );
+      straw.position.set(0.69, 5.15, 20.22);
+      straw.rotation.z = -0.18;
+
+      const program = new THREE.Mesh(
+        new THREE.BoxGeometry(0.36, 0.03, 0.28),
+        [
+          snowMat, snowMat,
+          new THREE.MeshBasicMaterial({ map: brandedProgramTex }),
+          snowMat, snowMat, snowMat
+        ]
+      );
+      program.position.set(-0.72, 4.83, 20.24);
+      program.rotation.y = 0.20;
+      myRowGrp.add(cup, lid, straw, program);
+    }
+
+    // INTERIOR OF THE CLASSIC OPEN-ROOF BRICK SET-PILLAR BOWL STADIUM
+    // Wraps around Far Sideline (Z = -21..-33) and West/East Curved Endzone Bowls
+    const stadiumFans = [];
+    {
+      const bowlGrp = new THREE.Group();
+      scene.add(bowlGrp);
+
+      // Perimeter Brick Field Wall (Padded lower wall around the turf + SNES Bear Branded Field Banners)
+      const farFieldWall = new THREE.Mesh(new THREE.BoxGeometry(82, 2.2, 0.8), brickMat);
+      farFieldWall.position.set(0, 1.1, -20.2);
+      const farWallCap = new THREE.Mesh(new THREE.BoxGeometry(82.4, 0.22, 1.0), limestoneMat);
+      farWallCap.position.set(0, 2.28, -20.2);
+      bowlGrp.add(farFieldWall, farWallCap);
+
+      const wallBannerSpecs = [
+        { x: -24, tex: makeBearSignTex('#151820', '#ff6219', 'GRIZDEN|GRIZZLIES') },
+        { x: -11, tex: makeBearSignTex('#5e2014', '#f6c65b', 'CHRISTMAS|CLASSIC') },
+        { x:   0, tex: makeBearSignTex('#12151c', '#f6c65b', 'HOME OF|THE GRIZ') },
+        { x:  11, tex: makeBearSignTex('#5e2014', '#f6c65b', 'SOLD OUT|BOWL 97') },
+        { x:  24, tex: makeBearSignTex('#151820', '#ff6219', 'DEFEND|THE DEN') }
+      ];
+      wallBannerSpecs.forEach((wb) => {
+        const bPlane = new THREE.Mesh(
+          new THREE.PlaneGeometry(5.6, 1.65),
+          new THREE.MeshBasicMaterial({ map: wb.tex })
+        );
+        bPlane.position.set(wb.x, 1.18, -19.76);
+        bowlGrp.add(bPlane);
+      });
+
+      // Far Sideline Lower & Upper Concrete Seating Risers (X = -38 to +38)
+      for (let tier = 0; tier < 7; tier++) {
+        const stepMesh = new THREE.Mesh(new THREE.BoxGeometry(76, 1.1, 1.75), concreteMat);
+        stepMesh.position.set(0, 2.5 + tier * 1.05, -21.4 - tier * 1.45);
+        bowlGrp.add(stepMesh);
+      }
+
+      // Classic Colosseum Brick Set-Pillars & Deep Shaded Concourse Gaps Along Top of Bowl
+      // Single-layer end wings, upward two-layer brick wall in the central field-length span!
+      for (let px = -39; px <= 39; px += 6.5) {
+        const isCentralTwoLayer = Math.abs(px) <= 20;
+        const colH = isCentralTwoLayer ? 8.2 : 5.2;
+        const baseY = 9.4;
+
+        // Brick & Limestone Set-Pillar
+        const pillar = new THREE.Mesh(new THREE.BoxGeometry(1.35, colH, 1.6), brickMat);
+        pillar.position.set(px, baseY + colH * 0.5, -31.8);
+        const pilaster = new THREE.Mesh(new THREE.BoxGeometry(0.55, colH - 0.4, 1.72), limestoneMat);
+        pilaster.position.set(px, baseY + colH * 0.5, -31.8);
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.42, 1.85), limestoneMat);
+        cap.position.set(px, baseY + colH + 0.2, -31.8);
+        bowlGrp.add(pillar, pilaster, cap);
+
+        // Deep Shaded Gap / Concourse Spacing Between Pillars (No Windows!)
+        if (px < 39) {
+          const nextCentral = Math.abs(px + 6.5) <= 20 && isCentralTwoLayer;
+          const bayH = nextCentral ? 7.8 : 4.8;
+          const darkVoid = new THREE.Mesh(new THREE.BoxGeometry(5.3, bayH, 1.2), darkRecessMat);
+          darkVoid.position.set(px + 3.25, baseY + bayH * 0.5, -32.3);
+          const brickSpandrel = new THREE.Mesh(new THREE.BoxGeometry(6.6, 1.25, 1.7), brickMat);
+          brickSpandrel.position.set(px + 3.25, baseY + bayH + 0.45, -31.8);
+          const cornice = new THREE.Mesh(new THREE.BoxGeometry(6.7, 0.32, 1.95), limestoneMat);
+          cornice.position.set(px + 3.25, baseY + bayH + 1.22, -31.8);
+          const snowRim = new THREE.Mesh(new THREE.BoxGeometry(6.72, 0.14, 1.98), snowMat);
+          snowRim.position.set(px + 3.25, baseY + bayH + 1.44, -31.8);
+          bowlGrp.add(darkVoid, brickSpandrel, cornice, snowRim);
+        }
+      }
+
+      // Curved West & East Single-Layer Endzone Bowl Seating & Brick Colonnades
+      [-1, 1].forEach((side) => {
+        const centerX = side * 38.0;
+        const segs = 9;
+        for (let s = 0; s < segs; s++) {
+          const a0 = -Math.PI * 0.46 + (s / segs) * Math.PI * 0.92;
+          const a1 = -Math.PI * 0.46 + ((s + 1) / segs) * Math.PI * 0.92;
+          const aMid = (a0 + a1) * 0.5;
+          const rx = 14.0;
+          const rz = 21.5;
+
+          const bx = centerX + side * Math.cos(aMid) * rx;
+          const bz = Math.sin(aMid) * rz;
+          const rotY = -side * aMid + (side > 0 ? -Math.PI / 2 : Math.PI / 2);
+
+          // Inner brick wall + 5 stepped concrete seating tiers
+          const ezWall = new THREE.Mesh(new THREE.BoxGeometry(5.8, 2.2, 0.9), brickMat);
+          ezWall.position.set(bx, 1.1, bz);
+          ezWall.rotation.y = rotY;
+          bowlGrp.add(ezWall);
+
+          for (let t = 0; t < 5; t++) {
+            const ox = centerX + side * Math.cos(aMid) * (rx + 1.3 + t * 1.4);
+            const oz = Math.sin(aMid) * (rz + 1.3 + t * 1.4);
+            const ezStep = new THREE.Mesh(new THREE.BoxGeometry(6.4 + t * 0.4, 1.05, 1.65), concreteMat);
+            ezStep.position.set(ox, 2.4 + t * 1.0, oz);
+            ezStep.rotation.y = rotY;
+            bowlGrp.add(ezStep);
+          }
+
+          // Single-Layer Rim Brick Set-Pillars & Shaded Spacing around the Curved Bowl Ends
+          const px = centerX + side * Math.cos(aMid) * (rx + 8.6);
+          const pz = Math.sin(aMid) * (rz + 8.6);
+          const rimVoid = new THREE.Mesh(new THREE.BoxGeometry(7.6, 4.4, 1.1), darkRecessMat);
+          rimVoid.position.set(px, 9.4, pz);
+          rimVoid.rotation.y = rotY;
+
+          const rimCap = new THREE.Mesh(new THREE.BoxGeometry(8.0, 1.1, 1.6), brickMat);
+          rimCap.position.set(px, 12.1, pz);
+          rimCap.rotation.y = rotY;
+
+          const rimStone = new THREE.Mesh(new THREE.BoxGeometry(8.2, 0.30, 1.85), limestoneMat);
+          rimStone.position.set(px, 12.8, pz);
+          rimStone.rotation.y = rotY;
+
+          const ezPillar = new THREE.Mesh(new THREE.BoxGeometry(1.25, 5.2, 1.65), brickMat);
+          const pEdgeX = centerX + side * Math.cos(a0) * (rx + 8.5);
+          const pEdgeZ = Math.sin(a0) * (rz + 8.5);
+          ezPillar.position.set(pEdgeX, 9.8, pEdgeZ);
+          ezPillar.rotation.y = rotY;
+
+          bowlGrp.add(rimVoid, rimCap, rimStone, ezPillar);
+        }
+      });
+
+      // LIVE VINTAGE SCOREBOARD ATOP THE CENTRAL TWO-LAYER BOWL WALL
+      const sbFrame = new THREE.Mesh(new THREE.BoxGeometry(17.8, 8.2, 1.1), darkIronMat);
+      sbFrame.position.set(0, 22.5, -31.8);
+      const sbFace = new THREE.Mesh(
+        new THREE.PlaneGeometry(17.0, 7.6),
+        new THREE.MeshBasicMaterial({ map: scoreboardTex })
+      );
+      sbFace.position.set(0, 22.5, -31.22);
+      // Limestone pediment & steel stanchions supporting the scoreboard
+      [-6.2, 6.2].forEach((sx) => {
+        const stanchion = new THREE.Mesh(new THREE.BoxGeometry(0.75, 3.2, 0.75), darkIronMat);
+        stanchion.position.set(sx, 17.6, -31.8);
+        bowlGrp.add(stanchion);
+      });
+      bowlGrp.add(sbFrame, sbFace);
+
+      // 4 Towering Classic Midwest Stadium Floodlight Banks
+      [-32, -14, 14, 32].forEach((lx) => {
+        const mast = new THREE.Mesh(new THREE.BoxGeometry(0.6, 6.5, 0.6), darkIronMat);
+        mast.position.set(lx, 18.8, -32.4);
+        const bank = new THREE.Mesh(
+          new THREE.BoxGeometry(4.4, 2.0, 0.45),
+          new THREE.MeshBasicMaterial({ color: 0xfff8dc })
+        );
+        bank.position.set(lx, 22.4, -32.1);
+        bowlGrp.add(mast, bank);
+      });
+
+      // POPULATE ~500 SOLD-OUT MAX-CAPACITY STADIUM FANS + HELD BEAR LOGO RALLY SIGNS!
+      const fanGeoTorso = new THREE.BoxGeometry(0.62, 0.72, 0.42);
+      const fanGeoHead = new THREE.BoxGeometry(0.36, 0.38, 0.36);
+      const fanSignGeo = new THREE.PlaneGeometry(1.55, 0.82);
+      const fanSignStickGeo = new THREE.BoxGeometry(0.06, 0.9, 0.06);
+      const matGrizOrange = new THREE.MeshLambertMaterial({ color: 0xff6219 });
+      const matGrizCharcoal = new THREE.MeshLambertMaterial({ color: 0x232730 });
+      const matGrizGold = new THREE.MeshLambertMaterial({ color: 0xf6c65b });
+      const matTimbRed = new THREE.MeshLambertMaterial({ color: 0xb82020 });
+      const matTimbGreen = new THREE.MeshLambertMaterial({ color: 0x1b5e34 });
+      const matSkin = new THREE.MeshLambertMaterial({ color: 0xe6b694 });
+      const fanSignMats = fanSignTextures.map((t) => new THREE.MeshBasicMaterial({ map: t, side: THREE.DoubleSide }));
+
+      function spawnStandFan(fx, fy, fz, rotY, isVisitorSection, idx) {
+        const fg = new THREE.Group();
+        fg.position.set(fx, fy, fz);
+        fg.rotation.y = rotY;
+
+        let coatMat = (idx % 3 === 0) ? matGrizCharcoal : matGrizOrange;
+        let hatMat = (idx % 2 === 0) ? matGrizOrange : matGrizGold;
+        if (isVisitorSection) {
+          coatMat = (idx % 2 === 0) ? matTimbRed : matTimbGreen;
+          hatMat = (idx % 2 === 0) ? matTimbGreen : matTimbRed;
+        }
+
+        const torso = new THREE.Mesh(fanGeoTorso, coatMat);
+        torso.position.y = 0.36;
+        const head = new THREE.Mesh(fanGeoHead, matSkin);
+        head.position.y = 0.88;
+        const beanie = new THREE.Mesh(fanGeoHead, hatMat);
+        beanie.scale.set(1.06, 0.45, 1.06);
+        beanie.position.y = 1.08;
+        fg.add(torso, head, beanie);
+
+        // Every ~17th home Grizzlies fan holds up a 16-Bit SNES Bear Logo Rally Sign!
+        let signMesh = null;
+        if (!isVisitorSection && (idx % 17 === 4)) {
+          const signGrp = new THREE.Group();
+          signGrp.position.set(0.32, 1.48, 0.10);
+          const stick = new THREE.Mesh(fanSignStickGeo, limestoneMat);
+          stick.position.y = -0.35;
+          const placard = new THREE.Mesh(fanSignGeo, fanSignMats[(idx / 17 | 0) % fanSignMats.length]);
+          signGrp.add(stick, placard);
+          fg.add(signGrp);
+          signMesh = signGrp;
+        }
+
+        bowlGrp.add(fg);
+
+        stadiumFans.push({
+          mesh: fg,
+          signMesh,
+          baseY: fy,
+          baseX: fx,
+          isVisitor: isVisitorSection,
+          phase: idx * 0.73
+        });
+      }
+
+      let fCount = 0;
+      // Sold-Out Shoulder-to-Shoulder Far Sideline Bleacher Fans (All 7 Tiers!)
+      for (let tier = 0; tier < 7; tier++) {
+        const fy = 3.05 + tier * 1.05;
+        const fz = -21.3 - tier * 1.45;
+        for (let fx = -36.5; fx <= 36.5; fx += 1.28 + (tier % 2) * 0.12) {
+          const jitter = ((fCount * 17) % 5 - 2) * 0.08;
+          const isVis = (fx > 19 && fx < 32);
+          spawnStandFan(fx + jitter, fy, fz, 0, isVis, fCount++);
+        }
+      }
+
+      // Sold-Out West & East Curved Endzone Bowl Fans (All 5 Tiers Packed!)
+      [-1, 1].forEach((side) => {
+        const cx = side * 38.0;
+        for (let t = 0; t < 5; t++) {
+          for (let a = -0.43; a <= 0.43; a += 0.055) {
+            const ang = a * Math.PI;
+            const fx = cx + side * Math.cos(ang) * (15.1 + t * 1.4);
+            const fz = Math.sin(ang) * (22.5 + t * 1.4);
+            const fy = 2.95 + t * 1.0;
+            const isVis = (side === 1 && a < -0.14);
+            spawnStandFan(fx, fy, fz, -side * ang + (side > 0 ? -Math.PI / 2 : Math.PI / 2), isVis, fCount++);
+          }
+        }
+      });
+    }
+
+    /* =========================================================================
+       6. ARTICULATED 3D POLYGON FOOTBALL PLAYERS, THE COMMISH, BENCHES & BAND
+       ========================================================================= */
+    const matGrizJersey = new THREE.MeshLambertMaterial({ color: 0xff6219 });
+    const matGrizHelmet = new THREE.MeshLambertMaterial({ color: 0x20232a });
+    const matGrizPants = new THREE.MeshLambertMaterial({ color: 0x1a1c22 });
+    const matTimbJersey = new THREE.MeshLambertMaterial({ map: timbersPlaidTex });
+    const matTimbHelmet = new THREE.MeshLambertMaterial({ color: 0x164f28 });
+    const matTimbPants = new THREE.MeshLambertMaterial({ color: 0xd9cbb0 });
+    const matCommishShirt = new THREE.MeshLambertMaterial({ map: commishStripeTex });
+    const matWhite = new THREE.MeshLambertMaterial({ color: 0xf4f6f8 });
+    const matBlack = new THREE.MeshLambertMaterial({ color: 0x121417 });
+    const matSkinTone = new THREE.MeshLambertMaterial({ color: 0xe2b18e });
+    const matBrass = new THREE.MeshLambertMaterial({ color: 0xf5c542 });
+
+    // Articulated 3D Polygon Gridiron Player Builder (Grizzlies, Timbers, or The Commish)
+    function createGridironActor(role) {
+      const root = new THREE.Group();
+
+      const isGriz = (role === 'GRIZ');
+      const isTimb = (role === 'TIMB');
+      const isCommish = (role === 'COMMISH');
+
+      const jerseyMat = isCommish ? matCommishShirt : (isGriz ? matGrizJersey : matTimbJersey);
+      const pantsMat = isCommish ? matBlack : (isGriz ? matGrizPants : matTimbPants);
+
+      // Left & Right Legs
+      const legL = new THREE.Group();
+      legL.position.set(-0.18, 0.82, 0);
+      const thighL = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.68, 0.22), pantsMat);
+      thighL.position.y = -0.34;
+      const cleatL = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.16, 0.30), isCommish ? matBlack : matWhite);
+      cleatL.position.set(0, -0.74, 0.04);
+      legL.add(thighL, cleatL);
+
+      const legR = new THREE.Group();
+      legR.position.set(0.18, 0.82, 0);
+      const thighR = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.68, 0.22), pantsMat);
+      thighR.position.y = -0.34;
+      const cleatR = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.16, 0.30), isCommish ? matBlack : matWhite);
+      cleatR.position.set(0, -0.74, 0.04);
+      legR.add(thighR, cleatR);
+      root.add(legL, legR);
+
+      // Broad Shoulder-Padded Torso (slightly slimmer for The Commish)
+      const torsoW = isCommish ? 0.56 : 0.74;
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(torsoW, 0.76, 0.42), jerseyMat);
+      torso.position.y = 1.20;
+      root.add(torso);
+
+      if (!isCommish) {
+        // Jersey Number Block Plate Front & Back
+        const numColor = isGriz ? matWhite : new THREE.MeshLambertMaterial({ color: 0xf7ebd2 });
+        const numFront = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.32, 0.45), numColor);
+        numFront.position.y = 1.22;
+        root.add(numFront);
+      }
+
+      // Helmet & Facemask (or Official's Cap for The Commish)
+      const headGrp = new THREE.Group();
+      headGrp.position.y = 1.78;
+      root.add(headGrp);
+
+      if (isCommish) {
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.34, 0.34), matSkinTone);
+        const capCrown = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.16, 0.36), matBlack);
+        capCrown.position.y = 0.18;
+        const capBrim = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.05, 0.22), matBlack);
+        capBrim.position.set(0, 0.12, 0.22);
+        headGrp.add(head, capCrown, capBrim);
+      } else {
+        const helmMat = isGriz ? matGrizHelmet : matTimbHelmet;
+        const stripeMat = isGriz ? matGrizJersey : new THREE.MeshLambertMaterial({ color: 0xc92222 });
+        const shell = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.46, 0.48), helmMat);
+        const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.48, 0.50), stripeMat);
+        const faceOpening = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.22, 0.06), matSkinTone);
+        faceOpening.position.set(0, -0.04, 0.23);
+        const cage = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.16, 0.14), isGriz ? matGrizJersey : matWhite);
+        cage.position.set(0, -0.10, 0.26);
+        headGrp.add(shell, stripe, faceOpening, cage);
+
+        // Team Helmet Decals on Both Sides: 16-Bit Bear Logo for Grizzlies, Red-Handled Lumberjack Axe for Timbers!
+        const decalMat = new THREE.MeshBasicMaterial({
+          map: isGriz ? snesBearTex : lumberjackAxeTex,
+          transparent: true
+        });
+        [-0.245, 0.245].forEach((dx) => {
+          const decal = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.25), decalMat);
+          decal.position.set(dx, 0.02, -0.02);
+          decal.rotation.y = dx > 0 ? Math.PI / 2 : -Math.PI / 2;
+          headGrp.add(decal);
+        });
+      }
+
+      // Articulated Left & Right Arms
+      const armL = new THREE.Group();
+      armL.position.set(-(torsoW * 0.5 + 0.10), 1.50, 0);
+      const sleeveL = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.56, 0.18), jerseyMat);
+      sleeveL.position.y = -0.26;
+      const handL = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.15, 0.15), matSkinTone);
+      handL.position.y = -0.58;
+      armL.add(sleeveL, handL);
+
+      const armR = new THREE.Group();
+      armR.position.set(torsoW * 0.5 + 0.10, 1.50, 0);
+      const sleeveR = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.56, 0.18), jerseyMat);
+      sleeveR.position.y = -0.26;
+      const handR = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.15, 0.15), matSkinTone);
+      handR.position.y = -0.58;
+      armR.add(sleeveR, handR);
+      root.add(armL, armR);
+
+      root.userData = { legL, legR, armL, armR, torso, headGrp };
+      return root;
+    }
+
+    // Spawn 5 vs 5 Active Field Players + "The Commish" Referee + 3D Leather Pigskin Football
+    const grizPlayers = [];
+    const timbPlayers = [];
+    for (let i = 0; i < 5; i++) {
+      const gp = createGridironActor('GRIZ');
+      scene.add(gp);
+      grizPlayers.push({ mesh: gp, x: -8, z: (i - 2) * 2.5, tx: -8, tz: (i - 2) * 2.5, pose: 'IDLE' });
+
+      const tp = createGridironActor('TIMB');
+      scene.add(tp);
+      timbPlayers.push({ mesh: tp, x: 8, z: (i - 2) * 2.5, tx: 8, tz: (i - 2) * 2.5, pose: 'IDLE' });
+    }
+
+    const theCommish = {
+      mesh: createGridironActor('COMMISH'),
+      x: 0,
+      z: -5.5,
+      tx: 0,
+      tz: -5.5,
+      signalTD: false
+    };
+    scene.add(theCommish.mesh);
+
+    // 3D Polygon Pigskin Football with White Laces
+    const footballGrp = new THREE.Group();
+    const ballLeather = new THREE.Mesh(
+      new THREE.SphereGeometry(0.22, 8, 6),
+      new THREE.MeshLambertMaterial({ color: 0x7a3b16 })
+    );
+    ballLeather.scale.set(1.55, 0.92, 0.92);
+    const ballLaces = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.05, 0.06), matWhite);
+    ballLaces.position.y = 0.19;
+    footballGrp.add(ballLeather, ballLaces);
+    footballGrp.position.set(0, 0.25, 0);
+    scene.add(footballGrp);
+
+    /* =========================================================================
+       7. SIDELINE BENCHES, WATER COOLERS, BACKUP PLAYERS & PACING HEAD COACHES
+          (Positioned along the Near Sideline Z = 15.8 below your seat & Far Sideline Z = -16.2)
+       ========================================================================= */
+    const sidelineActors = [];
+    {
+      const benchWoodMat = new THREE.MeshLambertMaterial({ color: 0x8a939e });
+      const coachCoatGriz = new THREE.MeshLambertMaterial({ color: 0x1d2026 });
+      const coachCoatTimb = new THREE.MeshLambertMaterial({ color: 0x164f28 });
+
+      // Near Sideline: Grizzlies Bench (West Half X = -19..-5) & Timbers Bench (East Half X = +5..+19)
+      [
+        { team: 'GRIZ', cx: -12.0, z: 16.2 },
+        { team: 'TIMB', cx:  12.0, z: 16.2 }
+      ].forEach((bSpec) => {
+        const isGriz = bSpec.team === 'GRIZ';
+        const bench = new THREE.Mesh(new THREE.BoxGeometry(9.2, 0.14, 0.65), benchWoodMat);
+        bench.position.set(bSpec.cx, 0.52, bSpec.z);
+        scene.add(bench);
+        [-3.8, 0, 3.8].forEach((lx) => {
+          const leg = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.52, 0.55), darkIronMat);
+          leg.position.set(bSpec.cx + lx, 0.26, bSpec.z);
+          scene.add(leg);
+        });
+
+        // Twin Orange/Green Gatorade Coolers on Side Table
+        const cTable = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.62, 0.65), darkIronMat);
+        cTable.position.set(bSpec.cx + (isGriz ? 5.6 : -5.6), 0.31, bSpec.z);
+        const jug = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.28, 0.28, 0.68, 8),
+          new THREE.MeshLambertMaterial({ color: isGriz ? 0xff6219 : 0xb82020 })
+        );
+        jug.position.set(bSpec.cx + (isGriz ? 5.6 : -5.6), 0.96, bSpec.z);
+        const jugLid = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.30, 0.08, 8), matWhite);
+        jugLid.position.set(bSpec.cx + (isGriz ? 5.6 : -5.6), 1.32, bSpec.z);
+        scene.add(cTable, jug, jugLid);
+
+        // 4 Sideline Bench Backup Players standing/cheering around their team bench
+        for (let bp = 0; bp < 4; bp++) {
+          const sub = createGridironActor(bSpec.team);
+          const bx = bSpec.cx - 3.3 + bp * 2.2;
+          sub.position.set(bx, 0, bSpec.z - 0.55);
+          sub.rotation.y = Math.PI; // Facing the playing field!
+          scene.add(sub);
+          sidelineActors.push({ mesh: sub, team: bSpec.team, role: 'BENCH', baseX: bx, baseZ: bSpec.z - 0.55, phase: bp * 1.3 });
+        }
+
+        // Head Coach in Sideline Parka, Headset & Play-Sheet Clipboard pacing the chalk!
+        const coach = new THREE.Group();
+        const cLegs = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.80, 0.26), new THREE.MeshLambertMaterial({ color: 0x3b352c }));
+        cLegs.position.y = 0.40;
+        const cParka = new THREE.Mesh(new THREE.BoxGeometry(0.60, 0.78, 0.38), isGriz ? coachCoatGriz : coachCoatTimb);
+        cParka.position.y = 1.15;
+        const cStripe = new THREE.Mesh(
+          new THREE.BoxGeometry(0.62, 0.16, 0.40),
+          new THREE.MeshLambertMaterial({ color: isGriz ? 0xff6219 : 0xb82020 })
+        );
+        cStripe.position.y = 1.22;
+        const cHead = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.34, 0.34), matSkinTone);
+        cHead.position.y = 1.72;
+        const cCap = new THREE.Mesh(
+          new THREE.BoxGeometry(0.36, 0.16, 0.38),
+          new THREE.MeshLambertMaterial({ color: isGriz ? 0xff6219 : 0xb82020 })
+        );
+        cCap.position.y = 1.90;
+        // Headset earcup & clipboard arm
+        const headset = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.12, 0.12), matBlack);
+        headset.position.y = 1.74;
+        const cArm = new THREE.Group();
+        cArm.position.set(0.38, 1.45, 0);
+        const sleeve = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.52, 0.16), isGriz ? coachCoatGriz : coachCoatTimb);
+        sleeve.position.y = -0.22;
+        const clipboard = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.30, 0.04), new THREE.MeshLambertMaterial({ color: 0xf6c65b }));
+        clipboard.position.set(0, -0.46, 0.14);
+        clipboard.rotation.x = 0.7;
+        cArm.add(sleeve, clipboard);
+
+        coach.add(cLegs, cParka, cStripe, cHead, cCap, headset, cArm);
+        const coachX = isGriz ? -4.2 : 4.2;
+        coach.position.set(coachX, 0, 15.05);
+        coach.rotation.y = Math.PI;
+        coach.userData = { armR: cArm };
+        scene.add(coach);
+        sidelineActors.push({ mesh: coach, team: bSpec.team, role: 'COACH', baseX: coachX, baseZ: 15.05, phase: isGriz ? 0.4 : 2.1 });
+      });
+
+      // Far Sideline Orange First-Down Chain Gang Markers (Move dynamically with line of scrimmage!)
+      const chainMat = new THREE.MeshBasicMaterial({ color: 0xff6b1a });
+      window.chainMarker1 = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.10, 2.3, 6), chainMat);
+      window.chainMarker2 = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.10, 2.3, 6), chainMat);
+      const downBox = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.55, 0.12), chainMat);
+      downBox.position.y = 1.15;
+      window.chainMarker1.add(downBox);
+      window.chainMarker1.position.set(-10, 1.15, -15.3);
+      window.chainMarker2.position.set(-4, 1.15, -15.3);
+      scene.add(window.chainMarker1, window.chainMarker2);
+    }
+
+    /* =========================================================================
+       8. PUNCHY 5-PIECE HALFTIME DRUMLINE & ACROBATIC GRIZZLY BEAR MASCOT
+          - 5-Piece Battery: Snare 1, Snare 2, Multi-Tenor Quads, Branded Giant
+            Bass Drum, and Flashing Brass Crash Cymbals
+          - Mascot "GRIZZ": Lives on the field apron beyond the East Endzone,
+            sprints in to celebrate Grizzlies Touchdowns/Fireworks, and takes
+            center stage at the 50-Yard Line during Halftime for full Duck /
+            Sun Devil acrobatic flips, cartwheels, push-ups & headspins!
+       ========================================================================= */
+    const halftimeBandGrp = new THREE.Group();
+    halftimeBandGrp.visible = false;
+    scene.add(halftimeBandGrp);
+
+    const bandMembers = [];
+    {
+      const coatMat = new THREE.MeshLambertMaterial({ color: 0x1a1e26 });
+      const sashMat = new THREE.MeshLambertMaterial({ color: 0xff6219 });
+      const plumeMat = new THREE.MeshBasicMaterial({ color: 0xff6219 });
+      const drumShellMat = new THREE.MeshLambertMaterial({ color: 0xff6219 });
+      const bearDrumFaceMat = new THREE.MeshBasicMaterial({ map: brandedDrumheadTex });
+
+      // 5-Piece Punchy Drumline Lineup: [0]=Snare L, [1]=Multi-Tom Quads, [2]=Giant Bear Bass, [3]=Snare R, [4]=Crash Cymbals
+      const DRUMLINE_ROLES = ['SNARE', 'TOMS', 'BASS', 'SNARE', 'CYMBAL'];
+
+      DRUMLINE_ROLES.forEach((role, i) => {
+        const bm = new THREE.Group();
+
+        const legL = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.68, 0.20), coatMat);
+        legL.position.set(-0.15, 0.34, 0);
+        const legR = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.68, 0.20), coatMat);
+        legR.position.set(0.15, 0.34, 0);
+
+        const torso = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.72, 0.36), coatMat);
+        torso.position.y = 1.02;
+        const chestCrest = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.36, 0.32),
+          new THREE.MeshBasicMaterial({ map: snesBearTex, transparent: true })
+        );
+        chestCrest.position.set(0, 1.06, 0.19);
+
+        const shoulderTrim = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.14, 0.38), sashMat);
+        shoulderTrim.position.y = 1.32;
+
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.30, 0.30), matSkinTone);
+        head.position.y = 1.54;
+        const shako = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.17, 0.28, 8), coatMat);
+        shako.position.y = 1.80;
+        const plume = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.08, 0.30, 6), plumeMat);
+        plume.position.y = 2.08;
+
+        const armL = new THREE.Group();
+        armL.position.set(-0.36, 1.28, 0);
+        const slvL = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.46, 0.16), sashMat);
+        slvL.position.y = -0.20;
+        armL.add(slvL);
+
+        const armR = new THREE.Group();
+        armR.position.set(0.36, 1.28, 0);
+        const slvR = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.46, 0.16), sashMat);
+        slvR.position.y = -0.20;
+        armR.add(slvR);
+
+        bm.add(legL, legR, torso, chestCrest, shoulderTrim, head, shako, plume, armL, armR);
+
+        let cymbalL = null;
+        let cymbalR = null;
+
+        if (role === 'SNARE') {
+          const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.28, 12), drumShellMat);
+          drum.position.set(0, 0.88, 0.34);
+          const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.275, 0.275, 0.05, 12), matWhite);
+          rim.position.set(0, 1.01, 0.34);
+          const stickL = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, 0.38), matWhite);
+          stickL.position.set(0.08, -0.40, 0.22);
+          armL.add(stickL);
+          const stickR = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, 0.38), matWhite);
+          stickR.position.set(-0.08, -0.40, 0.22);
+          armR.add(stickR);
+          bm.add(drum, rim);
+        } else if (role === 'TOMS') {
+          // 4-Drum Curved Multi-Tenor Quad Array!
+          [
+            { x: -0.34, z: 0.28, r: 0.16 },
+            { x: -0.12, z: 0.38, r: 0.18 },
+            { x:  0.12, z: 0.38, r: 0.20 },
+            { x:  0.34, z: 0.28, r: 0.22 }
+          ].forEach((td) => {
+            const tom = new THREE.Mesh(new THREE.CylinderGeometry(td.r, td.r, 0.22, 10), drumShellMat);
+            tom.position.set(td.x, 0.88, td.z);
+            const headTop = new THREE.Mesh(new THREE.CylinderGeometry(td.r * 1.02, td.r * 1.02, 0.03, 10), matWhite);
+            headTop.position.set(td.x, 0.99, td.z);
+            bm.add(tom, headTop);
+          });
+          const malletL = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.38), matWhite);
+          malletL.position.set(0.05, -0.40, 0.22);
+          armL.add(malletL);
+          const malletR = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.38), matWhite);
+          malletR.position.set(-0.05, -0.40, 0.22);
+          armR.add(malletR);
+        } else if (role === 'BASS') {
+          // Giant Tonal Stadium Bass Drum emblazoned with the 16-Bit SNES Grizzly Bear Logo!
+          const bassCyl = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.56, 0.56, 0.42, 16),
+            [drumShellMat, bearDrumFaceMat, bearDrumFaceMat]
+          );
+          bassCyl.rotation.z = Math.PI / 2;
+          bassCyl.position.set(0, 1.08, 0.50);
+          // Front-facing SNES Bear Logo plate so spectators at the 50 see the logo head-on too!
+          const frontLogoDisc = new THREE.Mesh(
+            new THREE.CircleGeometry(0.46, 16),
+            new THREE.MeshBasicMaterial({ map: brandedDrumheadTex })
+          );
+          frontLogoDisc.position.set(0, 1.08, 0.98);
+          const bassShellFront = new THREE.Mesh(new THREE.CylinderGeometry(0.54, 0.54, 0.40, 16), drumShellMat);
+          bassShellFront.rotation.x = Math.PI / 2;
+          bassShellFront.position.set(0, 1.08, 0.76);
+          bm.add(bassShellFront, frontLogoDisc);
+
+          const bMalletL = new THREE.Mesh(new THREE.SphereGeometry(0.09, 6, 6), matWhite);
+          bMalletL.position.set(0.06, -0.44, 0.34);
+          armL.add(bMalletL);
+          const bMalletR = new THREE.Mesh(new THREE.SphereGeometry(0.09, 6, 6), matWhite);
+          bMalletR.position.set(-0.06, -0.44, 0.34);
+          armR.add(bMalletR);
+        } else if (role === 'CYMBAL') {
+          // Twin Gleaming Brass Hand Crash Cymbals
+          cymbalL = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.03, 12), matBrass);
+          cymbalL.rotation.z = Math.PI / 2;
+          cymbalL.position.set(0.12, -0.42, 0.26);
+          armL.add(cymbalL);
+
+          cymbalR = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.03, 12), matBrass);
+          cymbalR.rotation.z = Math.PI / 2;
+          cymbalR.position.set(-0.12, -0.42, 0.26);
+          armR.add(cymbalR);
+        }
+
+        bm.userData = { role, idx: i, legL, legR, armL, armR, cymbalL, cymbalR };
+        halftimeBandGrp.add(bm);
+        bandMembers.push(bm);
+      });
+    }
+
+    // 3D POLYGON GRIZZLY BEAR MASCOT ("GRIZZ" — Split Orange/Charcoal SNES Bear Head + #00 Jersey)
+    // Lives on the field apron beyond the East Endzone (X = 37.6, Z = 4.5), celebrates Grizzlies TDs,
+    // and performs Duck / Sun Devil acrobatics (backflips, cartwheels, push-ups, headspins) at Halftime!
+    const grizMascot = (function createGrizMascot() {
+      const root = new THREE.Group();
+      // Inner acrobatic pivot at waist height so backflips, cartwheels, push-ups & headspins rotate cleanly!
+      const stuntPivot = new THREE.Group();
+      stuntPivot.position.y = 1.05;
+      root.add(stuntPivot);
+
+      const furOrange = new THREE.MeshLambertMaterial({ color: 0xe65c19 });
+      const furCharcoal = new THREE.MeshLambertMaterial({ color: 0x22262e });
+      const silverRim = new THREE.MeshLambertMaterial({ color: 0xd0d8e2 });
+      const darkSnoutMat = new THREE.MeshLambertMaterial({ color: 0x13151a });
+      const mouthRedMat = new THREE.MeshLambertMaterial({ color: 0x6b141a });
+
+      // Plump Furry Mascot Legs & Oversized Bear Claws/Sneakers (offset relative to stuntPivot y=1.05)
+      const legL = new THREE.Group();
+      legL.position.set(-0.22, -0.35, 0);
+      const thighL = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.56, 0.26), furCharcoal);
+      thighL.position.y = -0.28;
+      const footL = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.16, 0.40), furOrange);
+      footL.position.set(0, -0.60, 0.06);
+      legL.add(thighL, footL);
+
+      const legR = new THREE.Group();
+      legR.position.set(0.22, -0.35, 0);
+      const thighR = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.56, 0.26), furOrange);
+      thighR.position.y = -0.28;
+      const footR = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.16, 0.40), furCharcoal);
+      footR.position.set(0, -0.60, 0.06);
+      legR.add(thighR, footR);
+      stuntPivot.add(legL, legR);
+
+      // Plump Mascot Torso wearing Split Orange/Charcoal #00 Jersey + SNES Bear Crest
+      const belly = new THREE.Mesh(
+        new THREE.BoxGeometry(0.84, 0.88, 0.58),
+        new THREE.MeshLambertMaterial({ color: 0x1e222b })
+      );
+      belly.position.y = 0.05;
+
+      const jerseyTrim = new THREE.Mesh(
+        new THREE.BoxGeometry(0.87, 0.20, 0.61),
+        furOrange
+      );
+      jerseyTrim.position.y = 0.26;
+      stuntPivot.add(jerseyTrim);
+
+      const chestLogo = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.56, 0.50),
+        new THREE.MeshBasicMaterial({ map: snesBearTex, transparent: true })
+      );
+      chestLogo.position.set(0, 0.04, 0.30);
+
+      const backLogo = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.56, 0.50),
+        new THREE.MeshBasicMaterial({ map: snesBearTex, transparent: true })
+      );
+      backLogo.position.set(0, 0.04, -0.30);
+      backLogo.rotation.y = Math.PI;
+
+      const tail = new THREE.Mesh(new THREE.SphereGeometry(0.18, 6, 6), furOrange);
+      tail.position.set(0, -0.10, -0.34);
+      stuntPivot.add(belly, chestLogo, backLogo, tail);
+
+      // Oversized 3D Polygon Grizzly Bear Mascot Head (No Flat Sprite Mask!)
+      const headGrp = new THREE.Group();
+      headGrp.position.y = 0.98;
+      stuntPivot.add(headGrp);
+
+      // Sculpted Split-Color Cranium, Flared Cheekbones & Jaw (Left = Burnt Orange, Right = Dark Charcoal)
+      const skullL = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.76, 0.72), furOrange);
+      skullL.position.set(-0.23, 0.04, 0);
+      const skullR = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.76, 0.72), furCharcoal);
+      skullR.position.set(0.23, 0.04, 0);
+
+      // Angled Polygon Cheek Tufts for an Aggressive, Athletic Grizzly Silhouette
+      const cheekL = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.34, 0.56), furOrange);
+      cheekL.position.set(-0.46, -0.06, 0.04);
+      cheekL.rotation.z = 0.24;
+      const cheekR = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.34, 0.56), furCharcoal);
+      cheekR.position.set(0.46, -0.06, 0.04);
+      cheekR.rotation.z = -0.24;
+
+      // Fierce Furrowed 3D Polygon Brow Ridge & Glowing Eyes
+      const browL = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.12, 0.16), furCharcoal);
+      browL.position.set(-0.20, 0.21, 0.37);
+      browL.rotation.z = -0.22;
+      const browR = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.12, 0.16), furOrange);
+      browR.position.set(0.20, 0.21, 0.37);
+      browR.rotation.z = 0.22;
+
+      const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.11, 0.08), darkSnoutMat);
+      eyeL.position.set(-0.21, 0.12, 0.36);
+      eyeL.rotation.z = -0.18;
+      const eyePupilL = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.09), matWhite);
+      eyePupilL.position.set(-0.19, 0.13, 0.365);
+
+      const eyeR = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.11, 0.08), furOrange);
+      eyeR.position.set(0.21, 0.12, 0.36);
+      eyeR.rotation.z = 0.18;
+      const eyePupilR = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.09), matWhite);
+      eyePupilR.position.set(0.19, 0.13, 0.365);
+
+      // Dual Rounded 3D Polygon Grizzly Ears with Orange Crescent Pads
+      const earL = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.23, 0.18, 8), furCharcoal);
+      earL.rotation.x = Math.PI / 2;
+      earL.position.set(-0.44, 0.40, -0.04);
+      const earPadL = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.20, 7), furOrange);
+      earPadL.rotation.x = Math.PI / 2;
+      earPadL.position.set(-0.44, 0.40, -0.03);
+
+      const earR = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.23, 0.18, 8), furCharcoal);
+      earR.rotation.x = Math.PI / 2;
+      earR.position.set(0.44, 0.40, -0.04);
+      const earPadR = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.20, 7), furOrange);
+      earPadR.rotation.x = Math.PI / 2;
+      earPadR.position.set(0.44, 0.40, -0.03);
+
+      // Projecting 3D Polygon Bear Muzzle, Split Nose, Open Roaring Jaw & White Fangs
+      const muzzleTopL = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.20, 0.34), furOrange);
+      muzzleTopL.position.set(-0.125, -0.04, 0.46);
+      const muzzleTopR = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.20, 0.34), furCharcoal);
+      muzzleTopR.position.set(0.125, -0.04, 0.46);
+
+      const bearNose = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.14, 0.12), darkSnoutMat);
+      bearNose.position.set(0, 0.04, 0.61);
+      const noseBridgeTrim = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.04, 0.10), silverRim);
+      noseBridgeTrim.position.set(0, 0.11, 0.60);
+
+      const openMouth = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.14, 0.28), mouthRedMat);
+      openMouth.position.set(0, -0.17, 0.45);
+
+      const lowerJawL = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.12, 0.30), furOrange);
+      lowerJawL.position.set(-0.11, -0.27, 0.44);
+      const lowerJawR = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.12, 0.30), furCharcoal);
+      lowerJawR.position.set(0.11, -0.27, 0.44);
+
+      // Four Crisp White Polygon Grizzly Fangs (Upper & Lower Canines)
+      [-0.12, 0.12].forEach((fx) => {
+        const upperFang = new THREE.Mesh(new THREE.ConeGeometry(0.038, 0.11, 4), matWhite);
+        upperFang.rotation.x = Math.PI;
+        upperFang.position.set(fx, -0.14, 0.56);
+        const lowerFang = new THREE.Mesh(new THREE.ConeGeometry(0.034, 0.09, 4), matWhite);
+        lowerFang.position.set(fx * 0.85, -0.20, 0.55);
+        headGrp.add(upperFang, lowerFang);
+      });
+
+      headGrp.add(
+        skullL, skullR, cheekL, cheekR,
+        browL, browR, eyeL, eyePupilL, eyeR, eyePupilR,
+        earL, earPadL, earR, earPadR,
+        muzzleTopL, muzzleTopR, bearNose, noseBridgeTrim,
+        openMouth, lowerJawL, lowerJawR
+      );
+
+      // Expressive Split-Color Furry Mascot Arms
+      const armL = new THREE.Group();
+      armL.position.set(-0.54, 0.48, 0);
+      const mSlvL = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.62, 0.24), furOrange);
+      mSlvL.position.y = -0.26;
+      armL.add(mSlvL);
+
+      const armR = new THREE.Group();
+      armR.position.set(0.54, 0.48, 0);
+      const mSlvR = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.62, 0.24), furCharcoal);
+      mSlvR.position.y = -0.26;
+      armR.add(mSlvR);
+      stuntPivot.add(armL, armR);
+
+      root.position.set(37.6, 0, 5.2);
+      scene.add(root);
+
+      return {
+        root,
+        stuntPivot,
+        legL,
+        legR,
+        armL,
+        armR,
+        headGrp,
+        x: 37.6,
+        z: 5.2
+      };
+    })();
+
+    function updateMascotPerformance(elapsed, dt, mode, targetX, targetZ) {
+      const m = grizMascot;
+      const dx = targetX - m.x;
+      const dz = targetZ - m.z;
+      const dist = Math.hypot(dx, dz);
+
+      // Natural athletic jog/stride when traveling to a new spot on the field
+      if (dist > 0.30) {
+        const isFocal = (mode === 'TD_PARTY' || mode === 'HALFTIME_SHOW');
+        const spd = isFocal ? 7.6 : 3.2;
+        const step = Math.min(dist, spd * dt);
+        m.x += (dx / dist) * step;
+        m.z += (dz / dist) * step;
+        const desiredRotY = Math.atan2(dx, dz);
+        m.root.rotation.y = THREE.MathUtils.lerp(m.root.rotation.y, desiredRotY, Math.min(1, dt * 8.0));
+
+        const strideFreq = isFocal ? 10.5 : 5.5;
+        const runCyc = Math.sin(elapsed * strideFreq);
+        m.stuntPivot.rotation.set(0.08, 0, Math.sin(elapsed * (strideFreq * 0.5)) * 0.05);
+        m.stuntPivot.position.y = 1.05 + Math.abs(runCyc) * (isFocal ? 0.13 : 0.05);
+        m.legL.rotation.x = runCyc * (isFocal ? 0.68 : 0.38);
+        m.legR.rotation.x = -runCyc * (isFocal ? 0.68 : 0.38);
+        m.armL.rotation.set(-runCyc * (isFocal ? 0.70 : 0.35), 0, 0.24);
+        m.armR.rotation.set(runCyc * (isFocal ? 0.70 : 0.35), 0, -0.24);
+        m.headGrp.rotation.set(0, 0, 0);
+        m.root.position.set(m.x, 0, m.z);
+        return;
+      }
+
+      m.root.position.set(m.x, 0, m.z);
+
+      if (mode === 'HALFTIME_SHOW') {
+        m.root.rotation.y = THREE.MathUtils.lerp(m.root.rotation.y, 0, Math.min(1, dt * 6.0));
+        // Athletic, In-Your-Face Halftime Hype Routine: Alternating Sky Air-Punches, Power Arm Pumps & TD Signals!
+        const routinePhase = elapsed % 12.0;
+        if (routinePhase < 4.5) {
+          const punch = Math.sin(elapsed * 7.2);
+          const hop = Math.abs(Math.sin(elapsed * 7.2));
+          m.stuntPivot.rotation.set(-0.06, punch * 0.16, 0);
+          m.stuntPivot.position.y = 1.05 + hop * 0.26;
+          m.legL.rotation.x = punch * 0.28;
+          m.legR.rotation.x = -punch * 0.28;
+          m.armL.rotation.set(punch > 0 ? -2.75 : -0.85, 0, 0.22);
+          m.armR.rotation.set(punch < 0 ? -2.75 : -0.85, 0, -0.22);
+          m.headGrp.rotation.set(-0.08, punch * 0.14, 0);
+        } else if (routinePhase < 8.5) {
+          const pump = Math.sin(elapsed * 6.0);
+          m.stuntPivot.rotation.set(0.08, 0, Math.sin(elapsed * 3.0) * 0.07);
+          m.stuntPivot.position.y = 1.05 + Math.max(0, pump) * 0.20;
+          m.legL.rotation.x = pump > 0 ? -0.22 : 0.05;
+          m.legR.rotation.x = pump < 0 ? -0.22 : 0.05;
+          m.armL.rotation.set(-2.15 - pump * 0.55, 0, 0.38);
+          m.armR.rotation.set(-2.15 - pump * 0.55, 0, -0.38);
+          m.headGrp.rotation.set(-0.10, Math.sin(elapsed * 3.0) * 0.18, 0);
+        } else {
+          const sway = Math.sin(elapsed * 5.0);
+          m.stuntPivot.rotation.set(-0.05, sway * 0.22, sway * 0.06);
+          m.stuntPivot.position.y = 1.05 + Math.abs(sway) * 0.18;
+          m.legL.rotation.x = sway * 0.22;
+          m.legR.rotation.x = -sway * 0.22;
+          m.armL.rotation.set(-3.0, 0, 0.18);
+          m.armR.rotation.set(-3.0, 0, -0.18);
+          m.headGrp.rotation.set(-0.12, -sway * 0.15, 0);
+        }
+      } else if (mode === 'TD_PARTY') {
+        m.root.rotation.y = THREE.MathUtils.lerp(m.root.rotation.y, 0, Math.min(1, dt * 6.0));
+        // Grizzlies Touchdown & Fireworks Celebration: Double-Arm TD Signal + Fist-Pumping Victory Hops!
+        const beat = Math.sin(elapsed * 7.8);
+        const hop = Math.abs(beat);
+        const holdTDSignal = (elapsed % 4.0) < 2.2;
+        m.stuntPivot.position.y = 1.05 + hop * 0.34;
+        m.stuntPivot.rotation.set(-0.08, Math.sin(elapsed * 3.9) * 0.18, 0);
+        m.legL.rotation.x = beat * 0.25;
+        m.legR.rotation.x = -beat * 0.25;
+        if (holdTDSignal) {
+          m.armL.rotation.set(-3.05, 0, 0.16);
+          m.armR.rotation.set(-3.05, 0, -0.16);
+        } else {
+          m.armL.rotation.set(beat > 0 ? -2.85 : -0.9, 0, 0.25);
+          m.armR.rotation.set(beat < 0 ? -2.85 : -0.9, 0, -0.25);
+        }
+        m.headGrp.rotation.set(-0.12, Math.sin(elapsed * 3.9) * 0.15, 0);
+      } else {
+        // Calm, Grounded Home Base Stance Beyond the East Endzone (No jittery rapid motion when off-focus!)
+        const homeFacing = -Math.PI * 0.38;
+        m.root.rotation.y = THREE.MathUtils.lerp(m.root.rotation.y, homeFacing, Math.min(1, dt * 3.5));
+
+        const breathe = Math.sin(elapsed * 1.35);
+        const slowLook = Math.sin(elapsed * 0.65);
+        const gentleWaveWindow = (elapsed % 14.0) > 10.0;
+
+        m.stuntPivot.position.y = THREE.MathUtils.lerp(m.stuntPivot.position.y, 1.05 + Math.max(0, breathe) * 0.03, 0.12);
+        m.stuntPivot.rotation.x = THREE.MathUtils.lerp(m.stuntPivot.rotation.x, 0.02, 0.12);
+        m.stuntPivot.rotation.y = THREE.MathUtils.lerp(m.stuntPivot.rotation.y, slowLook * 0.08, 0.10);
+        m.stuntPivot.rotation.z = THREE.MathUtils.lerp(m.stuntPivot.rotation.z, Math.sin(elapsed * 0.8) * 0.025, 0.10);
+
+        m.legL.rotation.x = THREE.MathUtils.lerp(m.legL.rotation.x, 0, 0.12);
+        m.legR.rotation.x = THREE.MathUtils.lerp(m.legR.rotation.x, 0, 0.12);
+        m.headGrp.rotation.set(-0.02, slowLook * 0.18, 0);
+
+        // Relaxed hands-at-sides / watching the game, with an occasional slow friendly arm wave
+        const targetArmLX = -0.18 + breathe * 0.05;
+        const targetArmRX = gentleWaveWindow ? (-1.95 + Math.sin(elapsed * 2.4) * 0.25) : (-0.18 - breathe * 0.05);
+        m.armL.rotation.x = THREE.MathUtils.lerp(m.armL.rotation.x, targetArmLX, 0.10);
+        m.armL.rotation.z = THREE.MathUtils.lerp(m.armL.rotation.z, 0.20, 0.10);
+        m.armR.rotation.x = THREE.MathUtils.lerp(m.armR.rotation.x, targetArmRX, 0.10);
+        m.armR.rotation.z = THREE.MathUtils.lerp(m.armR.rotation.z, gentleWaveWindow ? -0.35 : -0.20, 0.10);
+      }
+    }
+
+    // Halftime & Touchdown Overhead Stadium Fireworks Pool
+    const fireworkSparks = [];
+    const sparkGeo = new THREE.BoxGeometry(0.32, 0.32, 0.32);
+    function launchStadiumFirework(fx, fy, fz, hexColor) {
+      StadiumAudio.playFireworkPop();
+      const mat = new THREE.MeshBasicMaterial({ color: hexColor });
+      for (let i = 0; i < 18; i++) {
+        const phi = Math.acos(1 - 2 * ((i + 0.5) / 18));
+        const theta = Math.PI * (1 + Math.sqrt(5)) * i;
+        const speed = 6.5 + (i % 3) * 1.8;
+        const sp = new THREE.Mesh(sparkGeo, mat);
+        sp.position.set(fx, fy, fz);
+        scene.add(sp);
+        fireworkSparks.push({
+          mesh: sp,
+          vx: Math.sin(phi) * Math.cos(theta) * speed,
+          vy: Math.cos(phi) * speed + 2.0,
+          vz: Math.sin(phi) * Math.sin(theta) * speed,
+          life: 1.35
+        });
+      }
+    }
+
+    // December Stadium Snowflakes Swirling Under the Floodlights
+    const snowCount = 420;
+    const snowGeo = new THREE.BufferGeometry();
+    const snowArr = new Float32Array(snowCount * 3);
+    for (let i = 0; i < snowCount; i++) {
+      snowArr[i * 3] = (Math.random() - 0.5) * 76;
+      snowArr[i * 3 + 1] = Math.random() * 24;
+      snowArr[i * 3 + 2] = (Math.random() - 0.5) * 52;
+    }
+    snowGeo.setAttribute('position', new THREE.BufferAttribute(snowArr, 3));
+    const snowParticles = new THREE.Points(
+      snowGeo,
+      new THREE.PointsMaterial({ color: 0xffffff, size: 0.13 })
+    );
+    scene.add(snowParticles);
+
+    /* =========================================================================
+       9. UNRUSHED MULTI-MINUTE FULL GAME CHOREOGRAPHY ENGINE (~262s LOOP)
+          Real Football Scoreboard Down/Yards/QTR/Score + N64 Voice Callouts
+       ========================================================================= */
+    const GAME_CHAPTERS = [
+      {
+        // PLAY 1 (0s - 28s): 1st Qtr — Grizzlies Opening Sweep Run Across the 50-Yard Line -> FIRST DOWN!
+        dur: 28,
+        qtr: '1ST',
+        clockStart: '14:20',
+        clockEnd: '13:48',
+        homeScore: 0,
+        awayScore: 0,
+        type: 'PLAY',
+        offense: 'GRIZ',
+        losX: -12,
+        downPre: '1ST',  ydsPre: '10 YDS', ballOnPre: 'GRIZ 30',
+        downPost: '1ST', ydsPost: '10 YDS', ballOnPost: 'TIMB 32',
+        playKind: 'RUN',
+        endX: 10.8,
+        endZ: 5.2,
+        isTD: false,
+        grizFirstDown: true
+      },
+      {
+        // PLAY 2 (28s - 58s): 1st Qtr — Grizzlies Play-Action Spiral Strike into the Red Zone -> FIRST DOWN!
+        dur: 30,
+        qtr: '1ST',
+        clockStart: '08:45',
+        clockEnd: '08:12',
+        homeScore: 0,
+        awayScore: 0,
+        type: 'PLAY',
+        offense: 'GRIZ',
+        losX: 10.8,
+        downPre: '1ST',  ydsPre: '10 YDS', ballOnPre: 'TIMB 32',
+        downPost: '1ST', ydsPost: '8 YDS',  ballOnPost: 'TIMB 08',
+        playKind: 'PASS',
+        endX: 25.2,
+        endZ: -5.4,
+        isTD: false,
+        grizFirstDown: true
+      },
+      {
+        // PLAY 3 (58s - 90s): 1st Qtr — Grizzlies Power Touchdown Dive into the East Endzone! (07 - 00) -> TOUCHDOWN!
+        dur: 32,
+        qtr: '1ST',
+        clockStart: '03:12',
+        clockEnd: '02:58',
+        homeScore: 0,
+        awayScore: 0,
+        homeScorePost: 7,
+        awayScorePost: 0,
+        type: 'PLAY',
+        offense: 'GRIZ',
+        losX: 25.2,
+        downPre: '2ND',  ydsPre: '8 YDS',  ballOnPre: 'TIMB 08',
+        downPost: '1ST', ydsPost: '10 YDS', ballOnPost: 'GRIZ 35',
+        playKind: 'RUN',
+        endX: 32.8,
+        endZ: 2.0,
+        isTD: true
+      },
+      {
+        // PLAY 4 (90s - 118s): 2nd Qtr — Rival Timbers Counter Run into Grizzlies Territory
+        dur: 28,
+        qtr: '2ND',
+        clockStart: '09:30',
+        clockEnd: '08:54',
+        homeScore: 7,
+        awayScore: 0,
+        type: 'PLAY',
+        offense: 'TIMB',
+        losX: 8.0,
+        downPre: '2ND',  ydsPre: '6 YDS',  ballOnPre: 'TIMB 37',
+        downPost: '1ST', ydsPost: '10 YDS', ballOnPost: 'GRIZ 20',
+        playKind: 'RUN',
+        endX: -18.0,
+        endZ: -4.6,
+        isTD: false
+      },
+      {
+        // PLAY 5 (118s - 148s): 2nd Qtr — Timbers Answering Touchdown Pass Before Half (07 - 07)
+        dur: 30,
+        qtr: '2ND',
+        clockStart: '00:42',
+        clockEnd: '00:08',
+        homeScore: 7,
+        awayScore: 0,
+        homeScorePost: 7,
+        awayScorePost: 7,
+        type: 'PLAY',
+        offense: 'TIMB',
+        losX: -18.0,
+        downPre: '3RD',  ydsPre: '4 YDS',  ballOnPre: 'GRIZ 20',
+        downPost: '1ST', ydsPost: '10 YDS', ballOnPost: 'TIMB 35',
+        playKind: 'PASS',
+        endX: -32.6,
+        endZ: 4.4,
+        isTD: true
+      },
+      {
+        // CHAPTER 6 (148s - 198s): HALFTIME -> Bit-Crushed "HALF TIME!" Callout, Pure Football Scoreboard Numbers Only
+        dur: 50,
+        qtr: '2ND',
+        clockStart: '00:00',
+        clockEnd: '00:00',
+        homeScore: 7,
+        awayScore: 7,
+        type: 'HALFTIME',
+        downPre: '1ST',  ydsPre: '10 YDS', ballOnPre: 'TIMB 35'
+      },
+      {
+        // PLAY 7 (198s - 226s): 3rd Qtr — Timbers Pass INTERCEPTED by Grizzlies! -> Bit-Crushed "FIRST DOWN!"
+        dur: 28,
+        qtr: '3RD',
+        clockStart: '07:20',
+        clockEnd: '06:49',
+        homeScore: 7,
+        awayScore: 7,
+        type: 'PLAY',
+        offense: 'TIMB',
+        losX: 10,
+        downPre: '3RD',  ydsPre: '8 YDS',  ballOnPre: 'TIMB 33',
+        downPost: '1ST', ydsPost: '10 YDS', ballOnPost: 'TIMB 28',
+        playKind: 'INTERCEPTION',
+        endX: 13,
+        endZ: 4.5,
+        isTD: false,
+        grizFirstDown: true
+      },
+      {
+        // PLAY 8 (226s - 262s): 4th Qtr Finale — Game-Winning 28-Yd Touchdown Bomb! (14 - 07) -> "TOUCHDOWN!" then "END OF GAME!"
+        dur: 36,
+        qtr: '4TH',
+        clockStart: '00:14',
+        clockEnd: '00:00',
+        homeScore: 7,
+        awayScore: 7,
+        homeScorePost: 14,
+        awayScorePost: 7,
+        type: 'PLAY',
+        offense: 'GRIZ',
+        losX: 13,
+        downPre: '4TH',  ydsPre: '5 YDS',  ballOnPre: 'TIMB 28',
+        downPost: '1ST', ydsPost: '10 YDS', ballOnPost: 'GRIZ 35',
+        playKind: 'PASS',
+        endX: 33.2,
+        endZ: 5.0,
+        isTD: true,
+        isEndOfGame: true
+      }
+    ];
+
+    const TOTAL_GAME_DURATION = GAME_CHAPTERS.reduce((acc, c) => acc + c.dur, 0);
+    let activeChapterIdx = -1;
+    let activeSubStage = '';
+    let endOfGameAnnounced = false;
+    function moveActorSmooth(actorObj, targetX, targetZ, dt, speed, t, phaseOffset, crouch = false) {
+      const dx = targetX - actorObj.x;
+      const dz = targetZ - actorObj.z;
+      const dist = Math.hypot(dx, dz);
+
+      if (dist > 0.06) {
+        const step = Math.min(dist, speed * dt);
+        actorObj.x += (dx / dist) * step;
+        actorObj.z += (dz / dist) * step;
+        actorObj.mesh.rotation.y = Math.atan2(dx, dz);
+
+        // Running stride leg & arm swing
+        const cyc = Math.sin(t * (speed * 2.1) + phaseOffset);
+        const { legL, legR, armL, armR, torso } = actorObj.mesh.userData;
+        legL.rotation.x = cyc * 0.65;
+        legR.rotation.x = -cyc * 0.65;
+        armL.rotation.x = -cyc * 0.55;
+        armR.rotation.x = cyc * 0.55;
+        torso.rotation.x = 0.14;
+        actorObj.mesh.position.set(actorObj.x, Math.abs(cyc) * 0.08, actorObj.z);
+      } else {
+        const { legL, legR, armL, armR, torso } = actorObj.mesh.userData;
+        legL.rotation.x = THREE.MathUtils.lerp(legL.rotation.x, crouch ? -0.45 : 0, 0.15);
+        legR.rotation.x = THREE.MathUtils.lerp(legR.rotation.x, crouch ? 0.35 : 0, 0.15);
+        armL.rotation.x = THREE.MathUtils.lerp(armL.rotation.x, crouch ? -0.6 : 0, 0.15);
+        armR.rotation.x = THREE.MathUtils.lerp(armR.rotation.x, crouch ? -0.6 : 0, 0.15);
+        torso.rotation.x = THREE.MathUtils.lerp(torso.rotation.x, crouch ? 0.42 : 0, 0.15);
+        actorObj.mesh.position.set(actorObj.x, crouch ? -0.14 : 0, actorObj.z);
+      }
+    }
+
+    function updateFullGameSimulation(elapsed, dt) {
+      const loopT = elapsed % TOTAL_GAME_DURATION;
+      let accum = 0;
+      let chapIdx = 0;
+      let chapTime = 0;
+
+      for (let i = 0; i < GAME_CHAPTERS.length; i++) {
+        if (loopT < accum + GAME_CHAPTERS[i].dur) {
+          chapIdx = i;
+          chapTime = loopT - accum;
+          break;
+        }
+        accum += GAME_CHAPTERS[i].dur;
+      }
+
+      const chap = GAME_CHAPTERS[chapIdx];
+      const normT = chapTime / chap.dur; // 0.0 -> 1.0 across this chapter
+
+      // Chapter Transition Audio & Scoreboard Update
+      if (chapIdx !== activeChapterIdx) {
+        activeChapterIdx = chapIdx;
+        activeSubStage = '';
+        endOfGameAnnounced = false;
+        StadiumAudio.setHalftimeBand(chap.type === 'HALFTIME');
+        if (chap.type === 'HALFTIME') {
+          StadiumAudio.playVoiceCallout('HALF_TIME');
+          updateScoreboardDisplay(chap.homeScore, chap.awayScore, chap.qtr, chap.clockStart, chap.downPre, chap.ydsPre, chap.ballOnPre);
+        } else {
+          StadiumAudio.triggerPAAnnouncement(5, false);
+          const dir = chap.offense === 'GRIZ' ? 1 : -1;
+          window.chainMarker1.position.x = chap.losX;
+          window.chainMarker2.position.x = chap.losX + dir * 6.0;
+        }
+      }
+
+      // =======================================================================
+      // CASE A: 50-SECOND 5-PIECE DRUMLINE & MASCOT HALFTIME SHOW
+      // =======================================================================
+      if (chap.type === 'HALFTIME') {
+        halftimeBandGrp.visible = true;
+        footballGrp.visible = false;
+
+        // Football teams rest along their sideline benches during Halftime
+        grizPlayers.forEach((p, idx) => {
+          moveActorSmooth(p, -14 + idx * 1.8, 14.3, dt, 5.2, elapsed, idx);
+          p.mesh.rotation.y = Math.PI;
+        });
+        timbPlayers.forEach((p, idx) => {
+          moveActorSmooth(p, 7 + idx * 1.8, 14.3, dt, 5.2, elapsed, idx);
+          p.mesh.rotation.y = Math.PI;
+        });
+        moveActorSmooth(theCommish, 0, -14.2, dt, 4.2, elapsed, 0);
+        theCommish.mesh.rotation.y = 0;
+
+        // Pure football scoreboard numbers remain fixed on screen (zero drumline/mascot ticker text!)
+        const htStage = normT <= 0.32 ? 'HT_OPEN' : (normT <= 0.68 ? 'HT_MID' : 'HT_FINALE');
+        if (activeSubStage !== htStage) {
+          activeSubStage = htStage;
+          updateScoreboardDisplay(chap.homeScore, chap.awayScore, chap.qtr, '00:00', chap.downPre, chap.ydsPre, chap.ballOnPre);
+          if (normT > 0.30) {
+            launchStadiumFirework(-16, 19, -20, 0xff6219);
+            launchStadiumFirework(16, 20, -20, 0xf6c65b);
+          }
+        }
+
+        // Periodic Halftime Fireworks over the brick bowl
+        if (Math.floor(chapTime * 0.5) !== Math.floor((chapTime - dt) * 0.5) && Math.floor(chapTime) % 6 === 0) {
+          const fx = (Math.sin(chapTime * 3.1) * 24);
+          launchStadiumFirework(fx, 18 + (chapTime % 4), -22, (Math.floor(chapTime) % 2 === 0) ? 0xff6219 : 0xf6c65b);
+        }
+
+        bandMembers.forEach((bm) => {
+          const { role, idx, legL, legR, armL, armR, cymbalL, cymbalR } = bm.userData;
+          let tx = (idx - 2) * 2.35;
+          let tz = -2.2 + Math.abs(idx - 2) * 0.45;
+
+          if (normT <= 0.25) {
+            const enterSlide = Math.max(0, 1 - normT / 0.14) * -18;
+            tx += enterSlide;
+          } else if (normT > 0.68) {
+            // Tight punchy V-wedge battery groove step forward toward the 50-yd seats!
+            tx = (idx - 2) * 1.95;
+            tz = 1.4 - Math.abs(idx - 2) * 0.55;
+          }
+
+          bm.position.x = THREE.MathUtils.lerp(bm.position.x, tx, Math.min(1, dt * 3.4));
+          bm.position.z = THREE.MathUtils.lerp(bm.position.z, tz, Math.min(1, dt * 3.4));
+          bm.rotation.y = 0;
+
+          // Groove body bounce & active drumming stick/cymbal animation!
+          const grooveBeat = Math.sin(elapsed * 14.5 + idx * 0.7);
+          legL.position.y = 0.34 + Math.max(0, grooveBeat) * 0.16;
+          legR.position.y = 0.34 + Math.max(0, -grooveBeat) * 0.16;
+          bm.rotation.z = Math.sin(elapsed * 7.25) * 0.05;
+
+          if (role === 'CYMBAL') {
+            const crashPulse = Math.abs(Math.sin(elapsed * 7.25));
+            armL.rotation.set(-0.65, crashPulse * 0.55, 0.25);
+            armR.rotation.set(-0.65, -crashPulse * 0.55, -0.25);
+            if (cymbalL && cymbalR) {
+              cymbalL.rotation.x = elapsed * 4.0;
+              cymbalR.rotation.x = -elapsed * 4.0;
+            }
+          } else if (role === 'BASS') {
+            armL.rotation.set(-0.6 + Math.sin(elapsed * 14.5) * 0.45, 0, 0.35);
+            armR.rotation.set(-0.6 - Math.sin(elapsed * 14.5) * 0.45, 0, -0.35);
+          } else {
+            armL.rotation.set(-0.75 + Math.sin(elapsed * 26.0 + idx) * 0.38, 0, 0);
+            armR.rotation.set(-0.75 - Math.sin(elapsed * 26.0 + idx) * 0.38, 0, 0);
+          }
+        });
+
+        // Mascot "GRIZZ" sprints to dead-center 50-Yard Line (0, 2.8) right in front of the Drumline for full acrobatics!
+        updateMascotPerformance(elapsed, dt, 'HALFTIME_SHOW', 0.0, 3.2);
+
+        return;
+      }
+
+      // =======================================================================
+      // CASE B: LIVE 5-ON-5 FOOTBALL DRIVE PLAYS
+      //   Sub-Stages of every play (Unrushed, authentic gridiron rhythm):
+      //   1. HUDDLE (0.00 - 0.22): Offense & Defense huddle up, Commish spots ball
+      //   2. SET_LINE (0.22 - 0.42): Break huddle, trot to line of scrimmage, crouch in stance
+      //   3. ACTION (0.42 - 0.74): Snap! Linemen clash, QB throws/hands off, runner streaks!
+      //   4. AFTERMATH (0.74 - 1.00): Tackle whistle OR Touchdown celebration & Commish signal!
+      // =======================================================================
+      halftimeBandGrp.visible = false;
+      footballGrp.visible = true;
+
+      const isGrizOff = (chap.offense === 'GRIZ');
+      const offTeam = isGrizOff ? grizPlayers : timbPlayers;
+      const defTeam = isGrizOff ? timbPlayers : grizPlayers;
+      const dir = isGrizOff ? 1 : -1; // Grizzlies drive West->East (+X), Timbers drive East->West (-X)
+      const los = chap.losX;
+
+      // Sub-stage detection for audio cues & scoreboard ticker
+      let subStage = 'HUDDLE';
+      if (normT >= 0.22 && normT < 0.42) subStage = 'SET_LINE';
+      else if (normT >= 0.42 && normT < 0.74) subStage = 'ACTION';
+      else if (normT >= 0.74) subStage = 'AFTERMATH';
+
+      if (subStage !== activeSubStage) {
+        activeSubStage = subStage;
+        if (subStage === 'HUDDLE') {
+          StadiumAudio.triggerPAAnnouncement(4, false);
+          updateScoreboardDisplay(chap.homeScore, chap.awayScore, chap.qtr, chap.clockStart, chap.downPre, chap.ydsPre, chap.ballOnPre);
+        } else if (subStage === 'ACTION') {
+          StadiumAudio.blowWhistle(false);
+          StadiumAudio.excitement = Math.max(StadiumAudio.excitement, 0.62);
+          StadiumAudio.triggerPAAnnouncement(6, true);
+          updateScoreboardDisplay(chap.homeScore, chap.awayScore, chap.qtr, chap.clockStart, chap.downPre, chap.ydsPre, chap.ballOnPre);
+        } else if (subStage === 'AFTERMATH') {
+          StadiumAudio.playPadHit();
+          if (chap.isTD) {
+            StadiumAudio.blowWhistle(true);
+            StadiumAudio.playTouchdownHorn(isGrizOff);
+            if (isGrizOff) {
+              // Bit-crushed N64 "TOUCHDOWN!" voice callout for Grizzlies scores only
+              StadiumAudio.playVoiceCallout('TOUCHDOWN');
+            } else {
+              StadiumAudio.triggerPAAnnouncement(8, true);
+            }
+            const hPost = chap.homeScorePost !== undefined ? chap.homeScorePost : chap.homeScore;
+            const aPost = chap.awayScorePost !== undefined ? chap.awayScorePost : chap.awayScore;
+            updateScoreboardDisplay(hPost, aPost, chap.qtr, chap.clockEnd, chap.downPost, chap.ydsPost, chap.ballOnPost);
+            launchStadiumFirework(chap.endX, 16, -12, isGrizOff ? 0xff6219 : 0x27ae60);
+            launchStadiumFirework(chap.endX - dir * 5, 18, -14, 0xf6c65b);
+          } else {
+            StadiumAudio.blowWhistle(false);
+            if (chap.grizFirstDown) {
+              // Bit-crushed N64 "FIRST DOWN!" voice callout for Grizzlies first downs & Grizzlies interceptions
+              if (chap.playKind === 'INTERCEPTION') StadiumAudio.excitement = 0.94;
+              StadiumAudio.playVoiceCallout('FIRST_DOWN');
+            } else {
+              StadiumAudio.triggerPAAnnouncement(5, false);
+            }
+            updateScoreboardDisplay(chap.homeScore, chap.awayScore, chap.qtr, chap.clockEnd, chap.downPost, chap.ydsPost, chap.ballOnPost);
+          }
+        }
+      }
+
+      // Trigger Bit-Crushed "END OF GAME!" callout once the 4th-Quarter Finale Touchdown settles at 00:00
+      if (chap.isEndOfGame && normT >= 0.88 && !endOfGameAnnounced) {
+        endOfGameAnnounced = true;
+        StadiumAudio.blowWhistle(true);
+        StadiumAudio.playVoiceCallout('END_OF_GAME');
+      }
+
+      // Offensive Roles: [0]=QB, [1]=RB, [2]=Center/OL, [3]=Wideout Top (-Z), [4]=Wideout Bottom (+Z)
+      // Defensive Roles: [0]=Nose Tackle, [1]=Pass Rusher, [2]=Middle LB, [3]=Corner Top, [4]=Corner Bottom
+      if (subStage === 'HUDDLE') {
+        // Tight offensive & defensive huddles 5 yards behind the ball
+        offTeam.forEach((p, i) => {
+          const ang = (i / 5) * Math.PI * 2;
+          moveActorSmooth(p, los - dir * 5.2 + Math.cos(ang) * 1.4, Math.sin(ang) * 1.4, dt, 4.6, elapsed, i, false);
+          p.mesh.rotation.y = Math.atan2(-(Math.cos(ang)), -(Math.sin(ang)));
+        });
+        defTeam.forEach((p, i) => {
+          const ang = (i / 5) * Math.PI * 2;
+          moveActorSmooth(p, los + dir * 5.2 + Math.cos(ang) * 1.4, Math.sin(ang) * 1.4, dt, 4.6, elapsed, i + 2, false);
+          p.mesh.rotation.y = Math.atan2(-(Math.cos(ang)), -(Math.sin(ang)));
+        });
+
+        // The Commish stands over the spotted ball on the line of scrimmage
+        moveActorSmooth(theCommish, los, -1.5, dt, 4.4, elapsed, 0);
+        theCommish.mesh.rotation.y = 0;
+        theCommish.signalTD = false;
+        footballGrp.position.set(los, 0.22, 0);
+
+      } else if (subStage === 'SET_LINE') {
+        // Break huddle & set in classic 5-on-5 Pro Formation
+        const offSet = [
+          { x: los - dir * 2.4, z: 0 },     // QB under/shotgun
+          { x: los - dir * 4.5, z: 1.6 },   // RB
+          { x: los - dir * 0.4, z: 0 },     // Center over ball
+          { x: los - dir * 0.5, z: -7.5 },  // WR Far
+          { x: los - dir * 0.5, z: 7.5 }    // WR Near
+        ];
+        const defSet = [
+          { x: los + dir * 0.7, z: -0.6 },  // DT
+          { x: los + dir * 0.7, z: 1.4 },   // DE
+          { x: los + dir * 3.4, z: 0 },     // MLB
+          { x: los + dir * 2.8, z: -7.2 },  // CB Far
+          { x: los + dir * 2.8, z: 7.2 }    // CB Near
+        ];
+
+        offTeam.forEach((p, i) => {
+          moveActorSmooth(p, offSet[i].x, offSet[i].z, dt, 5.5, elapsed, i, i === 2);
+          if (Math.hypot(offSet[i].x - p.x, offSet[i].z - p.z) < 0.2) {
+            p.mesh.rotation.y = dir > 0 ? Math.PI / 2 : -Math.PI / 2;
+          }
+        });
+        defTeam.forEach((p, i) => {
+          moveActorSmooth(p, defSet[i].x, defSet[i].z, dt, 5.5, elapsed, i + 2, i < 2);
+          if (Math.hypot(defSet[i].x - p.x, defSet[i].z - p.z) < 0.2) {
+            p.mesh.rotation.y = dir > 0 ? -Math.PI / 2 : Math.PI / 2;
+          }
+        });
+
+        // Commish backs off into referee position behind offense
+        moveActorSmooth(theCommish, los - dir * 6.5, -5.5, dt, 4.8, elapsed, 0);
+        theCommish.mesh.rotation.y = dir > 0 ? Math.PI / 2 : -Math.PI / 2;
+        theCommish.signalTD = false;
+        footballGrp.position.set(los, 0.22, 0);
+
+      } else if (subStage === 'ACTION') {
+        const playProg = (normT - 0.42) / 0.32; // 0.0 -> 1.0 during live ball action
+
+        // Trench linemen battle at line of scrimmage
+        moveActorSmooth(offTeam[2], los + dir * 1.2, Math.sin(elapsed * 7) * 0.4, dt, 3.2, elapsed, 2);
+        moveActorSmooth(defTeam[0], los + dir * 0.9, -0.4 + Math.cos(elapsed * 7) * 0.4, dt, 3.2, elapsed, 3);
+        moveActorSmooth(defTeam[1], los - dir * 1.8, 1.2, dt, 4.2, elapsed, 4);
+
+        if (chap.playKind === 'RUN') {
+          // QB pitches/hands off to RB [1], who weaves downfield to (endX, endZ)
+          moveActorSmooth(offTeam[0], los - dir * 3.4, -0.8, dt, 4.5, elapsed, 0);
+          const rbTargetX = THREE.MathUtils.lerp(los - dir * 3.5, chap.endX, Math.min(1, playProg * 1.12));
+          const rbTargetZ = THREE.MathUtils.lerp(1.8, chap.endZ, playProg) + Math.sin(playProg * Math.PI * 2) * 2.2;
+          moveActorSmooth(offTeam[1], rbTargetX, rbTargetZ, dt, 8.8, elapsed, 1);
+
+          // WRs block downfield while MLB & CBs converge on the runner
+          moveActorSmooth(offTeam[3], los + dir * 9, -6.0, dt, 6.8, elapsed, 3);
+          moveActorSmooth(offTeam[4], chap.endX - dir * 2, chap.endZ + 1.8, dt, 7.2, elapsed, 4);
+          moveActorSmooth(defTeam[2], offTeam[1].x + dir * 1.1, offTeam[1].z, dt, 8.2, elapsed, 5);
+          moveActorSmooth(defTeam[3], offTeam[3].x + dir * 0.8, offTeam[3].z, dt, 6.8, elapsed, 6);
+          moveActorSmooth(defTeam[4], offTeam[1].x + dir * 1.6, offTeam[1].z + 0.8, dt, 8.0, elapsed, 7);
+
+          // Football tucked in RB's arm (or quick pitch in first 15% of play)
+          if (playProg < 0.15) {
+            const pT = playProg / 0.15;
+            footballGrp.position.set(
+              THREE.MathUtils.lerp(los, offTeam[1].x, pT),
+              0.95 + Math.sin(pT * Math.PI) * 0.6,
+              THREE.MathUtils.lerp(0, offTeam[1].z, pT)
+            );
+          } else {
+            footballGrp.position.set(offTeam[1].x + dir * 0.28, 1.05, offTeam[1].z + 0.22);
+          }
+
+        } else if (chap.playKind === 'PASS') {
+          // QB drops back in pocket, winds up & launches high spiral arc to Target Receiver!
+          const qbPocketX = los - dir * 4.8;
+          moveActorSmooth(offTeam[0], qbPocketX, Math.sin(playProg * 5) * 0.8, dt, 5.2, elapsed, 0);
+          moveActorSmooth(offTeam[1], los - dir * 2.8, 1.8, dt, 4.5, elapsed, 1); // RB pass-protects!
+
+          const primaryWR = chap.endZ < 0 ? offTeam[3] : offTeam[4];
+          const decoyWR = chap.endZ < 0 ? offTeam[4] : offTeam[3];
+
+          moveActorSmooth(primaryWR, chap.endX, chap.endZ, dt, 9.4, elapsed, 3);
+          moveActorSmooth(decoyWR, los + dir * 14, chap.endZ < 0 ? 7.0 : -7.0, dt, 8.2, elapsed, 4);
+
+          // Defenders trail the receivers in coverage
+          moveActorSmooth(defTeam[2], los + dir * 7, 0.5, dt, 6.5, elapsed, 5);
+          moveActorSmooth(defTeam[3], offTeam[3].x - dir * 1.3, offTeam[3].z + 0.5, dt, 8.6, elapsed, 6);
+          moveActorSmooth(defTeam[4], offTeam[4].x - dir * 1.3, offTeam[4].z - 0.5, dt, 8.6, elapsed, 7);
+
+          // Spiral Pass Flight (0.30 -> 0.86 of playProg)
+          if (playProg < 0.30) {
+            offTeam[0].mesh.userData.armR.rotation.x = -2.2; // QB cocked back to throw
+            footballGrp.position.set(offTeam[0].x - dir * 0.2, 1.72, offTeam[0].z + 0.25);
+          } else if (playProg < 0.86) {
+            const airT = (playProg - 0.30) / 0.56;
+            const bx = THREE.MathUtils.lerp(offTeam[0].x, chap.endX, airT);
+            const bz = THREE.MathUtils.lerp(offTeam[0].z, chap.endZ, airT);
+            const arcY = 1.65 + Math.sin(airT * Math.PI) * 5.8; // High dramatic stadium spiral!
+            footballGrp.position.set(bx, arcY, bz);
+            footballGrp.rotation.x += dt * 18; // Tight spiral spin
+            footballGrp.rotation.z = -dir * (0.45 - airT * 0.9);
+          } else {
+            // Caught in stride! Receiver raises arms
+            primaryWR.mesh.userData.armL.rotation.x = -2.1;
+            primaryWR.mesh.userData.armR.rotation.x = -2.1;
+            footballGrp.position.set(primaryWR.x + dir * 0.22, 1.65, primaryWR.z);
+            footballGrp.rotation.set(0, 0, 0);
+          }
+
+        } else if (chap.playKind === 'INTERCEPTION') {
+          // Timbers QB throws over the middle, Grizzlies MLB [2] leaps & intercepts, returning toward East!
+          const qbX = los - dir * 4.5;
+          moveActorSmooth(offTeam[0], qbX, 0, dt, 5.0, elapsed, 0);
+          moveActorSmooth(offTeam[3], los + dir * 11, -3.0, dt, 8.0, elapsed, 3);
+          moveActorSmooth(offTeam[4], los + dir * 12, 6.5, dt, 8.0, elapsed, 4);
+
+          const heroDB = defTeam[2]; // Grizzlies Middle Linebacker!
+          if (playProg < 0.52) {
+            const pickX = los + dir * 8.0;
+            moveActorSmooth(heroDB, pickX, -1.2, dt, 7.5, elapsed, 5);
+            if (playProg < 0.22) {
+              footballGrp.position.set(offTeam[0].x, 1.65, offTeam[0].z);
+            } else {
+              const airT = (playProg - 0.22) / 0.30;
+              footballGrp.position.set(
+                THREE.MathUtils.lerp(offTeam[0].x, heroDB.x, airT),
+                1.6 + Math.sin(airT * Math.PI) * 2.9,
+                THREE.MathUtils.lerp(0, heroDB.z, airT)
+              );
+              footballGrp.rotation.x += dt * 16;
+            }
+          } else {
+            // INTERCEPTED! Grizzlies defender sprints back the other way to chap.endX!
+            moveActorSmooth(heroDB, chap.endX, chap.endZ, dt, 9.2, elapsed, 5);
+            moveActorSmooth(offTeam[3], chap.endX, chap.endZ - 1.0, dt, 8.5, elapsed, 3);
+            footballGrp.position.set(heroDB.x + 0.25, 1.12, heroDB.z + 0.22);
+          }
+        }
+
+        // The Commish trails the play downfield keeping eyes on the football
+        moveActorSmooth(theCommish, THREE.MathUtils.lerp(los, chap.endX, playProg * 0.75) - dir * 3.5, -6.2, dt, 7.2, elapsed, 0);
+
+      } else {
+        // AFTERMATH: Touchdown Celebration & Commish Signal OR Tackle Pile & Spot
+        if (chap.isTD) {
+          // Scoring team gathers in the endzone jumping & spiking while The Commish signals TOUCHDOWN!
+          offTeam.forEach((p, i) => {
+            const cx = chap.endX + Math.cos(i * 1.25) * 1.8;
+            const cz = chap.endZ + Math.sin(i * 1.25) * 1.8;
+            moveActorSmooth(p, cx, cz, dt, 7.5, elapsed, i);
+            const jump = Math.abs(Math.sin(elapsed * 8.5 + i)) * 0.45;
+            p.mesh.position.y = jump;
+            p.mesh.userData.armL.rotation.x = -2.7;
+            p.mesh.userData.armR.rotation.x = -2.7;
+          });
+          defTeam.forEach((p, i) => {
+            moveActorSmooth(p, chap.endX - dir * (5 + i * 1.2), (i - 2) * 2.2, dt, 4.0, elapsed, i);
+          });
+
+          // THE COMMISH sprints to the goal line, faces our 50-yard line seat, and raises BOTH ARMS straight up!
+          moveActorSmooth(theCommish, chap.endX - dir * 3.6, chap.endZ + 3.2, dt, 7.8, elapsed, 0);
+          theCommish.mesh.rotation.y = 0; // Facing our front-row seat!
+          theCommish.signalTD = true;
+          footballGrp.position.set(chap.endX, 0.22, chap.endZ);
+
+        } else {
+          // Whistle blown — Commish runs in to spot the football at the new yard line
+          moveActorSmooth(theCommish, chap.endX, chap.endZ - 1.4, dt, 7.2, elapsed, 0);
+          theCommish.signalTD = false;
+          footballGrp.position.set(chap.endX, 0.22, chap.endZ);
+        }
+      }
+
+      // Apply The Commish's iconic straight-up Touchdown Arm Signal
+      if (theCommish.signalTD) {
+        theCommish.mesh.userData.armL.rotation.x = THREE.MathUtils.lerp(theCommish.mesh.userData.armL.rotation.x, -3.05, 0.18);
+        theCommish.mesh.userData.armR.rotation.x = THREE.MathUtils.lerp(theCommish.mesh.userData.armR.rotation.x, -3.05, 0.18);
+      }
+
+      // Mascot "GRIZZ" Behavior During Football Chapters:
+      // Lives calmly at a fixed spot beyond the East Endzone (X = 37.6, Z = 5.2), and sprints into the endzone to celebrate when the Grizzlies score!
+      if (subStage === 'AFTERMATH' && chap.isTD && isGrizOff) {
+        updateMascotPerformance(elapsed, dt, 'TD_PARTY', chap.endX + 1.4, chap.endZ + 2.4);
+      } else {
+        updateMascotPerformance(elapsed, dt, 'EAST_END_HOME', 37.6, 5.2);
+      }
+    }
+
+    /* =========================================================================
+       10. SIMPLE LEFT SIDE — CENTER — RIGHT SIDE CLICK & LOOK MECHANIC
+           (Tap Left / Center / Right third of viewport, swipe, or use bottom pills)
+       ========================================================================= */
+    const VIEW_TARGETS = {
+      LEFT:   new THREE.Vector3(-21.5, 1.55, -1.2), // West Endzone, Left Red-Zone & Grizzlies Bench
+      CENTER: new THREE.Vector3(  0.0, 1.65, -2.5), // 50-Yard Line Midfield, Scoreboard & Halftime Show
+      RIGHT:  new THREE.Vector3( 21.5, 1.55, -1.2)  // East Endzone, Right Red-Zone & Timbers Bench
+    };
+
+    const VIEW_ORDER = ['LEFT', 'CENTER', 'RIGHT'];
+    let currentViewKey = 'CENTER';
+    const currentLookAt = VIEW_TARGETS.CENTER.clone();
+
+    function setSeatLook(viewKey) {
+      if (!VIEW_TARGETS[viewKey]) return;
+      currentViewKey = viewKey;
+      document.querySelectorAll('.look-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.view === viewKey);
+      });
+    }
+
+    document.querySelectorAll('.look-btn').forEach((btn) => {
+      btn.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        StadiumAudio.init();
+        setSeatLook(btn.dataset.view);
+      });
+    });
+
+    // Click/Tap Left Third, Center Third, or Right Third of Screen (plus horizontal swipe support)
+    let ptrDown = false;
+    let ptrStartX = 0;
+    let ptrStartY = 0;
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      StadiumAudio.init();
+      ptrDown = true;
+      ptrStartX = e.clientX;
+      ptrStartY = e.clientY;
+    }, { passive: false });
+
+    window.addEventListener('pointerup', (e) => {
+      if (!ptrDown) return;
+      ptrDown = false;
+
+      const dx = e.clientX - ptrStartX;
+      const dy = e.clientY - ptrStartY;
+
+      // Horizontal swipe pans one step Left or Right
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
+        const idx = VIEW_ORDER.indexOf(currentViewKey);
+        if (dx < 0 && idx < 2) setSeatLook(VIEW_ORDER[idx + 1]);
+        else if (dx > 0 && idx > 0) setSeatLook(VIEW_ORDER[idx - 1]);
+        return;
+      }
+
+      // Clean click/tap on Left, Center, or Right third of the viewport
+      if (Math.hypot(dx, dy) < 18) {
+        const ratioX = e.clientX / window.innerWidth;
+        if (ratioX < 0.33) {
+          setSeatLook('LEFT');
+        } else if (ratioX > 0.67) {
+          setSeatLook('RIGHT');
+        } else {
+          setSeatLook('CENTER');
+        }
+      }
+    });
+
+    window.addEventListener('keydown', (e) => {
+      StadiumAudio.init();
+      const idx = VIEW_ORDER.indexOf(currentViewKey);
+      if ((e.code === 'ArrowLeft' || e.code === 'KeyA') && idx > 0) {
+        setSeatLook(VIEW_ORDER[idx - 1]);
+      } else if ((e.code === 'ArrowRight' || e.code === 'KeyD') && idx < 2) {
+        setSeatLook(VIEW_ORDER[idx + 1]);
+      } else if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Space') {
+        setSeatLook('CENTER');
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    /* =========================================================================
+       11. MAIN STADIUM RENDER LOOP
+       ========================================================================= */
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const t = clock.elapsedTime;
+
+      // 1. Smooth Seated Head-Turn Lerp (Left / Center 50 / Right)
+      const desiredLook = VIEW_TARGETS[currentViewKey];
+      currentLookAt.lerp(desiredLook, 0.085);
+      camera.position.set(
+        SEAT_POS.x + (currentLookAt.x * 0.012),
+        SEAT_POS.y + Math.sin(t * 1.3) * 0.015,
+        SEAT_POS.z
+      );
+      camera.lookAt(currentLookAt);
+
+      // 2. Step the Multi-Minute 5v5 Football Game & Halftime Show Choreography
+      updateFullGameSimulation(t, dt);
+
+      // 3. Animate Sideline Bench Players & Pacing Head Coaches
+      const hype = StadiumAudio.excitement;
+      sidelineActors.forEach((sa) => {
+        if (sa.role === 'COACH') {
+          // Coach paces along the sideline chalk & waves play-sheet clipboard
+          sa.mesh.position.x = sa.baseX + Math.sin(t * 0.9 + sa.phase) * 2.2;
+          sa.mesh.userData.armR.rotation.x = -0.6 + Math.sin(t * 3.8 + sa.phase) * 0.45;
+        } else {
+          // Backup players hop & wave arms on big plays
+          const jumpAmp = hype > 0.6 ? 0.24 : 0.04;
+          sa.mesh.position.y = Math.abs(Math.sin(t * (3.5 + hype * 4) + sa.phase)) * jumpAmp;
+          sa.mesh.userData.armL.rotation.x = hype > 0.6 ? -2.5 + Math.sin(t * 8 + sa.phase) * 0.3 : 0;
+          sa.mesh.userData.armR.rotation.x = hype > 0.6 ? -2.5 - Math.sin(t * 8 + sa.phase) * 0.3 : 0;
+        }
+      });
+
+      // 4. Animate ~500 Sold-Out Bowl Stadium Fans & Held 16-Bit Bear Logo Rally Signs!
+      const isWaveActive = halftimeBandGrp.visible;
+      for (let i = 0; i < stadiumFans.length; i++) {
+        const f = stadiumFans[i];
+        let hop = Math.abs(Math.sin(t * (2.6 + hype * 5.0) + f.phase)) * (0.06 + hype * 0.28);
+        if (isWaveActive) {
+          const waveCrest = Math.sin(t * 3.2 - f.baseX * 0.14);
+          hop += Math.max(0, waveCrest) * 0.36;
+        }
+        f.mesh.position.y = f.baseY + hop;
+        if (f.signMesh) {
+          f.signMesh.rotation.z = Math.sin(t * (4.0 + hype * 4.5) + f.phase) * 0.22;
+        }
+      }
+
+      // 5. Goalpost Wind Ribbons Fluttering in the Winter Breeze
+      ribbonTips.forEach((r, idx) => {
+        r.rotation.y = Math.sin(t * 5.5 + idx) * 0.35;
+        r.rotation.z = Math.cos(t * 4.2 + idx) * 0.18;
+      });
+
+      // 6. Update Overhead Fireworks Sparks
+      for (let i = fireworkSparks.length - 1; i >= 0; i--) {
+        const sp = fireworkSparks[i];
+        sp.life -= dt;
+        if (sp.life <= 0) {
+          scene.remove(sp.mesh);
+          fireworkSparks.splice(i, 1);
+          continue;
+        }
+        sp.vy -= 7.5 * dt;
+        sp.mesh.position.x += sp.vx * dt;
+        sp.mesh.position.y += sp.vy * dt;
+        sp.mesh.position.z += sp.vz * dt;
+        sp.mesh.scale.setScalar(Math.max(0.1, sp.life));
+      }
+
+      // 7. Gentle December Snowfall Drifting Under the Stadium Lights
+      const sPos = snowParticles.geometry.attributes.position;
+      for (let i = 0; i < snowCount; i++) {
+        let y = sPos.getY(i) - 1.65 * dt;
+        let x = sPos.getX(i) + Math.sin(t * 0.8 + i) * 0.4 * dt;
+        if (y < 0) y = 24;
+        if (x > 38) x = -38;
+        if (x < -38) x = 38;
+        sPos.setXY(i, x, y);
+      }
+      sPos.needsUpdate = true;
+
+      renderer.render(scene, camera);
+    }
+
+    window.onload = function () {
+      animate();
+    };
+  </script>
+</body>
+</html>

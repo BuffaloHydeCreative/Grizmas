@@ -1,1 +1,2986 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>The Ashburn — 12 GrizDen Way (December 1997)</title>
+  <style>
+    :root {
+      --gold: #f6c65b;
+      --amber: #e06824;
+      --cream: #f7f1e3;
+      --berry: #b8292f;
+      --teal: #12AEA2;
+      --panel: rgba(20, 14, 11, 0.88);
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      touch-action: none;
+      background: #120a06;
+      font-family: 'Courier New', Courier, monospace;
+      color: var(--cream);
+    }
+    #webgl-container {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      touch-action: none;
+      cursor: grab;
+    }
+    #webgl-container:active {
+      cursor: grabbing;
+    }
 
+    /* Warm Amber/Black Threshold Walk-In Fade Curtain */
+    #entry-fade {
+      position: fixed;
+      inset: 0;
+      z-index: 45;
+      background: radial-gradient(circle at center, #261409 0%, #0c0603 100%);
+      opacity: 1;
+      pointer-events: none;
+      transition: opacity 1.05s ease-out;
+    }
+
+    /* Minimal Diegetic Tavern HUD */
+    #hud {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(14px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)) 16px;
+    }
+    .hud-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .pub-pill, .sound-pill {
+      pointer-events: auto;
+      background: var(--panel);
+      border: 1px solid rgba(246, 198, 91, 0.38);
+      color: var(--cream);
+      padding: 7px 12px;
+      border-radius: 7px;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65);
+      transition: transform 0.08s ease, border-color 0.15s ease;
+    }
+    .pub-pill {
+      color: var(--gold);
+    }
+    .pub-pill:active, .sound-pill:active {
+      transform: scale(0.95);
+    }
+
+    .top-right-group {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+    }
+
+    /* Bottom Controls & Contextual Tavern Nameplate */
+    .hud-bottom {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+    }
+    #toast-card {
+      background: rgba(22, 15, 12, 0.94);
+      border: 2px solid var(--amber);
+      border-radius: 9px;
+      padding: 8px 16px;
+      text-align: center;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.75);
+      max-width: 350px;
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+    #toast-card.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .toast-title {
+      font-size: 14px;
+      font-weight: bold;
+      color: #ffffff;
+    }
+    .toast-sub {
+      font-size: 11px;
+      color: var(--gold);
+      margin-top: 2px;
+      font-weight: bold;
+    }
+
+    .pan-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      pointer-events: auto;
+    }
+    .pan-btn {
+      width: 44px;
+      height: 40px;
+      border-radius: 9px;
+      background: var(--panel);
+      border: 1.5px solid rgba(246, 198, 91, 0.55);
+      color: var(--gold);
+      font-family: inherit;
+      font-size: 17px;
+      font-weight: bold;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.65);
+    }
+    .pan-btn:active {
+      transform: scale(0.92);
+      background: #2e1d14;
+    }
+    .zone-readout {
+      background: rgba(18, 13, 11, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 11px;
+      font-weight: bold;
+      color: #dfd3c3;
+      min-width: 175px;
+      text-align: center;
+      letter-spacing: 0.6px;
+    }
+
+    /* Interactive No-Point Cricket Darts HUD Bar */
+    .darts-bar {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      pointer-events: auto;
+    }
+    .darts-bar.active {
+      display: flex;
+    }
+    .dart-action-btn {
+      background: var(--panel);
+      border: 1.5px solid rgba(246, 198, 91, 0.6);
+      color: var(--gold);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.65);
+    }
+    .dart-action-btn:active {
+      transform: scale(0.94);
+      background: #2e1d14;
+    }
+    .dart-status-pill {
+      background: rgba(18, 28, 22, 0.94);
+      border: 1.5px solid var(--amber);
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 11px;
+      font-weight: bold;
+      color: #ffffff;
+      min-width: 205px;
+      text-align: center;
+      letter-spacing: 0.6px;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.7);
+    }
+  </style>
+</head>
+<body>
+
+  <div id="webgl-container"></div>
+  <div id="entry-fade"></div>
+
+  <!-- Minimal Diegetic Pub HUD -->
+  <div id="hud">
+    <div class="hud-top">
+      <button class="pub-pill" id="btn-exit-street">◀ GRIZDEN WAY</button>
+      <div class="top-right-group">
+        <button class="sound-pill" id="btn-sound">SOUND: ON</button>
+      </div>
+    </div>
+
+    <div class="hud-bottom" id="hud-bottom-bar">
+      <div id="toast-card">
+        <div class="toast-title" id="toast-title">THE ASHBURN</div>
+        <div class="toast-sub" id="toast-sub">Drag or use ◀ ▶ to look around</div>
+      </div>
+      <div class="pan-bar" id="table-pan-bar">
+        <button class="pan-btn" id="btn-pan-left" aria-label="Look Left">◀</button>
+        <div class="zone-readout" id="zone-readout">MAIN OAK BAR</div>
+        <button class="pan-btn" id="btn-pan-right" aria-label="Look Right">▶</button>
+      </div>
+      <div class="darts-bar" id="darts-hud-bar">
+        <button class="dart-action-btn" id="btn-darts-back">◀ BACK TO TABLE</button>
+        <div class="dart-status-pill" id="darts-status-pill">TAP TO LOCK X-AXIS</div>
+        <button class="dart-action-btn" id="btn-darts-reset">↺ NEW GAME</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    /* =========================================================================
+       1. ALL 10 GDFFL MANAGERS ROSTER & TAVERN PLACEMENTS
+          - 2 Leahs share the female sprite with longer hair (reskinned shirts)
+          - 8 Male managers share the male sprite (reskinned shirts)
+          - Staggered across -83° to +75° so zero hitboxes occlude one another
+       ========================================================================= */
+    const MANAGERS_ROSTER = [
+      // --- 3 IMMEDIATE CENTRAL TABLE FRIENDS ---
+      {
+        id: 'skipper',
+        name: 'Skipper',
+        team: 'Straight Grizzly',
+        quote: '"Thought you had tickets to the game?"',
+        isFemale: false,
+        shirt: '#e05a19',
+        accent: '#181c24',
+        hair: '#362316',
+        skin: '#eab896',
+        zone: 'TABLE',
+        seated: 'STOOL',
+        pos: [-0.94, 0, 1.28],
+        rotY: 1.08,
+        hasMug: true
+      },
+      {
+        id: 'leah1',
+        name: 'Leah',
+        team: 'Nacua Matata',
+        quote: '"Wish brought my word search"',
+        isFemale: true,
+        shirt: '#385978',
+        accent: '#f7f1e3',
+        hair: '#5c331c',
+        skin: '#f0c3a2',
+        zone: 'TABLE',
+        seated: 'STOOL',
+        pos: [-0.62, 0, 0.56],
+        rotY: 2.38,
+        hasMug: true
+      },
+      {
+        id: 'lloyd',
+        name: 'Lloyd',
+        team: 'Touchdown Tyrant',
+        quote: '"GrizDen Stadium Sod looks so fresh and green, even on the TV!"',
+        isFemale: false,
+        shirt: '#8f342e',
+        accent: '#f2ede2',
+        hair: '#241a14',
+        skin: '#e4b18d',
+        zone: 'TABLE',
+        seated: 'STOOL',
+        pos: [0.92, 0, 1.12],
+        rotY: -1.12,
+        hasMug: true
+      },
+
+      // --- 2 BARSTOOL FRIENDS AT FAR-LEFT (-35°) & FAR-RIGHT (+35°) OF BAR ---
+      {
+        id: 'chuck',
+        name: 'Chuck',
+        team: 'Time to Cook',
+        quote: '"Let them cook! Let them cook!"',
+        isFemale: false,
+        shirt: '#b8292f',
+        accent: '#f6c65b',
+        hair: '#221915',
+        skin: '#dfa984',
+        zone: 'BAR_LEFT',
+        seated: 'BARSTOOL',
+        pos: [-2.04, 0, -1.48],
+        rotY: -2.75,
+        hasMug: true
+      },
+      {
+        id: 'tynan',
+        name: 'Tynan',
+        team: 'Kneel For No One',
+        quote: '"Orange and Black Fever!"',
+        isFemale: false,
+        shirt: '#14385c',
+        accent: '#c9b393',
+        hair: '#4a3120',
+        skin: '#ecc09e',
+        zone: 'BAR_RIGHT',
+        seated: 'BARSTOOL',
+        pos: [2.04, 0, -1.48],
+        rotY: 2.75,
+        hasMug: true
+      },
+
+      // --- 3 RIGHT SIDE TABLE FRIENDS (+55° TO +78° WATCHING THE GAME) ---
+      {
+        id: 'rob',
+        name: 'Rob',
+        team: 'Teach Me How To Raji',
+        quote: '"Defensive stats are underated!"',
+        isFemale: false,
+        shirt: '#2f5e44',
+        accent: '#f2ede2',
+        hair: '#3d281a',
+        skin: '#eab895',
+        zone: 'SIDE_TABLE',
+        seated: 'STOOL',
+        pos: [2.88, 0, 0.24],
+        rotY: -2.65,
+        hasMug: true
+      },
+      {
+        id: 'chad',
+        name: 'Chad',
+        team: 'Make Jahmyrica Great Again',
+        quote: '"Our QB is a rockstar for my fantasy team too!"',
+        isFemale: false,
+        shirt: '#1e3f73',
+        accent: '#d93838',
+        hair: '#634328',
+        skin: '#eab996',
+        zone: 'SIDE_TABLE',
+        seated: 'STOOL',
+        pos: [2.62, 0, 1.12],
+        rotY: 1.48,
+        hasMug: true
+      },
+      {
+        id: 'john',
+        name: 'John',
+        team: 'Abraca-TOUCHDOWN',
+        quote: '"Play some darts?"',
+        isFemale: false,
+        shirt: '#4b3f6b',
+        accent: '#f6c65b',
+        hair: '#261c16',
+        skin: '#eab896',
+        zone: 'SIDE_TABLE',
+        seated: 'STOOL',
+        pos: [3.62, 0, 1.42],
+        rotY: -1.95,
+        hasMug: true
+      },
+
+      // --- 2 HEARTH & CHRISTMAS TREE FRIENDS (-65° TO -82°) ---
+      {
+        id: 'kel',
+        name: 'Kel',
+        team: 'When da Brees Ertz',
+        quote: '"Warmest spot on the block, right here under the Grizzly mount."',
+        isFemale: false,
+        shirt: '#6e5c3e',
+        accent: '#f2ede2',
+        hair: '#2c1f17',
+        skin: '#e5b38f',
+        zone: 'HEARTH',
+        seated: 'ARMCHAIR',
+        pos: [-3.58, 0, 0.18],
+        rotY: 1.15,
+        hasMug: true
+      },
+      {
+        id: 'leah2',
+        name: 'Leah',
+        team: 'He was a Sk8ebo',
+        quote: '"Snow has been coming down for days!"',
+        isFemale: true,
+        shirt: '#28666e',
+        accent: '#f6c65b',
+        hair: '#301c12',
+        skin: '#efc1a0',
+        zone: 'HEARTH',
+        seated: 'STAND',
+        pos: [-3.82, 0, 1.48],
+        rotY: 1.45,
+        hasMug: true
+      }
+    ];
+
+    const DRAFT_TAPS_CONFIG = [
+      { idx: 0, x: -0.40, name: 'Grizzly Golden Ale',  sub: 'Golden Pale Ale • 5.0%', handleColor: '#e06824', liquidColor: 0xf0a824, foamColor: 0xfff9eb },
+      { idx: 1, x:  0.00, name: 'Ashburn Winter Ale',  sub: 'Spiced IPA • 5.8%', handleColor: '#9e2824', liquidColor: 0xc95218, foamColor: 0xf7ebd2 },
+      { idx: 2, x:  0.40, name: 'Beverley Beer',    sub: 'Cold American Lager', handleColor: '#1f232b', liquidColor: 0x29150c, foamColor: 0xead4b0 }
+    ];
+
+    /* =========================================================================
+       2. WEB AUDIO SYNTHESIZER (Pub Ambience, Tap Pour & Stadium Touchdown SFX)
+       ========================================================================= */
+    const AudioFX = {
+      ctx: null,
+      enabled: true,
+      ambientTimer: null,
+      ambientIdx: 0,
+
+      init() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+        this.startWarmPubAmbience();
+      },
+
+      toggle() {
+        this.enabled = !this.enabled;
+        return this.enabled;
+      },
+
+      // Soft background holiday chimes & warm pub atmosphere
+      startWarmPubAmbience() {
+        if (this.ambientTimer) return;
+        const notes = [392.00, 493.88, 587.33, 493.88, 523.25, 659.25, 587.33, 440.00];
+        this.ambientTimer = setInterval(() => {
+          if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+          const f = notes[this.ambientIdx % notes.length];
+          this.ambientIdx++;
+          const now = this.ctx.currentTime;
+          const o = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          o.type = 'sine';
+          o.frequency.setValueAtTime(f, now);
+          g.gain.setValueAtTime(0.0008, now);
+          g.gain.linearRampToValueAtTime(0.015, now + 0.03);
+          g.gain.exponentialRampToValueAtTime(0.0005, now + 0.65);
+          o.connect(g);
+          g.connect(this.ctx.destination);
+          o.start(now);
+          o.stop(now + 0.68);
+        }, 480);
+      },
+
+      playTone(freq, waveType, dur, vol) {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const filt = this.ctx.createBiquadFilter();
+        const gain = this.ctx.createGain();
+        osc.type = waveType;
+        osc.frequency.setValueAtTime(freq, now);
+        filt.type = 'lowpass';
+        filt.frequency.setValueAtTime(2800, now);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(vol, now + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0006, now + dur);
+        osc.connect(filt);
+        filt.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + dur + 0.02);
+      },
+
+      playNoise(startTime, dur, freq, filterType, peakGain, q = 1.0) {
+        if (!this.enabled || !this.ctx) return;
+        const len = Math.max(1, Math.floor(this.ctx.sampleRate * dur));
+        const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+        const src = this.ctx.createBufferSource();
+        src.buffer = buf;
+        const filt = this.ctx.createBiquadFilter();
+        filt.type = filterType;
+        filt.frequency.setValueAtTime(freq, startTime);
+        filt.Q.setValueAtTime(q, startTime);
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(peakGain, startTime);
+        g.gain.exponentialRampToValueAtTime(0.0008, startTime + dur);
+        src.connect(filt);
+        filt.connect(g);
+        g.connect(this.ctx.destination);
+        src.start(startTime);
+        src.stop(startTime + dur + 0.02);
+      },
+
+      tapPullClack() {
+        if (!this.enabled || !this.ctx) return;
+        this.playTone(190, 'square', 0.045, 0.06);
+      },
+
+      beerPourFizz() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        // Liquid pour stream + rising effervescent foam fizz
+        this.playNoise(now, 1.15, 950, 'bandpass', 0.048, 1.2);
+        this.playNoise(now + 0.75, 0.75, 3400, 'highpass', 0.042, 0.9);
+      },
+
+      pintSlideClink() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        this.playNoise(now, 0.32, 620, 'lowpass', 0.04, 0.8);
+        setTimeout(() => this.playTone(1396.91, 'sine', 0.14, 0.055), 290);
+      },
+
+      // Muffled Stadium Roar from GrizDen Stadium next door + Pub Cheer!
+      muffledStadiumTouchdownRoar() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        // Deep low-passed stadium bowl roar next door
+        this.playNoise(now, 2.1, 360, 'lowpass', 0.13, 0.9);
+        // Tavern crowd higher cheer swell inside The Ashburn
+        this.playNoise(now + 0.12, 1.6, 1250, 'bandpass', 0.075, 1.1);
+        // Distant stadium TD brass horn chord
+        [261.63, 329.63, 392.00].forEach(f => {
+          const o = this.ctx.createOscillator();
+          const filt = this.ctx.createBiquadFilter();
+          const g = this.ctx.createGain();
+          o.type = 'sawtooth';
+          o.frequency.setValueAtTime(f, now + 0.05);
+          filt.type = 'lowpass';
+          filt.frequency.setValueAtTime(750, now + 0.05);
+          g.gain.setValueAtTime(0.001, now + 0.05);
+          g.gain.linearRampToValueAtTime(0.032, now + 0.2);
+          g.gain.exponentialRampToValueAtTime(0.0008, now + 1.45);
+          o.connect(filt);
+          filt.connect(g);
+          g.connect(this.ctx.destination);
+          o.start(now + 0.05);
+          o.stop(now + 1.5);
+        });
+      },
+
+      mugToastClink() {
+        if (!this.enabled || !this.ctx) return;
+        this.playTone(1174.66, 'sine', 0.09, 0.05);
+        setTimeout(() => this.playTone(1567.98, 'sine', 0.12, 0.045), 55);
+      },
+
+      dartLockBlip(isYAxis = false) {
+        if (!this.enabled || !this.ctx) return;
+        this.playTone(isYAxis ? 783.99 : 587.33, 'triangle', 0.075, 0.055);
+      },
+
+      dartThrowWhoosh() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        this.playNoise(now, 0.16, 1400, 'bandpass', 0.032, 1.3);
+      },
+
+      dartImpactSound(marksEarned, closedTarget, wonGame) {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        // Cork/sisal bristle thud
+        this.playNoise(now, 0.075, 420, 'lowpass', 0.085, 0.9);
+        this.playTone(98, 'triangle', 0.08, 0.09);
+
+        if (wonGame) {
+          [523.25, 659.25, 783.99, 1046.50].forEach((f, idx) => {
+            setTimeout(() => this.playTone(f, 'triangle', 0.28, 0.065), 60 + idx * 85);
+          });
+        } else if (closedTarget) {
+          [523.25, 659.25, 783.99].forEach((f, idx) => {
+            setTimeout(() => this.playTone(f, 'triangle', 0.18, 0.055), 45 + idx * 65);
+          });
+        } else if (marksEarned > 0) {
+          const notes = [587.33, 739.99, 880.00];
+          for (let i = 0; i < Math.min(3, marksEarned); i++) {
+            setTimeout(() => this.playTone(notes[i], 'sine', 0.12, 0.048), 45 + i * 55);
+          }
+        }
+      }
+    };
+
+    /* =========================================================================
+       3. PROCEDURAL N64 TAVERN TEXTURES & EMBEDDED 16-BIT LOGOS
+       ========================================================================= */
+    function makeN64Texture(drawFn, w = 128, h = 128, repX = 1, repY = 1) {
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      drawFn(c.getContext('2d'), w, h);
+      const tex = new THREE.CanvasTexture(c);
+      tex.magFilter = THREE.LinearFilter;
+      tex.minFilter = THREE.LinearFilter;
+      if (repX > 1 || repY > 1) {
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(repX, repY);
+      }
+      return tex;
+    }
+
+    // Aged Hardwood Plank Pub Floor
+    const pubFloorTex = makeN64Texture((g, w, h) => {
+      g.fillStyle = '#472b18';
+      g.fillRect(0, 0, w, h);
+      for (let y = 0; y < h; y += 16) {
+        g.fillStyle = (y / 16) % 2 === 0 ? '#52321c' : '#3e2514';
+        g.fillRect(0, y, w, 15);
+        g.fillStyle = '#24140a';
+        g.fillRect(0, y + 15, w, 1);
+        const jointX = ((y * 19) % w);
+        g.fillRect(jointX, y, 2, 16);
+      }
+    }, 128, 128, 7, 7);
+
+    // Warm Wood-Paneled Wainscoting + Deep Forest-Burgundy Upper Tavern Wall
+    const pubWallTex = makeN64Texture((g, w, h) => {
+      // Upper plastered tavern green/cream wall
+      g.fillStyle = '#26382e';
+      g.fillRect(0, 0, w, 66);
+      g.fillStyle = '#203027';
+      for (let x = 0; x < w; x += 16) g.fillRect(x, 0, 4, 66);
+      // Oak chair-rail molding
+      g.fillStyle = '#7a4b2a';
+      g.fillRect(0, 66, w, 6);
+      // Lower vertical V-groove oak wood paneling
+      g.fillStyle = '#4f2f1a';
+      g.fillRect(0, 72, w, 56);
+      for (let x = 0; x < w; x += 16) {
+        g.fillStyle = '#382010';
+        g.fillRect(x, 72, 2, 56);
+        g.fillStyle = '#613b22';
+        g.fillRect(x + 2, 72, 3, 56);
+      }
+    }, 128, 128, 6, 1);
+
+    // Masonry Stone & Brick Hearth Texture
+    const hearthStoneTex = makeN64Texture((g, w, h) => {
+      g.fillStyle = '#5e564f';
+      g.fillRect(0, 0, w, h);
+      for (let y = 0; y < h; y += 16) {
+        const off = ((y / 16) % 2) * 16;
+        for (let x = -16; x < w; x += 32) {
+          g.fillStyle = ((x + y) % 3 === 0) ? '#6e3b2e' : ((x + y) % 2 === 0 ? '#6e665e' : '#4d4640');
+          g.fillRect(x + off + 2, y + 2, 28, 12);
+        }
+      }
+    }, 128, 128, 2, 2);
+
+    // Oak Bar Front Paneling Texture
+    const barFrontTex = makeN64Texture((g, w, h) => {
+      g.fillStyle = '#3d2212';
+      g.fillRect(0, 0, w, h);
+      g.strokeStyle = '#633920';
+      g.lineWidth = 4;
+      g.strokeRect(8, 10, 48, h - 20);
+      g.strokeRect(72, 10, 48, h - 20);
+      g.fillStyle = '#29160b';
+      g.fillRect(14, 16, 36, h - 32);
+      g.fillRect(78, 16, 36, h - 32);
+    }, 128, 128, 4, 1);
+
+    // 16-Bit Pixel Grizzlies Bear & Lumberjack Axe Mini Emblems (for Scorebug & Wall Art)
+    function makeGrizzlyCrestCanvas() {
+      const c = document.createElement('canvas');
+      c.width = 64; c.height = 64;
+      const g = c.getContext('2d');
+      g.imageSmoothingEnabled = false;
+      // Shield
+      g.fillStyle = '#181c24';
+      g.beginPath();
+      g.moveTo(8, 6); g.lineTo(56, 6); g.lineTo(52, 42); g.lineTo(32, 60); g.lineTo(12, 42);
+      g.closePath(); g.fill();
+      g.strokeStyle = '#f6c65b'; g.lineWidth = 3; g.stroke();
+      // Split Orange / Charcoal Grizzly Head
+      g.fillStyle = '#e05a19';
+      g.fillRect(14, 12, 10, 8); g.fillRect(40, 12, 10, 8);
+      g.fillRect(16, 16, 16, 24);
+      g.fillStyle = '#2f3644';
+      g.fillRect(32, 16, 16, 24);
+      // Eyes & Fangs
+      g.fillStyle = '#f6c65b';
+      g.fillRect(20, 23, 5, 3); g.fillRect(39, 23, 5, 3);
+      g.fillStyle = '#ffffff';
+      g.fillRect(24, 34, 3, 5); g.fillRect(37, 34, 3, 5);
+      g.fillStyle = '#b8292f';
+      g.fillRect(27, 35, 10, 4);
+      // GDFFL Banner
+      g.fillStyle = '#e05a19';
+      g.fillRect(14, 44, 36, 9);
+      g.fillStyle = '#ffffff';
+      g.font = 'bold 8px "Courier New", monospace';
+      g.textAlign = 'center';
+      g.fillText('GRIZ', 32, 51);
+      return c;
+    }
+
+    function makeLumberjackAxeCanvas() {
+      const c = document.createElement('canvas');
+      c.width = 64; c.height = 64;
+      const g = c.getContext('2d');
+      g.imageSmoothingEnabled = false;
+      g.fillStyle = '#142b1d';
+      g.fillRect(4, 4, 56, 56);
+      g.strokeStyle = '#d8dee9'; g.lineWidth = 3;
+      g.strokeRect(4, 4, 56, 56);
+      // Red-Handled Axe
+      g.save();
+      g.translate(32, 34);
+      g.rotate(-0.45);
+      g.fillStyle = '#c82828';
+      g.fillRect(-3, -22, 6, 44);
+      g.fillStyle = '#cfd6e0';
+      g.beginPath();
+      g.moveTo(2, -20); g.lineTo(20, -26); g.lineTo(20, -6); g.lineTo(2, -11);
+      g.closePath(); g.fill();
+      g.fillStyle = '#ffffff';
+      g.fillRect(17, -25, 3, 18);
+      g.restore();
+      return c;
+    }
+
+    const grizCrestCanvas = makeGrizzlyCrestCanvas();
+    const axeCrestCanvas = makeLumberjackAxeCanvas();
+
+    function makeFramedJerseyTexture(numStr, nameStr, primary, secondary) {
+      const c = document.createElement('canvas');
+      c.width = 128; c.height = 160;
+      const g = c.getContext('2d');
+      g.fillStyle = '#18120e';
+      g.fillRect(0, 0, 128, 160);
+      g.strokeStyle = '#8c5a32';
+      g.lineWidth = 8;
+      g.strokeRect(4, 4, 120, 152);
+      // Jersey silhouette
+      g.fillStyle = primary;
+      g.fillRect(30, 30, 68, 102);
+      g.fillRect(14, 30, 20, 34);
+      g.fillRect(94, 30, 20, 34);
+      // Shoulder stripes
+      g.fillStyle = secondary;
+      g.fillRect(14, 52, 20, 6);
+      g.fillRect(94, 52, 20, 6);
+      g.fillRect(30, 28, 68, 7);
+      // Nameplate & Number
+      g.fillStyle = '#ffffff';
+      g.font = 'bold 12px "Courier New", monospace';
+      g.textAlign = 'center';
+      g.fillText(nameStr, 64, 52);
+      g.fillStyle = secondary;
+      g.font = 'bold 42px "Courier New", monospace';
+      g.fillText(numStr, 64, 98);
+      const tex = new THREE.CanvasTexture(c);
+      tex.magFilter = THREE.LinearFilter;
+      return tex;
+    }
+
+    function makeNeonBeerSignTexture(topText, botText, neonHex, subHex) {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 128;
+      const g = c.getContext('2d');
+      g.fillStyle = '#0d0b10';
+      g.fillRect(0, 0, 256, 128);
+      g.strokeStyle = neonHex;
+      g.lineWidth = 6;
+      g.strokeRect(10, 10, 236, 108);
+      g.strokeStyle = subHex;
+      g.lineWidth = 2;
+      g.strokeRect(18, 18, 220, 92);
+      g.fillStyle = neonHex;
+      g.font = 'bold 30px "Courier New", monospace';
+      g.textAlign = 'center';
+      g.fillText(topText, 128, 56);
+      g.fillStyle = subHex;
+      g.font = 'bold 20px "Courier New", monospace';
+      g.fillText(botText, 128, 92);
+      const tex = new THREE.CanvasTexture(c);
+      tex.magFilter = THREE.LinearFilter;
+      return tex;
+    }
+
+    /* =========================================================================
+       4. THREE.JS SCENE, LIGHTING & WALK-IN SEATED POV CAMERA
+       ========================================================================= */
+    const container = document.getElementById('webgl-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x130b08);
+    scene.fog = new THREE.FogExp2(0x130b08, 0.032);
+
+    const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.08, 45);
+    // Start in the center aisle walking in from the snowy sidewalk threshold (z = 4.35 -> settles at seated table z = 1.92, y = 1.24)
+    const SEATED_POV = new THREE.Vector3(0.0, 1.24, 1.92);
+    camera.position.set(0.0, 1.56, 4.35);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
+    container.appendChild(renderer.domElement);
+
+    // Warm Cozy Tavern Ambient & Directional Fill
+    scene.add(new THREE.AmbientLight(0xffdfc2, 0.56));
+
+    const barWarmLight = new THREE.PointLight(0xffb963, 1.05, 13);
+    barWarmLight.position.set(0, 2.75, -1.65);
+    scene.add(barWarmLight);
+
+    const tablePendantLight = new THREE.PointLight(0xffcf87, 0.82, 8.5);
+    tablePendantLight.position.set(0, 2.45, 1.05);
+    scene.add(tablePendantLight);
+
+    const hearthFireLight = new THREE.PointLight(0xff6a24, 1.15, 10);
+    hearthFireLight.position.set(-4.15, 1.05, 1.15);
+    scene.add(hearthFireLight);
+
+    const sideTableLight = new THREE.PointLight(0xffcf87, 0.78, 8.0);
+    sideTableLight.position.set(3.45, 2.45, 0.85);
+    scene.add(sideTableLight);
+
+    const crtBarGlowLeft = new THREE.PointLight(0x8ec4ff, 0.48, 6.5);
+    crtBarGlowLeft.position.set(-2.5, 2.55, -2.3);
+    scene.add(crtBarGlowLeft);
+
+    const crtBarGlowRight = new THREE.PointLight(0x8ec4ff, 0.48, 6.5);
+    crtBarGlowRight.position.set(2.5, 2.55, -2.3);
+    scene.add(crtBarGlowRight);
+
+    const dartCornerLight = new THREE.PointLight(0xffe0a3, 0.85, 6.0);
+    dartCornerLight.position.set(4.35, 2.45, 2.32);
+    scene.add(dartCornerLight);
+
+    /* =========================================================================
+       5. TAVERN ARCHITECTURE (WALLS, TIMBER BEAMS, SNOWY PUB WINDOWS, HOLIDAY LIGHTS)
+       ========================================================================= */
+    const darkOakMat = new THREE.MeshLambertMaterial({ color: 0x3b2212 });
+    const midOakMat = new THREE.MeshLambertMaterial({ color: 0x5c361c });
+    const warmOakTopMat = new THREE.MeshLambertMaterial({ color: 0x784725 });
+    const brassMat = new THREE.MeshLambertMaterial({ color: 0xd4a437 });
+    const ironMat = new THREE.MeshLambertMaterial({ color: 0x1c1f24 });
+
+    // Hardwood Plank Floor & Ceiling
+    const floorMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(12.4, 11.0),
+      new THREE.MeshLambertMaterial({ map: pubFloorTex })
+    );
+    floorMesh.rotation.x = -Math.PI / 2;
+    scene.add(floorMesh);
+
+    const ceilingMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(12.4, 11.0),
+      new THREE.MeshLambertMaterial({ color: 0x21150e })
+    );
+    ceilingMesh.rotation.x = Math.PI / 2;
+    ceilingMesh.position.y = 3.75;
+    scene.add(ceilingMesh);
+
+    // Exposed Heavy Tudor Timber Ceiling Beams
+    [-3.0, -1.2, 0.6, 2.4].forEach(bz => {
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(11.6, 0.22, 0.24), darkOakMat);
+      beam.position.set(0, 3.64, bz);
+      scene.add(beam);
+    });
+
+    // North (Back Bar), West (Hearth), East (Jukebox) & South Walls
+    const pubWallMat = new THREE.MeshLambertMaterial({ map: pubWallTex });
+    const northWall = new THREE.Mesh(new THREE.PlaneGeometry(11.4, 3.8), pubWallMat);
+    northWall.position.set(0, 1.9, -3.85);
+    scene.add(northWall);
+
+    const westWall = new THREE.Mesh(new THREE.PlaneGeometry(10.0, 3.8), pubWallMat);
+    westWall.rotation.y = Math.PI / 2;
+    westWall.position.set(-5.35, 1.9, 0.6);
+    scene.add(westWall);
+
+    const eastWall = new THREE.Mesh(new THREE.PlaneGeometry(10.0, 3.8), pubWallMat);
+    eastWall.rotation.y = -Math.PI / 2;
+    eastWall.position.set(5.35, 1.9, 0.6);
+    scene.add(eastWall);
+
+    const southWall = new THREE.Mesh(new THREE.PlaneGeometry(11.4, 3.8), pubWallMat);
+    southWall.rotation.y = Math.PI;
+    southWall.position.set(0, 1.9, 5.2);
+    scene.add(southWall);
+
+    // Stained-Glass Brass Overhead Lamp Above Player's Central High-Top Table
+    const pendantCord = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.0, 6), ironMat);
+    pendantCord.position.set(0, 3.25, 1.05);
+    const pendantShade = new THREE.Mesh(
+      new THREE.ConeGeometry(0.46, 0.34, 8, 1, true),
+      new THREE.MeshLambertMaterial({ color: 0xb83728, side: THREE.DoubleSide })
+    );
+    pendantShade.position.set(0, 2.68, 1.05);
+    const pendantTrim = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.025, 6, 12), brassMat);
+    pendantTrim.rotation.x = Math.PI / 2;
+    pendantTrim.position.set(0, 2.51, 1.05);
+    scene.add(pendantCord, pendantShade, pendantTrim);
+
+    // Matching Stained-Glass Brass Overhead Lamp Above the Right Side Table
+    const sideLampCord = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.0, 6), ironMat);
+    sideLampCord.position.set(3.45, 3.25, 0.85);
+    const sideLampShade = new THREE.Mesh(
+      new THREE.ConeGeometry(0.42, 0.32, 8, 1, true),
+      new THREE.MeshLambertMaterial({ color: 0x1b5934, side: THREE.DoubleSide })
+    );
+    sideLampShade.position.set(3.45, 2.68, 0.85);
+    const sideLampTrim = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.025, 6, 12), brassMat);
+    sideLampTrim.rotation.x = Math.PI / 2;
+    sideLampTrim.position.set(3.45, 2.52, 0.85);
+    scene.add(sideLampCord, sideLampShade, sideLampTrim);
+
+    // Snowy December Frosted Pub Window on the Right Wall (Near +58°, filling space between Bar & Side Table)
+    const frostyWinGrp = new THREE.Group();
+    frostyWinGrp.position.set(5.31, 2.05, -1.15);
+    frostyWinGrp.rotation.y = -Math.PI / 2;
+    scene.add(frostyWinGrp);
+
+    frostyWinGrp.add(new THREE.Mesh(new THREE.PlaneGeometry(1.75, 1.35), new THREE.MeshBasicMaterial({ color: 0x10203b })));
+    const sillSnow = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 0.30), new THREE.MeshBasicMaterial({ color: 0xdce8f5 }));
+    sillSnow.position.set(0, -0.52, 0.01);
+    frostyWinGrp.add(sillSnow);
+
+    const windowSnowFlakes = [];
+    const wFlakeGeo = new THREE.PlaneGeometry(0.032, 0.032);
+    const wFlakeMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    for (let i = 0; i < 22; i++) {
+      const wf = new THREE.Mesh(wFlakeGeo, wFlakeMat);
+      wf.position.set((Math.random() - 0.5) * 1.55, (Math.random() - 0.5) * 1.15, 0.02);
+      wf.userData.spd = 0.005 + Math.random() * 0.006;
+      frostyWinGrp.add(wf);
+      windowSnowFlakes.push(wf);
+    }
+    [[-0.9, 0, 0.1, 1.45], [0.9, 0, 0.1, 1.45], [0, 0.7, 1.9, 0.1], [0, -0.7, 1.9, 0.1], [0, 0, 0.05, 1.35], [0, 0, 1.75, 0.05]].forEach(([x, y, w, h]) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.08), darkOakMat);
+      m.position.set(x, y, 0.03);
+      frostyWinGrp.add(m);
+    });
+
+    // Warm Holiday String Lights Draped Across the Upper Tavern Perimeter
+    const stringBulbs = [];
+    const bulbCols = [0xff4d4d, 0xffe052, 0x4dff88, 0x52b8ff, 0xff9436];
+    for (let i = 0; i <= 26; i++) {
+      const bx = -5.0 + (i / 26) * 10.0;
+      const sag = Math.sin((i % 6) / 6 * Math.PI) * 0.14;
+      const b = new THREE.Mesh(
+        new THREE.SphereGeometry(0.042, 6, 5),
+        new THREE.MeshBasicMaterial({ color: bulbCols[i % bulbCols.length] })
+      );
+      b.position.set(bx, 3.42 - sag, -3.72);
+      b.userData.phase = i * 0.6;
+      scene.add(b);
+      stringBulbs.push(b);
+    }
+
+    /* =========================================================================
+       6. FAR LEFT (-90° TO -50°): HEARTH, GRIZZLY MOUNT & CHRISTMAS TREE CORNER
+       ========================================================================= */
+    const hearthFlames = [];
+    const hearthGroup = new THREE.Group();
+    hearthGroup.position.set(-5.02, 0, 1.05);
+    hearthGroup.rotation.y = Math.PI / 2;
+    scene.add(hearthGroup);
+
+    const hearthStoneMat = new THREE.MeshLambertMaterial({ map: hearthStoneTex });
+    const hearthBase = new THREE.Mesh(new THREE.BoxGeometry(2.35, 1.95, 0.72), hearthStoneMat);
+    hearthBase.position.y = 0.975;
+    const chimneyBreast = new THREE.Mesh(new THREE.BoxGeometry(1.55, 1.85, 0.52), hearthStoneMat);
+    chimneyBreast.position.set(0, 2.85, -0.08);
+    const hearthApron = new THREE.Mesh(new THREE.BoxGeometry(2.55, 0.10, 1.05), hearthStoneMat);
+    hearthApron.position.set(0, 0.05, 0.20);
+    const timberMantle = new THREE.Mesh(new THREE.BoxGeometry(2.58, 0.18, 0.86), darkOakMat);
+    timberMantle.position.set(0, 1.96, 0.06);
+    hearthGroup.add(hearthBase, chimneyBreast, hearthApron, timberMantle);
+
+    // Recessed Firebox, Logs & Animated Low-Poly Flames
+    const fireBoxVoid = new THREE.Mesh(
+      new THREE.BoxGeometry(1.22, 0.96, 0.36),
+      new THREE.MeshBasicMaterial({ color: 0x160906 })
+    );
+    fireBoxVoid.position.set(0, 0.56, 0.22);
+    hearthGroup.add(fireBoxVoid);
+
+    [-0.22, 0.22].forEach((lx, li) => {
+      const log = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.86, 7), darkOakMat);
+      log.rotation.z = Math.PI / 2;
+      log.rotation.y = li === 0 ? 0.16 : -0.16;
+      log.position.set(0, 0.20 + li * 0.06, 0.24 + (li - 0.5) * 0.12);
+      hearthGroup.add(log);
+    });
+
+    [
+      { x: -0.26, r: 0.20, h: 0.44, col: 0xff5a14, phase: 0.0 },
+      { x:  0.00, r: 0.25, h: 0.58, col: 0xff9424, phase: 1.4 },
+      { x:  0.25, r: 0.19, h: 0.42, col: 0xff6619, phase: 2.7 },
+      { x:  0.06, r: 0.14, h: 0.36, col: 0xffe066, phase: 3.9 }
+    ].forEach(fd => {
+      const cone = new THREE.Mesh(
+        new THREE.ConeGeometry(fd.r, fd.h, 6),
+        new THREE.MeshBasicMaterial({ color: fd.col })
+      );
+      cone.position.set(fd.x, 0.38, 0.26);
+      cone.userData.phase = fd.phase;
+      hearthGroup.add(cone);
+      hearthFlames.push(cone);
+    });
+
+    // Pine Garland & Holiday Stockings Along the Heavy Timber Mantle
+    const pineGarlandMat = new THREE.MeshLambertMaterial({ color: 0x1b5934, flatShading: true });
+    for (let gx = -1.1; gx <= 1.1; gx += 0.28) {
+      const tuft = new THREE.Mesh(new THREE.DodecahedronGeometry(0.14, 0), pineGarlandMat);
+      tuft.position.set(gx, 2.04, 0.46);
+      hearthGroup.add(tuft);
+    }
+    [-0.84, -0.28, 0.28, 0.84].forEach((sx, si) => {
+      const stCol = si % 2 === 0 ? 0xb8292f : 0xe05a19;
+      const stMat = new THREE.MeshLambertMaterial({ color: stCol });
+      const cuff = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.11, 0.09), new THREE.MeshLambertMaterial({ color: 0xf7f1e3 }));
+      cuff.position.set(sx, 1.78, 0.48);
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.32, 0.08), stMat);
+      leg.position.set(sx, 1.58, 0.48);
+      const foot = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.14, 0.08), stMat);
+      foot.position.set(sx + 0.05, 1.44, 0.48);
+      hearthGroup.add(cuff, leg, foot);
+    });
+
+    // Mounted Low-Poly Grizzly Bear Head Centered Above the Mantle
+    const bearMountGrp = new THREE.Group();
+    bearMountGrp.position.set(0, 2.72, 0.22);
+    hearthGroup.add(bearMountGrp);
+
+    const plaqueShield = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.42, 0.08, 8), darkOakMat);
+    plaqueShield.rotation.x = Math.PI / 2;
+    const furDarkMat = new THREE.MeshLambertMaterial({ color: 0x3b2314, flatShading: true });
+    const furMuzzleMat = new THREE.MeshLambertMaterial({ color: 0x6e472b, flatShading: true });
+    const bearSkull = new THREE.Mesh(new THREE.DodecahedronGeometry(0.32, 0), furDarkMat);
+    bearSkull.position.set(0, 0.02, 0.22);
+    const bearSnout = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.20, 0.26), furMuzzleMat);
+    bearSnout.position.set(0, -0.06, 0.44);
+    const bearNose = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.08, 0.06), ironMat);
+    bearNose.position.set(0, -0.01, 0.58);
+    bearMountGrp.add(plaqueShield, bearSkull, bearSnout, bearNose);
+
+    [-0.22, 0.22].forEach(ex => {
+      const ear = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 0.08), furDarkMat);
+      ear.position.set(ex, 0.26, 0.18);
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.032, 6, 5), new THREE.MeshBasicMaterial({ color: 0xf6c65b }));
+      eye.position.set(ex * 0.55, 0.09, 0.46);
+      const fang = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.07, 5), new THREE.MeshLambertMaterial({ color: 0xf7f1e3 }));
+      fang.rotation.x = Math.PI;
+      fang.position.set(ex * 0.36, -0.18, 0.48);
+      bearMountGrp.add(ear, eye, fang);
+    });
+
+    // Tall, Slender Real Pine Christmas Tree Tucked Beside the Hearth
+    const pubTreeGrp = new THREE.Group();
+    pubTreeGrp.position.set(-4.55, 0, -0.95);
+    scene.add(pubTreeGrp);
+
+    const treeSkirt = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.74, 0.03, 12), new THREE.MeshLambertMaterial({ color: 0xb8292f }));
+    treeSkirt.position.y = 0.02;
+    const treeTrunk = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 0.55, 7), darkOakMat);
+    treeTrunk.position.y = 0.28;
+    pubTreeGrp.add(treeSkirt, treeTrunk);
+
+    const pineTreeMat = new THREE.MeshLambertMaterial({ color: 0x164a2c, flatShading: true });
+    [
+      { r: 0.78, h: 0.85, y: 0.78 },
+      { r: 0.66, h: 0.80, y: 1.28 },
+      { r: 0.54, h: 0.74, y: 1.76 },
+      { r: 0.42, h: 0.68, y: 2.22 },
+      { r: 0.28, h: 0.58, y: 2.64 }
+    ].forEach((tier, ti) => {
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(tier.r, tier.h, 8), pineTreeMat);
+      cone.position.y = tier.y;
+      cone.rotation.y = ti * 0.4;
+      pubTreeGrp.add(cone);
+    });
+
+    const treeTopperStar = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.17, 0),
+      new THREE.MeshBasicMaterial({ color: 0xffe478 })
+    );
+    treeTopperStar.position.y = 3.04;
+    pubTreeGrp.add(treeTopperStar);
+
+    for (let tb = 0; tb < 34; tb++) {
+      const frac = tb / 34;
+      const ty = 0.52 + frac * 2.25;
+      const tr = (1 - frac * 0.75) * 0.68;
+      const ang = tb * 0.92;
+      const bulb = new THREE.Mesh(
+        new THREE.SphereGeometry(0.038, 6, 5),
+        new THREE.MeshBasicMaterial({ color: bulbCols[tb % bulbCols.length] })
+      );
+      bulb.position.set(Math.cos(ang) * tr, ty, Math.sin(ang) * tr);
+      bulb.userData.phase = tb * 0.55;
+      pubTreeGrp.add(bulb);
+      stringBulbs.push(bulb);
+    }
+
+    /* =========================================================================
+       7. CENTER (-45° TO +45°): MAIN OAK BAR, 3 DRAFT TAPS, BACK BAR & TWIN CRTS
+       ========================================================================= */
+    const barGroup = new THREE.Group();
+    scene.add(barGroup);
+
+    // Foreground Long Oak Bar Counter, Paneling & Brass Foot Rail
+    const barBody = new THREE.Mesh(
+      new THREE.BoxGeometry(5.6, 1.12, 0.66),
+      new THREE.MeshLambertMaterial({ map: barFrontTex })
+    );
+    barBody.position.set(0, 0.56, -1.96);
+    const barTopSlab = new THREE.Mesh(new THREE.BoxGeometry(5.82, 0.08, 0.82), warmOakTopMat);
+    barTopSlab.position.set(0, 1.12, -1.92);
+    const brassFootRail = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 5.5, 8), brassMat);
+    brassFootRail.rotation.z = Math.PI / 2;
+    brassFootRail.position.set(0, 0.20, -1.52);
+    barGroup.add(barBody, barTopSlab, brassFootRail);
+
+    [-2.4, -1.2, 0, 1.2, 2.4].forEach(rx => {
+      const bracket = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.20), brassMat);
+      bracket.position.set(rx, 0.20, -1.60);
+      barGroup.add(bracket);
+    });
+
+    // Four Wooden Barstools Flanking Far-Left & Far-Right Ends (Leaving Center Taps & Bartender Unobstructed)
+    [-2.04, -1.38, 1.38, 2.04].forEach(sx => {
+      const stool = new THREE.Group();
+      stool.position.set(sx, 0, -1.48);
+      const seat = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.19, 0.07, 10), midOakMat);
+      seat.position.y = 0.74;
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.065, 0.72, 8), darkOakMat);
+      post.position.y = 0.36;
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.016, 5, 10), brassMat);
+      ring.rotation.x = Math.PI / 2;
+      ring.position.y = 0.26;
+      stool.add(seat, post, ring);
+      barGroup.add(stool);
+    });
+
+    // Stainless Drip Tray & Brass Draft Beer Tower with 3 Interactive Taps
+    const dripTray = new THREE.Mesh(
+      new THREE.BoxGeometry(1.18, 0.016, 0.26),
+      new THREE.MeshLambertMaterial({ color: 0x9aa3ad })
+    );
+    dripTray.position.set(0, 1.162, -1.88);
+    const towerBridge = new THREE.Mesh(new THREE.BoxGeometry(1.04, 0.08, 0.09), brassMat);
+    towerBridge.position.set(0, 1.48, -2.02);
+    barGroup.add(dripTray, towerBridge);
+
+    [-0.44, 0.44].forEach(px => {
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 0.34, 8), brassMat);
+      col.position.set(px, 1.32, -2.02);
+      barGroup.add(col);
+    });
+
+    const draftTapObjects = [];
+    const tapHitTargets = [];
+
+    DRAFT_TAPS_CONFIG.forEach(cfg => {
+      const spout = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.08, 0.16), brassMat);
+      spout.position.set(cfg.x, 1.44, -1.92);
+      barGroup.add(spout);
+
+      const handlePivot = new THREE.Group();
+      handlePivot.position.set(cfg.x, 1.48, -1.92);
+      barGroup.add(handlePivot);
+
+      const ferrule = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.018, 0.06, 7), brassMat);
+      ferrule.position.y = 0.03;
+      const handleBody = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.036, 0.024, 0.24, 8),
+        new THREE.MeshLambertMaterial({ color: cfg.handleColor })
+      );
+      handleBody.position.y = 0.17;
+      const badgeCap = new THREE.Mesh(new THREE.SphereGeometry(0.038, 7, 6), brassMat);
+      badgeCap.position.y = 0.30;
+      handlePivot.add(ferrule, handleBody, badgeCap);
+
+      // Golden Beer Stream Mesh (Connects Spout to Pint Glass During Pour)
+      const streamMesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.013, 0.016, 0.26, 6),
+        new THREE.MeshBasicMaterial({ color: cfg.liquidColor })
+      );
+      streamMesh.position.set(cfg.x, 1.29, -1.86);
+      streamMesh.visible = false;
+      barGroup.add(streamMesh);
+
+      // Generous Clickable Hitbox for Each Tap Handle
+      const tapHit = new THREE.Mesh(
+        new THREE.BoxGeometry(0.32, 0.56, 0.36),
+        new THREE.MeshBasicMaterial({ visible: false })
+      );
+      tapHit.position.set(cfg.x, 1.56, -1.90);
+      tapHit.userData = { tapIdx: cfg.idx };
+      barGroup.add(tapHit);
+      tapHitTargets.push(tapHit);
+
+      draftTapObjects.push({ cfg, handlePivot, streamMesh });
+    });
+
+    // Helper for Low-Poly Pint Glasses with Scaling Liquid & Rising Foam Head
+    function createAnimatedPintGlass() {
+      const grp = new THREE.Group();
+      const glassShell = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.058, 0.046, 0.17, 9, 1, true),
+        new THREE.MeshLambertMaterial({ color: 0xdbeeff, transparent: true, opacity: 0.42, side: THREE.DoubleSide })
+      );
+      glassShell.position.y = 0.085;
+      grp.add(glassShell);
+
+      const liquidPivot = new THREE.Group();
+      liquidPivot.position.y = 0.01;
+      const liquidCyl = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.053, 0.043, 0.145, 9),
+        new THREE.MeshBasicMaterial({ color: 0xf0a824 })
+      );
+      liquidCyl.position.y = 0.0725;
+      liquidPivot.add(liquidCyl);
+      grp.add(liquidPivot);
+
+      const foamHead = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.059, 0.056, 0.036, 9),
+        new THREE.MeshBasicMaterial({ color: 0xfff9eb })
+      );
+      foamHead.position.y = 0.165;
+      grp.add(foamHead);
+
+      grp.userData = { liquidPivot, liquidCyl, foamHead };
+      return grp;
+    }
+
+    const activePourGlass = createAnimatedPintGlass();
+    activePourGlass.visible = false;
+    scene.add(activePourGlass);
+
+    const barServedPint = createAnimatedPintGlass();
+    barServedPint.position.set(0.18, 1.165, -1.70);
+    barServedPint.visible = false;
+    scene.add(barServedPint);
+
+    // Back Bar Credenza, Mirror, Glowing Liquor Bottles, Framed Jerseys & Vintage Neon Signs
+    const backCredenza = new THREE.Mesh(new THREE.BoxGeometry(5.4, 0.96, 0.48), darkOakMat);
+    backCredenza.position.set(0, 0.48, -3.58);
+    const backMirrorFrame = new THREE.Mesh(new THREE.BoxGeometry(2.7, 1.48, 0.08), midOakMat);
+    backMirrorFrame.position.set(0, 1.88, -3.79);
+    const backMirrorGlass = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.48, 1.28),
+      new THREE.MeshLambertMaterial({ color: 0x3b4856 })
+    );
+    backMirrorGlass.position.set(0, 1.88, -3.74);
+    barGroup.add(backCredenza, backMirrorFrame, backMirrorGlass);
+
+    // Tiered Back-Bar Bottle Shelves with Glowing Amber/Emerald/Ruby Bottles
+    const bottleColors = [0xe08b24, 0x228b44, 0xb8292f, 0xd4a437, 0x2c6eb8];
+    [1.22, 1.66].forEach((sy, sIdx) => {
+      [-1.95, 1.95].forEach(sideX => {
+        const shelf = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.05, 0.26), midOakMat);
+        shelf.position.set(sideX, sy, -3.66);
+        barGroup.add(shelf);
+        for (let bi = 0; bi < 5; bi++) {
+          const bx = sideX - 0.48 + bi * 0.24;
+          const bCol = bottleColors[(bi + sIdx * 2) % bottleColors.length];
+          const bMat = new THREE.MeshBasicMaterial({ color: bCol });
+          const body = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.22, 7), bMat);
+          body.position.set(bx, sy + 0.135, -3.66);
+          const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.022, 0.09, 6), bMat);
+          neck.position.set(bx, sy + 0.28, -3.66);
+          barGroup.add(body, neck);
+        }
+      });
+    });
+
+    // Framed Grizzlies Jerseys & Vintage Neon Beer Signs on Back Wall
+    const jerseyLeft = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.78, 0.96),
+      new THREE.MeshBasicMaterial({ map: makeFramedJerseyTexture('34', 'BEVERLEY', '#e05a19', '#f6c65b') })
+    );
+    jerseyLeft.position.set(-3.75, 2.08, -3.81);
+    const jerseyRight = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.78, 0.96),
+      new THREE.MeshBasicMaterial({ map: makeFramedJerseyTexture('85', 'ASHBURN', '#181c24', '#e05a19') })
+    );
+    jerseyRight.position.set(3.75, 2.08, -3.81);
+    barGroup.add(jerseyLeft, jerseyRight);
+
+    const neonSignL = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.10, 0.55),
+      new THREE.MeshBasicMaterial({ map: makeNeonBeerSignTexture('GRIZZLY GOLD', 'Golden Pale Ale', '#ff7b29', '#39ff14') })
+    );
+    neonSignL.position.set(-1.95, 2.38, -3.81);
+    const neonSignR = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.10, 0.55),
+      new THREE.MeshBasicMaterial({ map: makeNeonBeerSignTexture('ASHBURN IPA', 'EST. 2009', '#12f2e0', '#f6c65b') })
+    );
+    neonSignR.position.set(1.95, 2.38, -3.81);
+    barGroup.add(neonSignL, neonSignR);
+
+    // Two Bulky 1990s CRT Televisions Mounted on Ceiling/Wall Swivel Brackets Above Left & Right Bar
+    const liveTvCanvas = document.createElement('canvas');
+    liveTvCanvas.width = 256;
+    liveTvCanvas.height = 192;
+    const liveTvCtx = liveTvCanvas.getContext('2d');
+    const sharedBroadcastTex = new THREE.CanvasTexture(liveTvCanvas);
+    sharedBroadcastTex.magFilter = THREE.NearestFilter;
+    sharedBroadcastTex.minFilter = THREE.NearestFilter;
+
+    const crtHitTargets = [];
+    const crtChassisMat = new THREE.MeshLambertMaterial({ color: 0x22252b });
+
+    [
+      { x: -2.45, y: 2.74, z: -2.42, rotY:  0.46, rotX: 0.22 },
+      { x:  2.45, y: 2.74, z: -2.42, rotY: -0.46, rotX: 0.22 }
+    ].forEach(tvSpec => {
+      const mountStem = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.68, 7), ironMat);
+      mountStem.position.set(tvSpec.x, 3.40, tvSpec.z);
+      const cradlePlate = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.06, 0.58), ironMat);
+      cradlePlate.position.set(tvSpec.x, tvSpec.y - 0.34, tvSpec.z);
+      cradlePlate.rotation.y = tvSpec.rotY;
+      barGroup.add(mountStem, cradlePlate);
+
+      const tvUnit = new THREE.Group();
+      tvUnit.position.set(tvSpec.x, tvSpec.y, tvSpec.z);
+      tvUnit.rotation.order = 'YXZ';
+      tvUnit.rotation.y = tvSpec.rotY;
+      tvUnit.rotation.x = tvSpec.rotX;
+      barGroup.add(tvUnit);
+
+      const crtBox = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.74, 0.64), crtChassisMat);
+      const rearTube = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.48, 0.34), crtChassisMat);
+      rearTube.position.z = -0.38;
+      const screenPlane = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.82, 0.60),
+        new THREE.MeshBasicMaterial({ map: sharedBroadcastTex })
+      );
+      screenPlane.position.set(0, 0.02, 0.326);
+      const pwrLed = new THREE.Mesh(
+        new THREE.BoxGeometry(0.025, 0.02, 0.02),
+        new THREE.MeshBasicMaterial({ color: 0x39ff14 })
+      );
+      pwrLed.position.set(0.36, -0.31, 0.325);
+      tvUnit.add(crtBox, rearTube, screenPlane, pwrLed);
+      crtHitTargets.push(crtBox, screenPlane);
+    });
+
+    /* =========================================================================
+       8. FOREGROUND: PLAYER'S CENTRAL ROUND HIGH-TOP TABLE
+       ========================================================================= */
+    const centerTableGrp = new THREE.Group();
+    centerTableGrp.position.set(0, 0, 1.05);
+    scene.add(centerTableGrp);
+
+    const ctPedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.16, 0.84, 10), darkOakMat);
+    ctPedestal.position.y = 0.42;
+    const ctBase = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.46, 0.06, 12), darkOakMat);
+    ctBase.position.y = 0.03;
+    const ctTop = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.56, 0.07, 18), warmOakTopMat);
+    ctTop.position.y = 0.86;
+    const ctBrassFootRing = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.018, 6, 14), brassMat);
+    ctBrassFootRing.rotation.x = Math.PI / 2;
+    ctBrassFootRing.position.y = 0.24;
+    centerTableGrp.add(ctPedestal, ctBase, ctTop, ctBrassFootRing);
+
+    // Coasters & Player's Freshly Served Pint Glass Spot on the Central Table
+    const playerCoaster = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.07, 0.07, 0.008, 10),
+      new THREE.MeshLambertMaterial({ color: 0xe05a19 })
+    );
+    playerCoaster.position.set(0.14, 0.90, 0.28);
+    centerTableGrp.add(playerCoaster);
+
+    const playerServedPint = createAnimatedPintGlass();
+    playerServedPint.position.set(0.14, 0.905, 0.42 + 1.05 - 0.14);
+    playerServedPint.position.set(0.14, 0.905, 1.33);
+    scene.add(playerServedPint);
+
+    /* =========================================================================
+       9. FAR RIGHT (+55° TO +95°): SECOND HIGH-TOP SIDE TABLE & PUB DARTBOARD
+       ========================================================================= */
+    const sideTableGrp = new THREE.Group();
+    sideTableGrp.position.set(3.45, 0, 0.85);
+    scene.add(sideTableGrp);
+
+    const sidePedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.16, 0.84, 10), darkOakMat);
+    sidePedestal.position.y = 0.42;
+    const sideFootBase = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.46, 0.06, 12), darkOakMat);
+    sideFootBase.position.y = 0.03;
+    const sideRoundTop = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.60, 0.07, 18), warmOakTopMat);
+    sideRoundTop.position.y = 0.86;
+    const sideBrassRim = new THREE.Mesh(new THREE.TorusGeometry(0.61, 0.018, 6, 18), brassMat);
+    sideBrassRim.rotation.x = Math.PI / 2;
+    sideBrassRim.position.y = 0.86;
+    sideTableGrp.add(sidePedestal, sideFootBase, sideRoundTop, sideBrassRim);
+
+    // Basket of Pub Nachos & Coasters on the Right Side Table
+    const sideBasket = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.11, 0.07, 8), new THREE.MeshLambertMaterial({ color: 0xb8292f }));
+    sideBasket.position.set(0.05, 0.93, -0.06);
+    const sidePaper = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.05, 6), new THREE.MeshLambertMaterial({ color: 0xf5efe2 }));
+    sidePaper.rotation.x = Math.PI;
+    sidePaper.position.set(0.05, 0.96, -0.06);
+    sideTableGrp.add(sideBasket, sidePaper);
+    for (let w = 0; w < 5; w++) {
+      const chip = new THREE.Mesh(new THREE.DodecahedronGeometry(0.032, 0), new THREE.MeshLambertMaterial({ color: 0xe6a12e }));
+      chip.position.set(0.05 + Math.cos(w * 1.3) * 0.06, 0.98, -0.06 + Math.sin(w * 1.3) * 0.06);
+      sideTableGrp.add(chip);
+    }
+
+    /* --- INTERACTIVE NO-POINT CRICKET DARTBOARD & ROMAN NUMERAL SCOREBOARD --- */
+    const DART_SECTORS = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
+    const CRICKET_TARGETS = [20, 19, 18, 17, 16, 15];
+    const ROMAN_TARGET_LABELS = { 20: 'XX', 19: 'XIX', 18: 'XVIII', 17: 'XVII', 16: 'XVI', 15: 'XV' };
+
+    // Normalized Radii (relative to BOARD_MESH_R = 0.33m)
+    const BOARD_MESH_R = 0.33;
+    const BOARD_LOCAL_X = -0.26;
+    const BOARD_LOCAL_Y = 0.04;
+    const BOARD_FACE_Z = 0.054;
+    const AIM_HALF_SPAN = 0.275; // Covers full outer double ring (0.257m) + slight miss margin
+
+    const R_NORM = {
+      innerBull: 0.048,
+      outerBull: 0.115,
+      tripleIn:  0.430,
+      tripleOut: 0.500,
+      doubleIn:  0.710,
+      doubleOut: 0.780
+    };
+
+    function toRomanNumeral(num) {
+      if (num <= 0) return '—';
+      const pairs = [
+        [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'],
+        [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']
+      ];
+      let n = Math.floor(num);
+      let out = '';
+      for (let i = 0; i < pairs.length; i++) {
+        while (n >= pairs[i][0]) {
+          out += pairs[i][1];
+          n -= pairs[i][0];
+        }
+      }
+      return out;
+    }
+
+    const dartsGame = {
+      hits: { 20: 0, 19: 0, 18: 0, 17: 0, 16: 0, 15: 0 },
+      phase: 'SWAY_X', // 'SWAY_X' -> 'SWAY_Y' -> 'FLIGHT' -> 'IMPACT_PAUSE' -> 'VICTORY'
+      swayT: 0,
+      swaySpeed: 2.55,
+      curX: 0,
+      curY: 0,
+      lockedX: 0,
+      lockedY: 0,
+      lockCooldown: 0,
+      turnDart: 1, // 1..3
+      totalThrows: 0,
+      flightProgress: 0,
+      flyingDart: null,
+      stuckDarts: [],
+      pauseTimer: 0,
+      lastCallout: 'TAP TO LOCK X-AXIS'
+    };
+
+    // High-Detail Bristle Dartboard Canvas Texture (Updates subtle gold rim accents on open 15-20 wedges)
+    const dartboardCanvas = document.createElement('canvas');
+    dartboardCanvas.width = 512;
+    dartboardCanvas.height = 512;
+    const dartboardCtx = dartboardCanvas.getContext('2d');
+    const dartboardTex = new THREE.CanvasTexture(dartboardCanvas);
+    dartboardTex.magFilter = THREE.LinearFilter;
+    dartboardTex.minFilter = THREE.LinearFilter;
+
+    function redrawDartboardFace() {
+      const g = dartboardCtx;
+      const cx = 256, cy = 256, R = 248;
+      g.clearRect(0, 0, 512, 512);
+
+      // Outer Black Number Ring Base
+      g.fillStyle = '#121316';
+      g.beginPath();
+      g.arc(cx, cy, R, 0, Math.PI * 2);
+      g.fill();
+      g.strokeStyle = '#d4a437';
+      g.lineWidth = 4;
+      g.stroke();
+
+      // 20 Wedges Clockwise from Top (-PI/2 in Canvas)
+      const step = (Math.PI * 2) / 20;
+      for (let i = 0; i < 20; i++) {
+        const val = DART_SECTORS[i];
+        const a0 = -Math.PI / 2 + i * step - step / 2;
+        const a1 = a0 + step;
+        const isEven = (i % 2 === 0);
+        const singleCol = isEven ? '#17191d' : '#efe3c8';
+        const ringCol = isEven ? '#c82828' : '#1b6e3a';
+        const isCricketTarget = CRICKET_TARGETS.includes(val);
+        const isStillOpen = isCricketTarget && dartsGame.hits[val] < 3;
+
+        // Outer Single + Double Ring
+        const drawWedgeBand = (rIn, rOut, fill) => {
+          g.beginPath();
+          g.arc(cx, cy, rOut * R, a0, a1);
+          g.arc(cx, cy, rIn * R, a1, a0, true);
+          g.closePath();
+          g.fillStyle = fill;
+          g.fill();
+        };
+
+        drawWedgeBand(R_NORM.doubleIn, R_NORM.doubleOut, ringCol);
+        drawWedgeBand(R_NORM.tripleOut, R_NORM.doubleIn, singleCol);
+        drawWedgeBand(R_NORM.tripleIn, R_NORM.tripleOut, ringCol);
+        drawWedgeBand(R_NORM.outerBull, R_NORM.tripleIn, singleCol);
+
+        // Subtle warm highlight arc outside open Cricket targets (15..20)
+        if (isStillOpen) {
+          drawWedgeBand(R_NORM.doubleOut + 0.012, R_NORM.doubleOut + 0.036, '#f6c65b');
+        }
+
+        // Spider Wire Divider
+        g.beginPath();
+        g.moveTo(cx + Math.cos(a0) * R * R_NORM.outerBull, cy + Math.sin(a0) * R * R_NORM.outerBull);
+        g.lineTo(cx + Math.cos(a0) * R * R_NORM.doubleOut, cy + Math.sin(a0) * R * R_NORM.doubleOut);
+        g.strokeStyle = '#c5ccd6';
+        g.lineWidth = 1.6;
+        g.stroke();
+
+        // Rim Number Label (Gold for active 15-20 Cricket targets, Cream/Dim for non-targets or closed)
+        const midA = -Math.PI / 2 + i * step;
+        const numR = R * 0.895;
+        const nx = cx + Math.cos(midA) * numR;
+        const ny = cy + Math.sin(midA) * numR;
+        g.font = isCricketTarget ? 'bold 24px "Courier New", monospace' : 'bold 20px "Courier New", monospace';
+        g.fillStyle = isStillOpen ? '#f6c65b' : (isCricketTarget ? '#5e6670' : '#d8d2c5');
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.fillText(String(val), nx, ny);
+      }
+
+      // Wire Rings (Double, Triple, Outer Bull, Inner Bull)
+      [R_NORM.doubleOut, R_NORM.doubleIn, R_NORM.tripleOut, R_NORM.tripleIn].forEach(rn => {
+        g.beginPath();
+        g.arc(cx, cy, rn * R, 0, Math.PI * 2);
+        g.strokeStyle = '#c5ccd6';
+        g.lineWidth = 1.8;
+        g.stroke();
+      });
+
+      // Outer Green Bull & Inner Red Double Bull
+      g.beginPath();
+      g.arc(cx, cy, R_NORM.outerBull * R, 0, Math.PI * 2);
+      g.fillStyle = '#1b6e3a';
+      g.fill();
+      g.strokeStyle = '#d8dee9';
+      g.lineWidth = 1.8;
+      g.stroke();
+
+      g.beginPath();
+      g.arc(cx, cy, R_NORM.innerBull * R, 0, Math.PI * 2);
+      g.fillStyle = '#c82828';
+      g.fill();
+      g.strokeStyle = '#d8dee9';
+      g.lineWidth = 1.6;
+      g.stroke();
+
+      dartboardTex.needsUpdate = true;
+    }
+
+    // Mounted Roman Numeral Chalkboard Canvas Texture Beside the Dartboard
+    const cricketChalkCanvas = document.createElement('canvas');
+    cricketChalkCanvas.width = 256;
+    cricketChalkCanvas.height = 384;
+    const cricketChalkCtx = cricketChalkCanvas.getContext('2d');
+    const cricketChalkTex = new THREE.CanvasTexture(cricketChalkCanvas);
+    cricketChalkTex.magFilter = THREE.LinearFilter;
+    cricketChalkTex.minFilter = THREE.LinearFilter;
+
+    function redrawCricketChalkboard() {
+      const g = cricketChalkCtx;
+      const W = 256, H = 384;
+
+      // Slate Green-Black Pub Chalkboard Surface
+      g.fillStyle = '#142019';
+      g.fillRect(0, 0, W, H);
+
+      // Subtle chalk dust grain
+      g.fillStyle = 'rgba(255, 255, 255, 0.03)';
+      for (let i = 0; i < 65; i++) {
+        g.fillRect((i * 37) % W, (i * 53) % H, 14, 2);
+      }
+
+      // Inner Chalk Border
+      g.strokeStyle = '#d8d0c0';
+      g.lineWidth = 3;
+      g.strokeRect(10, 10, W - 20, H - 20);
+
+      // Header
+      g.fillStyle = '#f6c65b';
+      g.font = 'bold 18px "Courier New", monospace';
+      g.textAlign = 'center';
+      g.fillText('CRICKET', W / 2, 36);
+      g.fillStyle = '#bfb8a8';
+      g.font = 'bold 11px "Courier New", monospace';
+      g.fillText('NO-POINT • III HITS', W / 2, 53);
+
+      // Divider line & Column Headers
+      g.strokeStyle = 'rgba(246, 198, 91, 0.5)';
+      g.lineWidth = 2;
+      g.beginPath();
+      g.moveTo(20, 64); g.lineTo(W - 20, 64);
+      g.moveTo(128, 68); g.lineTo(128, 314);
+      g.stroke();
+
+      // Rows for XX, XIX, XVIII, XVII, XVI, XV
+      CRICKET_TARGETS.forEach((num, idx) => {
+        const y = 94 + idx * 39;
+        const hits = dartsGame.hits[num];
+        const closed = hits >= 3;
+        const romanTarget = ROMAN_TARGET_LABELS[num];
+        const romanHits = hits === 0 ? '—' : toRomanNumeral(hits);
+
+        // Row separator
+        g.strokeStyle = 'rgba(255, 255, 255, 0.10)';
+        g.lineWidth = 1;
+        g.beginPath();
+        g.moveTo(22, y + 15); g.lineTo(W - 22, y + 15);
+        g.stroke();
+
+        // Target Number in Roman Numerals (XX .. XV)
+        g.font = 'bold 22px "Courier New", monospace';
+        g.textAlign = 'center';
+        g.fillStyle = closed ? '#6e8c78' : '#f7f1e3';
+        g.fillText(romanTarget, 72, y + 5);
+
+        // Hit Tally in Roman Numerals (—, I, II, III)
+        g.font = 'bold 22px "Courier New", monospace';
+        g.fillStyle = closed ? '#4dff88' : (hits === 2 ? '#f6c65b' : (hits === 1 ? '#ffffff' : '#5e6b62'));
+        g.fillText(romanHits, 184, y + 5);
+
+        // Bold Chalk Strike-Through When Eliminated (III)
+        if (closed) {
+          g.strokeStyle = '#ff7b29';
+          g.lineWidth = 3.5;
+          g.beginPath();
+          g.moveTo(26, y);
+          g.lineTo(W - 26, y - 2);
+          g.stroke();
+        }
+      });
+
+      // Footer: Turn Dart & Total Darts Thrown in Roman Numerals
+      g.strokeStyle = 'rgba(246, 198, 91, 0.5)';
+      g.lineWidth = 2;
+      g.beginPath();
+      g.moveTo(20, 320); g.lineTo(W - 20, 320);
+      g.stroke();
+
+      g.textAlign = 'center';
+      if (dartsGame.phase === 'VICTORY') {
+        g.fillStyle = '#4dff88';
+        g.font = 'bold 15px "Courier New", monospace';
+        g.fillText('BOARD CLEARED!', W / 2, 343);
+        g.fillStyle = '#f6c65b';
+        g.font = 'bold 13px "Courier New", monospace';
+        g.fillText(`DARTS: ${toRomanNumeral(dartsGame.totalThrows)}`, W / 2, 363);
+      } else {
+        g.fillStyle = '#dfd6c7';
+        g.font = 'bold 13px "Courier New", monospace';
+        g.fillText(`DART: ${toRomanNumeral(dartsGame.turnDart)} / III`, W / 2, 342);
+        g.fillStyle = '#f6c65b';
+        g.font = 'bold 12px "Courier New", monospace';
+        g.fillText(`THROWN: ${toRomanNumeral(dartsGame.totalThrows)}`, W / 2, 362);
+      }
+
+      cricketChalkTex.needsUpdate = true;
+    }
+
+    // 3D Dart Station Mounted on East Wall (Where the Jukebox Once Stood)
+    const DART_STATION_POS = new THREE.Vector3(5.31, 1.78, 2.32);
+    const dartStationGrp = new THREE.Group();
+    dartStationGrp.position.copy(DART_STATION_POS);
+    dartStationGrp.rotation.y = -Math.PI / 2; // Local +X = Screen Right (+Z), Local +Y = Up, Local +Z = Out (-X)
+    scene.add(dartStationGrp);
+
+    // Wide Oak Backboard Holding Both the Bristle Dartboard & Roman Numeral Chalkboard
+    const stationBackboard = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.96, 0.06), darkOakMat);
+    stationBackboard.position.set(0.05, 0, 0.0);
+    const stationTopTrim = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.06, 0.10), midOakMat);
+    stationTopTrim.position.set(0.05, 0.49, 0.02);
+    const stationBotLedge = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.06, 0.12), midOakMat);
+    stationBotLedge.position.set(0.05, -0.49, 0.03);
+    dartStationGrp.add(stationBackboard, stationTopTrim, stationBotLedge);
+
+    // Bristle Dartboard Cylinder & Face Mesh (Left/Center-Left of Station)
+    const bristleDrum = new THREE.Mesh(
+      new THREE.CylinderGeometry(BOARD_MESH_R + 0.012, BOARD_MESH_R + 0.012, 0.045, 24),
+      ironMat
+    );
+    bristleDrum.rotation.x = Math.PI / 2;
+    bristleDrum.position.set(BOARD_LOCAL_X, BOARD_LOCAL_Y, 0.03);
+    const dartboardFaceMesh = new THREE.Mesh(
+      new THREE.CircleGeometry(BOARD_MESH_R, 28),
+      new THREE.MeshBasicMaterial({ map: dartboardTex })
+    );
+    dartboardFaceMesh.position.set(BOARD_LOCAL_X, BOARD_LOCAL_Y, BOARD_FACE_Z);
+    dartStationGrp.add(bristleDrum, dartboardFaceMesh);
+
+    // Roman Numeral Chalkboard Mounted Directly Beside the Dartboard
+    const chalkFrame = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.74, 0.04), midOakMat);
+    chalkFrame.position.set(0.41, 0.02, 0.035);
+    const chalkFaceMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.44, 0.66),
+      new THREE.MeshBasicMaterial({ map: cricketChalkTex })
+    );
+    chalkFaceMesh.position.set(0.41, 0.02, 0.058);
+    dartStationGrp.add(chalkFrame, chalkFaceMesh);
+
+    // --- 3D SWAYING X-AXIS & Y-AXIS COORDINATE LOCK BARS AROUND THE DARTBOARD ---
+    const aimOverlayGrp = new THREE.Group();
+    aimOverlayGrp.visible = false;
+    dartStationGrp.add(aimOverlayGrp);
+
+    const barTrackMat = new THREE.MeshBasicMaterial({ color: 0x161a20 });
+    const barRimMat = new THREE.MeshBasicMaterial({ color: 0x8c6435 });
+
+    // Horizontal X-Axis Sway Track (Directly Below Dartboard)
+    const X_BAR_Y = BOARD_LOCAL_Y - 0.385;
+    const xBarRim = new THREE.Mesh(new THREE.BoxGeometry(AIM_HALF_SPAN * 2 + 0.04, 0.052, 0.018), barRimMat);
+    xBarRim.position.set(BOARD_LOCAL_X, X_BAR_Y, 0.055);
+    const xBarTrack = new THREE.Mesh(new THREE.BoxGeometry(AIM_HALF_SPAN * 2, 0.034, 0.022), barTrackMat);
+    xBarTrack.position.set(BOARD_LOCAL_X, X_BAR_Y, 0.058);
+    const xCenterTick = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.054, 0.024), new THREE.MeshBasicMaterial({ color: 0xf6c65b }));
+    xCenterTick.position.set(BOARD_LOCAL_X, X_BAR_Y, 0.060);
+    const xSliderMat = new THREE.MeshBasicMaterial({ color: 0xff9424 });
+    const xSliderMesh = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.068, 0.030), xSliderMat);
+    xSliderMesh.position.set(BOARD_LOCAL_X, X_BAR_Y, 0.066);
+    const xGuideMat = new THREE.MeshBasicMaterial({ color: 0xffb84d, transparent: true, opacity: 0.55 });
+    const xGuideLine = new THREE.Mesh(new THREE.PlaneGeometry(0.006, BOARD_MESH_R * 1.85), xGuideMat);
+    xGuideLine.position.set(BOARD_LOCAL_X, BOARD_LOCAL_Y, BOARD_FACE_Z + 0.004);
+    aimOverlayGrp.add(xBarRim, xBarTrack, xCenterTick, xSliderMesh, xGuideLine);
+
+    // Vertical Y-Axis Sway Track (Directly Left of Dartboard)
+    const Y_BAR_X = BOARD_LOCAL_X - 0.385;
+    const yBarRim = new THREE.Mesh(new THREE.BoxGeometry(0.052, AIM_HALF_SPAN * 2 + 0.04, 0.018), barRimMat);
+    yBarRim.position.set(Y_BAR_X, BOARD_LOCAL_Y, 0.055);
+    const yBarTrack = new THREE.Mesh(new THREE.BoxGeometry(0.034, AIM_HALF_SPAN * 2, 0.022), barTrackMat);
+    yBarTrack.position.set(Y_BAR_X, BOARD_LOCAL_Y, 0.058);
+    const yCenterTick = new THREE.Mesh(new THREE.BoxGeometry(0.054, 0.008, 0.024), new THREE.MeshBasicMaterial({ color: 0xf6c65b }));
+    yCenterTick.position.set(Y_BAR_X, BOARD_LOCAL_Y, 0.060);
+    const ySliderMat = new THREE.MeshBasicMaterial({ color: 0x555d68 });
+    const ySliderMesh = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.026, 0.030), ySliderMat);
+    ySliderMesh.position.set(Y_BAR_X, BOARD_LOCAL_Y, 0.066);
+    const yGuideMat = new THREE.MeshBasicMaterial({ color: 0xffb84d, transparent: true, opacity: 0.55 });
+    const yGuideLine = new THREE.Mesh(new THREE.PlaneGeometry(BOARD_MESH_R * 1.85, 0.006), yGuideMat);
+    yGuideLine.position.set(BOARD_LOCAL_X, BOARD_LOCAL_Y, BOARD_FACE_Z + 0.005);
+    yGuideLine.visible = false;
+    aimOverlayGrp.add(yBarRim, yBarTrack, yCenterTick, ySliderMesh, yGuideLine);
+
+    // Locked Target Intersection Reticle Ring
+    const targetCrossRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.014, 0.022, 12),
+      new THREE.MeshBasicMaterial({ color: 0x12AEA2, side: THREE.DoubleSide })
+    );
+    targetCrossRing.visible = false;
+    aimOverlayGrp.add(targetCrossRing);
+
+    // Click Hitbox for Zooming into the Dartboard Station from Seated Table View
+    const dartHitTargets = [];
+    const dartStationHit = new THREE.Mesh(
+      new THREE.BoxGeometry(1.48, 1.08, 0.28),
+      new THREE.MeshBasicMaterial({ visible: false })
+    );
+    dartStationHit.position.set(0.05, 0, 0.08);
+    dartStationGrp.add(dartStationHit);
+    dartHitTargets.push(dartStationHit, dartboardFaceMesh, chalkFaceMesh);
+
+    // Low-Poly 3D Brass & Grizzlies-Flighted Pub Dart Builder (Tip at local 0,0,0 pointing -Z)
+    function create3DDartMesh(flightColorHex = 0xff6219) {
+      const dart = new THREE.Group();
+      const steelTip = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.0012, 0.0032, 0.042, 6),
+        new THREE.MeshLambertMaterial({ color: 0xd8dfe8 })
+      );
+      steelTip.rotation.x = Math.PI / 2;
+      steelTip.position.z = 0.021;
+
+      const brassBarrel = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.0065, 0.0052, 0.058, 8),
+        brassMat
+      );
+      brassBarrel.rotation.x = Math.PI / 2;
+      brassBarrel.position.z = 0.068;
+
+      const shaft = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.0032, 0.0042, 0.048, 6),
+        ironMat
+      );
+      shaft.rotation.x = Math.PI / 2;
+      shaft.position.z = 0.120;
+
+      const flightMat = new THREE.MeshBasicMaterial({ color: flightColorHex, side: THREE.DoubleSide });
+      const flightA = new THREE.Mesh(new THREE.PlaneGeometry(0.042, 0.038), flightMat);
+      flightA.rotation.y = Math.PI / 2;
+      flightA.position.z = 0.155;
+      const flightB = new THREE.Mesh(new THREE.PlaneGeometry(0.042, 0.038), flightMat);
+      flightB.rotation.y = Math.PI / 2;
+      flightB.rotation.z = Math.PI / 2;
+      flightB.position.z = 0.155;
+
+      dart.add(steelTip, brassBarrel, shaft, flightA, flightB);
+      return dart;
+    }
+
+    function setDartsHudStatus(msg) {
+      dartsGame.lastCallout = msg;
+      const el = document.getElementById('darts-status-pill');
+      if (el) el.textContent = msg;
+    }
+
+    function clearStuckDarts() {
+      while (dartsGame.stuckDarts.length > 0) {
+        const d = dartsGame.stuckDarts.pop();
+        dartStationGrp.remove(d);
+      }
+      if (dartsGame.flyingDart) {
+        dartStationGrp.remove(dartsGame.flyingDart);
+        dartsGame.flyingDart = null;
+      }
+    }
+
+    function beginNextDartAim() {
+      if (dartsGame.turnDart === 1 && dartsGame.stuckDarts.length >= 3) {
+        clearStuckDarts();
+      }
+      dartsGame.phase = 'SWAY_X';
+      dartsGame.swayT = (Math.random() - 0.5) * 1.4;
+      dartsGame.lockCooldown = 0.12;
+      xSliderMat.color.setHex(0xff9424);
+      xGuideMat.color.setHex(0xffb84d);
+      xGuideLine.visible = true;
+      ySliderMat.color.setHex(0x4e5661);
+      ySliderMesh.position.y = BOARD_LOCAL_Y;
+      yGuideLine.visible = false;
+      targetCrossRing.visible = false;
+      setDartsHudStatus(`DART ${toRomanNumeral(dartsGame.turnDart)} / III • TAP TO LOCK X`);
+      redrawCricketChalkboard();
+    }
+
+    function resetCricketGame() {
+      CRICKET_TARGETS.forEach(k => { dartsGame.hits[k] = 0; });
+      dartsGame.turnDart = 1;
+      dartsGame.totalThrows = 0;
+      clearStuckDarts();
+      redrawDartboardFace();
+      beginNextDartAim();
+    }
+
+    function evaluateDartHit(offX, offY) {
+      const distNorm = Math.hypot(offX, offY) / BOARD_MESH_R;
+      if (distNorm <= R_NORM.innerBull) {
+        return { sector: 50, mult: 2, label: 'DOUBLE BULL (L)' };
+      }
+      if (distNorm <= R_NORM.outerBull) {
+        return { sector: 25, mult: 1, label: 'SINGLE BULL (XXV)' };
+      }
+      if (distNorm > R_NORM.doubleOut) {
+        return { sector: 0, mult: 0, label: 'OUTSIDE WIRE • MISS' };
+      }
+
+      let angleCW = Math.atan2(offX, offY);
+      if (angleCW < 0) angleCW += Math.PI * 2;
+      const sectorIdx = Math.floor(((angleCW + Math.PI / 20) % (Math.PI * 2)) / (Math.PI / 10));
+      const sector = DART_SECTORS[sectorIdx];
+
+      let mult = 1;
+      let prefix = 'SINGLE';
+      if (distNorm >= R_NORM.tripleIn && distNorm <= R_NORM.tripleOut) {
+        mult = 3;
+        prefix = 'TRIPLE';
+      } else if (distNorm >= R_NORM.doubleIn && distNorm <= R_NORM.doubleOut) {
+        mult = 2;
+        prefix = 'DOUBLE';
+      }
+
+      return { sector, mult, label: `${prefix} ${toRomanNumeral(sector)}` };
+    }
+
+    function handleDartsTap() {
+      if (dartsGame.lockCooldown > 0) return;
+
+      if (dartsGame.phase === 'SWAY_X') {
+        dartsGame.lockedX = dartsGame.curX;
+        dartsGame.phase = 'SWAY_Y';
+        dartsGame.swayT = -0.65;
+        dartsGame.lockCooldown = 0.12;
+
+        xSliderMat.color.setHex(0x12AEA2);
+        xGuideMat.color.setHex(0x12AEA2);
+        ySliderMat.color.setHex(0xff9424);
+        yGuideMat.color.setHex(0xffb84d);
+        yGuideLine.visible = true;
+        AudioFX.dartLockBlip(false);
+        setDartsHudStatus(`DART ${toRomanNumeral(dartsGame.turnDart)} / III • TAP TO LOCK Y & THROW`);
+      } else if (dartsGame.phase === 'SWAY_Y') {
+        dartsGame.lockedY = dartsGame.curY;
+        dartsGame.phase = 'FLIGHT';
+        dartsGame.flightProgress = 0;
+        dartsGame.lockCooldown = 0.10;
+
+        ySliderMat.color.setHex(0x12AEA2);
+        yGuideMat.color.setHex(0x12AEA2);
+        targetCrossRing.position.set(
+          BOARD_LOCAL_X + dartsGame.lockedX,
+          BOARD_LOCAL_Y + dartsGame.lockedY,
+          BOARD_FACE_Z + 0.006
+        );
+        targetCrossRing.visible = true;
+
+        const flightPalette = [0xff6219, 0xf6c65b, 0x12AEA2];
+        const dartMesh = create3DDartMesh(flightPalette[(dartsGame.turnDart - 1) % 3]);
+        dartStationGrp.add(dartMesh);
+        dartsGame.flyingDart = dartMesh;
+
+        AudioFX.dartLockBlip(true);
+        AudioFX.dartThrowWhoosh();
+        setDartsHudStatus('THROWING...');
+      } else if (dartsGame.phase === 'IMPACT_PAUSE') {
+        beginNextDartAim();
+      } else if (dartsGame.phase === 'VICTORY') {
+        resetCricketGame();
+      }
+    }
+
+    function updateDartsMiniGame(dt, t) {
+      if (dartsGame.lockCooldown > 0) {
+        dartsGame.lockCooldown = Math.max(0, dartsGame.lockCooldown - dt);
+      }
+
+      if (dartsGame.phase === 'SWAY_X') {
+        dartsGame.swayT += dt * dartsGame.swaySpeed;
+        dartsGame.curX = Math.sin(dartsGame.swayT) * AIM_HALF_SPAN;
+        xSliderMesh.position.x = BOARD_LOCAL_X + dartsGame.curX;
+        xGuideLine.position.x = BOARD_LOCAL_X + dartsGame.curX;
+      } else if (dartsGame.phase === 'SWAY_Y') {
+        dartsGame.swayT += dt * (dartsGame.swaySpeed * 1.08);
+        dartsGame.curY = Math.sin(dartsGame.swayT) * AIM_HALF_SPAN;
+        ySliderMesh.position.y = BOARD_LOCAL_Y + dartsGame.curY;
+        yGuideLine.position.y = BOARD_LOCAL_Y + dartsGame.curY;
+      } else if (dartsGame.phase === 'FLIGHT' && dartsGame.flyingDart) {
+        dartsGame.flightProgress = Math.min(1.0, dartsGame.flightProgress + dt * 2.85);
+        const p = dartsGame.flightProgress;
+        const hitX = BOARD_LOCAL_X + dartsGame.lockedX;
+        const hitY = BOARD_LOCAL_Y + dartsGame.lockedY;
+
+        // Parabolic 3D dart throw arc from player's right hand into the bristle board
+        dartsGame.flyingDart.position.x = THREE.MathUtils.lerp(BOARD_LOCAL_X + 0.14, hitX, p);
+        dartsGame.flyingDart.position.y = THREE.MathUtils.lerp(-0.24, hitY, p) + Math.sin(p * Math.PI) * 0.12;
+        dartsGame.flyingDart.position.z = THREE.MathUtils.lerp(1.22, BOARD_FACE_Z + 0.002, p);
+        dartsGame.flyingDart.rotation.x = THREE.MathUtils.lerp(0.24, -0.05, p);
+        dartsGame.flyingDart.rotation.z = p * Math.PI * 1.5;
+
+        if (p >= 1.0) {
+          dartsGame.stuckDarts.push(dartsGame.flyingDart);
+          dartsGame.flyingDart = null;
+          dartsGame.totalThrows++;
+          xGuideLine.visible = false;
+          yGuideLine.visible = false;
+          targetCrossRing.visible = false;
+
+          const res = evaluateDartHit(dartsGame.lockedX, dartsGame.lockedY);
+          let marksAdded = 0;
+          let closedNow = false;
+
+          if (CRICKET_TARGETS.includes(res.sector)) {
+            const prev = dartsGame.hits[res.sector];
+            if (prev < 3) {
+              dartsGame.hits[res.sector] = Math.min(3, prev + res.mult);
+              marksAdded = dartsGame.hits[res.sector] - prev;
+              closedNow = (dartsGame.hits[res.sector] >= 3);
+              redrawDartboardFace();
+            }
+          }
+
+          const allCleared = CRICKET_TARGETS.every(num => dartsGame.hits[num] >= 3);
+          AudioFX.dartImpactSound(marksAdded, closedNow, allCleared);
+
+          if (allCleared) {
+            dartsGame.phase = 'VICTORY';
+            gameBroadcast.crowdCheerTimer = Math.max(gameBroadcast.crowdCheerTimer, 2.2);
+            redrawCricketChalkboard();
+            setDartsHudStatus(`CRICKET CLEARED IN ${toRomanNumeral(dartsGame.totalThrows)}! TAP FOR NEW GAME`);
+            showToastCard('NO-POINT CRICKET CLEARED!', `All VI Numbers Eliminated in ${toRomanNumeral(dartsGame.totalThrows)} Darts!`);
+          } else {
+            let msg = res.label;
+            if (CRICKET_TARGETS.includes(res.sector)) {
+              const cur = dartsGame.hits[res.sector];
+              msg = closedNow
+                ? `${res.label} • ${ROMAN_TARGET_LABELS[res.sector]} ELIMINATED (III)!`
+                : (marksAdded > 0
+                    ? `${res.label} • (${toRomanNumeral(cur)} / III)`
+                    : `${res.label} • ALREADY CLOSED`);
+            }
+            setDartsHudStatus(msg);
+
+            dartsGame.turnDart = (dartsGame.turnDart % 3) + 1;
+            dartsGame.phase = 'IMPACT_PAUSE';
+            dartsGame.pauseTimer = 0.68;
+            redrawCricketChalkboard();
+          }
+        }
+      } else if (dartsGame.phase === 'IMPACT_PAUSE') {
+        dartsGame.pauseTimer -= dt;
+        if (dartsGame.pauseTimer <= 0) {
+          beginNextDartAim();
+        }
+      }
+    }
+
+    redrawDartboardFace();
+    redrawCricketChalkboard();
+
+    /* =========================================================================
+       10. CHARACTER SPRITE BUILDER: ALL 10 GDFFL MANAGERS + 1 BARTENDER
+           - Female sprite (both Leahs): longer shoulder/back low-poly hair, reskinned shirts
+           - Male sprite (8 other managers): shared low-poly male geometry, reskinned shirts
+       ========================================================================= */
+    const npcHitTargets = [];
+    const managerControllers = [];
+
+    function createPubMugMesh() {
+      const mug = new THREE.Group();
+      const glass = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.052, 0.046, 0.14, 8),
+        new THREE.MeshBasicMaterial({ color: 0xefa624 })
+      );
+      const foam = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.055, 0.053, 0.032, 8),
+        new THREE.MeshBasicMaterial({ color: 0xfff8e6 })
+      );
+      foam.position.y = 0.08;
+      const handle = new THREE.Mesh(new THREE.TorusGeometry(0.038, 0.01, 5, 8), new THREE.MeshLambertMaterial({ color: 0xdbeeff }));
+      handle.position.set(0.055, 0, 0);
+      mug.add(glass, foam, handle);
+      return mug;
+    }
+
+    function buildManagerNPC(cfg) {
+      const root = new THREE.Group();
+      root.position.set(cfg.pos[0], cfg.pos[1], cfg.pos[2]);
+      root.rotation.y = cfg.rotY;
+      scene.add(root);
+
+      const shirtMat = new THREE.MeshLambertMaterial({ color: cfg.shirt, flatShading: true });
+      const accentMat = new THREE.MeshLambertMaterial({ color: cfg.accent, flatShading: true });
+      const hairMat = new THREE.MeshLambertMaterial({ color: cfg.hair, flatShading: true });
+      const skinMat = new THREE.MeshLambertMaterial({ color: cfg.skin, flatShading: true });
+      const denimMat = new THREE.MeshLambertMaterial({ color: 0x24344d, flatShading: true });
+      const shoeMat = new THREE.MeshLambertMaterial({ color: 0x181412 });
+
+      // Optional Stool or Hearth Armchair beneath seated managers
+      let hipY = 0.78;
+      if (cfg.seated === 'STOOL') {
+        hipY = 0.74;
+        const st = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.18, 0.06, 9), darkOakMat);
+        st.position.y = 0.64;
+        const stPole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.06, 0.64, 7), darkOakMat);
+        stPole.position.y = 0.32;
+        root.add(st, stPole);
+      } else if (cfg.seated === 'BARSTOOL') {
+        hipY = 0.82;
+      } else if (cfg.seated === 'ARMCHAIR') {
+        hipY = 0.56;
+        const chairSeat = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.42, 0.62), new THREE.MeshLambertMaterial({ color: 0x5c221c }));
+        chairSeat.position.y = 0.21;
+        const chairBack = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.62, 0.14), new THREE.MeshLambertMaterial({ color: 0x5c221c }));
+        chairBack.position.set(0, 0.68, -0.25);
+        root.add(chairSeat, chairBack);
+      }
+
+      const upperBody = new THREE.Group();
+      upperBody.position.y = hipY;
+      root.add(upperBody);
+
+      // Legs (bent if seated, straight if standing/leaning)
+      const isSitting = (cfg.seated === 'STOOL' || cfg.seated === 'BARSTOOL' || cfg.seated === 'ARMCHAIR');
+      [-0.12, 0.12].forEach(lx => {
+        if (isSitting) {
+          const thigh = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.15, 0.36), denimMat);
+          thigh.position.set(lx, hipY - 0.04, 0.14);
+          const calf = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.40, 0.15), denimMat);
+          calf.position.set(lx, hipY - 0.28, 0.28);
+          const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.10, 0.23), shoeMat);
+          shoe.position.set(lx, hipY - 0.50, 0.32);
+          root.add(thigh, calf, shoe);
+        } else {
+          const leg = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.72, 0.18), denimMat);
+          leg.position.set(lx, 0.38, 0);
+          const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.11, 0.25), shoeMat);
+          shoe.position.set(lx, 0.055, 0.04);
+          root.add(leg, shoe);
+        }
+      });
+
+      // Torso (Female sprite has slightly tapered waist; Male sprite has broader boxy torso)
+      const torsoW = cfg.isFemale ? 0.44 : 0.50;
+      const torsoD = cfg.isFemale ? 0.27 : 0.30;
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(torsoW, 0.56, torsoD), shirtMat);
+      torso.position.y = 0.28;
+      const chestStripe = new THREE.Mesh(new THREE.BoxGeometry(torsoW + 0.02, 0.11, torsoD + 0.02), accentMat);
+      chestStripe.position.y = 0.34;
+      const collar = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.07, 0.24), accentMat);
+      collar.position.y = 0.56;
+      upperBody.add(torso, chestStripe, collar);
+
+      // Head & Face
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.27, 0.28, 0.27), skinMat);
+      head.position.y = 0.73;
+      upperBody.add(head);
+
+      [-0.065, 0.065].forEach(ex => {
+        const eye = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.035, 0.02), ironMat);
+        eye.position.set(ex, 0.75, 0.138);
+        upperBody.add(eye);
+      });
+
+      if (cfg.isFemale) {
+        // FEMALE SPRITE (Both Leahs): Longer sculpted low-poly hair draping past shoulders & upper back
+        const hairCrown = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.11, 0.30), hairMat);
+        hairCrown.position.set(0, 0.85, -0.01);
+        const hairBackCape = new THREE.Mesh(new THREE.BoxGeometry(0.31, 0.44, 0.10), hairMat);
+        hairBackCape.position.set(0, 0.66, -0.13);
+        const hairLockL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.38, 0.13), hairMat);
+        hairLockL.position.set(-0.14, 0.67, 0.03);
+        const hairLockR = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.38, 0.13), hairMat);
+        hairLockR.position.set(0.14, 0.67, 0.03);
+        upperBody.add(hairCrown, hairBackCape, hairLockL, hairLockR);
+      } else {
+        // MALE SPRITE (All 8 Male Managers): Shared classic short 90s low-poly hair geometry
+        const hairTop = new THREE.Mesh(new THREE.BoxGeometry(0.29, 0.09, 0.29), hairMat);
+        hairTop.position.set(0, 0.85, -0.01);
+        const hairBack = new THREE.Mesh(new THREE.BoxGeometry(0.29, 0.18, 0.07), hairMat);
+        hairBack.position.set(0, 0.77, -0.12);
+        upperBody.add(hairTop, hairBack);
+      }
+
+      // Articulated Left & Right Arms
+      const armL = new THREE.Group();
+      armL.position.set(-(torsoW * 0.5 + 0.08), 0.50, 0);
+      const sleeveL = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.42, 0.14), shirtMat);
+      sleeveL.position.y = -0.19;
+      const handL = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.11, 0.12), skinMat);
+      handL.position.y = -0.43;
+      armL.add(sleeveL, handL);
+
+      const armR = new THREE.Group();
+      armR.position.set(torsoW * 0.5 + 0.08, 0.50, 0);
+      const sleeveR = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.42, 0.14), shirtMat);
+      sleeveR.position.y = -0.19;
+      const handR = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.11, 0.12), skinMat);
+      handR.position.y = -0.43;
+      armR.add(sleeveR, handR);
+
+      if (cfg.hasMug) {
+        const mug = createPubMugMesh();
+        mug.position.set(0, -0.45, 0.09);
+        mug.rotation.x = Math.PI / 2;
+        armR.add(mug);
+      }
+
+      upperBody.add(armL, armR);
+
+      // Base Resting Arm Poses
+      const restArmLX = -0.42;
+      const restArmRX = cfg.hasMug ? -0.92 : -0.42;
+      armL.rotation.x = restArmLX;
+      armR.rotation.x = restArmRX;
+
+      // Dedicated Click Hitbox for Each Manager
+      const hitBox = new THREE.Mesh(
+        new THREE.BoxGeometry(0.68, 1.62, 0.62),
+        new THREE.MeshBasicMaterial({ visible: false })
+      );
+      hitBox.position.y = 0.85;
+      hitBox.userData = { interactType: 'NPC', cfg };
+      root.add(hitBox);
+      npcHitTargets.push(hitBox);
+
+      const ctrl = {
+        cfg,
+        root,
+        upperBody,
+        armL,
+        armR,
+        restArmLX,
+        restArmRX,
+        baseHipY: hipY,
+        waveTimer: 0,
+        phase: Math.random() * Math.PI * 2
+      };
+      managerControllers.push(ctrl);
+      hitBox.userData.ctrl = ctrl;
+    }
+
+    MANAGERS_ROSTER.forEach(m => buildManagerNPC(m));
+
+    // --- 11TH NPC: BARTENDER ("MAC") BEHIND THE CENTER OF THE BAR ---
+    const bartenderGrp = new THREE.Group();
+    bartenderGrp.position.set(0, 0, -2.78);
+    scene.add(bartenderGrp);
+
+    const btShirtMat = new THREE.MeshLambertMaterial({ color: 0xf2eee6 });
+    const btVestMat = new THREE.MeshLambertMaterial({ color: 0x1e2026 });
+    const btApronMat = new THREE.MeshLambertMaterial({ color: 0x7a1f1f });
+    const btSkinMat = new THREE.MeshLambertMaterial({ color: 0xe6b491 });
+
+    [-0.12, 0.12].forEach(lx => {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.76, 0.18), btVestMat);
+      leg.position.set(lx, 0.38, 0);
+      bartenderGrp.add(leg);
+    });
+    const btTorso = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.58, 0.30), btVestMat);
+    btTorso.position.y = 1.06;
+    const btApron = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.52, 0.05), btApronMat);
+    btApron.position.set(0, 0.78, 0.16);
+    const btBowtie = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.06, 0.05), btApronMat);
+    btBowtie.position.set(0, 1.32, 0.16);
+    const btHead = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.29, 0.28), btSkinMat);
+    btHead.position.y = 1.54;
+    const btHair = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.08, 0.30), new THREE.MeshLambertMaterial({ color: 0x70757d }));
+    btHair.position.set(0, 1.67, -0.01);
+    const btMustache = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.04, 0.04), new THREE.MeshLambertMaterial({ color: 0x585d66 }));
+    btMustache.position.set(0, 1.47, 0.15);
+    bartenderGrp.add(btTorso, btApron, btBowtie, btHead, btHair, btMustache);
+
+    const btArmL = new THREE.Group();
+    btArmL.position.set(-0.34, 1.30, 0);
+    const btSleeveL = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.42, 0.14), btShirtMat);
+    btSleeveL.position.y = -0.19;
+    const btIdleGlass = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.05, 0.04, 0.15, 8),
+      new THREE.MeshLambertMaterial({ color: 0xdbeeff, transparent: true, opacity: 0.5 })
+    );
+    btIdleGlass.position.set(0.10, -0.40, 0.12);
+    btArmL.add(btSleeveL, btIdleGlass);
+
+    const btArmR = new THREE.Group();
+    btArmR.position.set(0.34, 1.30, 0);
+    const btSleeveR = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.42, 0.14), btShirtMat);
+    btSleeveR.position.y = -0.19;
+    const btTowel = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.16, 0.10), new THREE.MeshLambertMaterial({ color: 0xf7f1e3 }));
+    btTowel.position.set(-0.08, -0.40, 0.12);
+    btArmR.add(btSleeveR, btTowel);
+
+    bartenderGrp.add(btArmL, btArmR);
+
+    const btHit = new THREE.Mesh(new THREE.BoxGeometry(0.75, 1.75, 0.65), new THREE.MeshBasicMaterial({ visible: false }));
+    btHit.position.y = 0.9;
+    btHit.userData = {
+      interactType: 'BARTENDER',
+      cfg: { name: 'Mac (Bartender)', team: 'The Ashburn Taproom', quote: '"Tap any of the 3 draft handles and I\'ll pour you a fresh pint!"' }
+    };
+    bartenderGrp.add(btHit);
+    npcHitTargets.push(btHit);
+
+    /* =========================================================================
+       11. SCRIPTED BAR TAP POUR SEQUENCE & LIVE CRT BROADCAST ENGINE
+       ========================================================================= */
+    const pourSeq = {
+      active: false,
+      phase: 'IDLE', // 'MOVE_TO_TAP' -> 'POURING' -> 'FOAM_RISE' -> 'SLIDE_PINT'
+      tapIdx: 0,
+      timer: 0,
+      slideProgress: 0
+    };
+
+    function triggerTapPour(tapIdx) {
+      if (pourSeq.active) return;
+      const tapObj = draftTapObjects[tapIdx];
+      const cfg = tapObj.cfg;
+
+      pourSeq.active = true;
+      pourSeq.phase = 'MOVE_TO_TAP';
+      pourSeq.tapIdx = tapIdx;
+      pourSeq.timer = 0;
+
+      // Configure pouring pint glass colors for chosen brew
+      activePourGlass.userData.liquidCyl.material.color.setHex(cfg.liquidColor);
+      activePourGlass.userData.foamHead.material.color.setHex(cfg.foamColor);
+      activePourGlass.userData.liquidPivot.scale.y = 0.01;
+      activePourGlass.userData.foamHead.visible = false;
+      activePourGlass.visible = false;
+
+      btIdleGlass.visible = false;
+      btTowel.visible = false;
+
+      showToastCard(`POURING: ${cfg.name.toUpperCase()}`, cfg.sub);
+    }
+
+    function updatePourSequence(dt, t) {
+      if (!pourSeq.active) {
+        // Bartender Idle: Gently return to center & wipe pint glass
+        bartenderGrp.position.x = THREE.MathUtils.lerp(bartenderGrp.position.x, 0, dt * 4);
+        btIdleGlass.visible = true;
+        btTowel.visible = true;
+        btArmL.rotation.x = -0.85;
+        btArmL.rotation.z = 0.25;
+        btArmR.rotation.x = -0.92 + Math.sin(t * 5.5) * 0.14;
+        btArmR.rotation.z = -0.28 + Math.cos(t * 5.5) * 0.08;
+        return;
+      }
+
+      const tapObj = draftTapObjects[pourSeq.tapIdx];
+      const tapX = tapObj.cfg.x;
+      pourSeq.timer += dt;
+
+      if (pourSeq.phase === 'MOVE_TO_TAP') {
+        bartenderGrp.position.x = THREE.MathUtils.lerp(bartenderGrp.position.x, tapX, dt * 8);
+        btArmL.rotation.x = -0.65;
+        btArmR.rotation.x = -1.15;
+
+        if (Math.abs(bartenderGrp.position.x - tapX) < 0.03 || pourSeq.timer > 0.45) {
+          bartenderGrp.position.x = tapX;
+          // Place empty pint glass onto drip tray directly beneath chosen spout
+          activePourGlass.position.set(tapX, 1.165, -1.86);
+          activePourGlass.visible = true;
+          pourSeq.phase = 'POURING';
+          pourSeq.timer = 0;
+          AudioFX.tapPullClack();
+          AudioFX.beerPourFizz();
+        }
+      } else if (pourSeq.phase === 'POURING') {
+        // Pull tap handle forward, show golden beer stream, and scale liquid upward
+        tapObj.handlePivot.rotation.x = THREE.MathUtils.lerp(tapObj.handlePivot.rotation.x, 0.52, dt * 12);
+        tapObj.streamMesh.visible = true;
+        btArmR.rotation.x = -1.35;
+
+        const fillFrac = Math.min(1.0, pourSeq.timer / 1.25);
+        activePourGlass.userData.liquidPivot.scale.y = Math.max(0.02, fillFrac);
+
+        if (fillFrac >= 1.0) {
+          tapObj.streamMesh.visible = false;
+          pourSeq.phase = 'FOAM_RISE';
+          pourSeq.timer = 0;
+          activePourGlass.userData.foamHead.visible = true;
+          activePourGlass.userData.foamHead.scale.y = 0.1;
+        }
+      } else if (pourSeq.phase === 'FOAM_RISE') {
+        // Return tap handle upright while creamy foam head crowns the glass
+        tapObj.handlePivot.rotation.x = THREE.MathUtils.lerp(tapObj.handlePivot.rotation.x, 0, dt * 10);
+        const foamFrac = Math.min(1.0, pourSeq.timer / 0.45);
+        activePourGlass.userData.foamHead.scale.y = foamFrac;
+
+        if (foamFrac >= 1.0) {
+          pourSeq.phase = 'SLIDE_PINT';
+          pourSeq.timer = 0;
+          AudioFX.pintSlideClink();
+        }
+      } else if (pourSeq.phase === 'SLIDE_PINT') {
+        // Bartender slides the finished pint forward & down the polished oak bar
+        const slideT = Math.min(1.0, pourSeq.timer / 0.65);
+        const ease = 1 - Math.pow(1 - slideT, 3);
+        btArmR.rotation.x = -0.95 - Math.sin(slideT * Math.PI) * 0.35;
+        activePourGlass.position.z = THREE.MathUtils.lerp(-1.86, -1.70, ease);
+        activePourGlass.position.x = THREE.MathUtils.lerp(tapX, tapX * 0.5 + 0.18, ease);
+
+        if (slideT >= 1.0) {
+          // Leave finished pint resting cleanly on the front bar edge AND refresh player's table coaster pint!
+          barServedPint.userData.liquidCyl.material.color.setHex(tapObj.cfg.liquidColor);
+          barServedPint.userData.foamHead.material.color.setHex(tapObj.cfg.foamColor);
+          barServedPint.position.copy(activePourGlass.position);
+          barServedPint.visible = true;
+
+          playerServedPint.userData.liquidCyl.material.color.setHex(tapObj.cfg.liquidColor);
+          playerServedPint.userData.foamHead.material.color.setHex(tapObj.cfg.foamColor);
+          playerServedPint.visible = true;
+
+          activePourGlass.visible = false;
+          tapObj.handlePivot.rotation.x = 0;
+          pourSeq.active = false;
+          pourSeq.phase = 'IDLE';
+          showToastCard(`FRESH PINT SERVED!`, `${tapObj.cfg.name} — Cheers!`);
+        }
+      }
+    }
+
+    /* =========================================================================
+       12. LIVE SYNCHRONIZED CRT BROADCAST: GRIZZLIES VS. LUMBERJACKS
+           + CROWD TOUCHDOWN CHEERING REACTION SYNC
+       ========================================================================= */
+    const gameBroadcast = {
+      grizScore: 21,
+      lumbScore: 17,
+      quarter: 4,
+      clockSec: 412,
+      down: 1,
+      toGo: 10,
+      ballYard: 28, // 0..100 toward right endzone
+      playPhase: 'HUDDLE', // 'HUDDLE' -> 'LIVE_PLAY' -> 'TOUCHDOWN'
+      phaseTimer: 1.8,
+      playType: 'PASS',
+      ballProgress: 0,
+      passInAir: false,
+      crowdCheerTimer: 0
+    };
+
+    function triggerPubTouchdownCelebration() {
+      gameBroadcast.grizScore += 7;
+      gameBroadcast.crowdCheerTimer = 3.4;
+      AudioFX.muffledStadiumTouchdownRoar();
+      showToastCard('TOUCHDOWN GRIZZLIES!!', `GRIZ ${gameBroadcast.grizScore} - LBR ${gameBroadcast.lumbScore} • Stadium Roars Next Door!`);
+    }
+
+    function updateAndDrawLiveBroadcast(dt, t) {
+      const gb = gameBroadcast;
+      gb.clockSec = Math.max(12, gb.clockSec - dt * 1.4);
+      if (gb.crowdCheerTimer > 0) gb.crowdCheerTimer = Math.max(0, gb.crowdCheerTimer - dt);
+
+      gb.phaseTimer -= dt;
+      if (gb.playPhase === 'HUDDLE') {
+        if (gb.phaseTimer <= 0) {
+          gb.playPhase = 'LIVE_PLAY';
+          gb.phaseTimer = 3.4;
+          gb.ballProgress = 0;
+          gb.playType = (gb.ballYard > 55 || Math.random() < 0.55) ? 'PASS' : 'RUN';
+        }
+      } else if (gb.playPhase === 'LIVE_PLAY') {
+        gb.ballProgress = Math.min(1, 1 - gb.phaseTimer / 3.4);
+        if (gb.phaseTimer <= 0) {
+          const gain = gb.playType === 'PASS' ? 28 : 18;
+          gb.ballYard += gain;
+          if (gb.ballYard >= 92) {
+            gb.ballYard = 98;
+            gb.playPhase = 'TOUCHDOWN';
+            gb.phaseTimer = 3.6;
+            triggerPubTouchdownCelebration();
+          } else {
+            gb.down = 1;
+            gb.toGo = 10;
+            gb.playPhase = 'HUDDLE';
+            gb.phaseTimer = 1.8;
+          }
+        }
+      } else if (gb.playPhase === 'TOUCHDOWN') {
+        if (gb.phaseTimer <= 0) {
+          gb.ballYard = 25;
+          gb.down = 1;
+          gb.toGo = 10;
+          gb.playPhase = 'HUDDLE';
+          gb.phaseTimer = 2.0;
+        }
+      }
+
+      // Render Shared 256x192 1998 Sports Broadcast Frame
+      const W = 256, H = 192;
+      const g = liveTvCtx;
+      g.imageSmoothingEnabled = false;
+
+      // Snowy Stadium Crowd Bleachers in Top Band
+      g.fillStyle = '#182232';
+      g.fillRect(0, 0, W, 44);
+      for (let sx = 4; sx < W; sx += 8) {
+        const jump = gb.playPhase === 'TOUCHDOWN' ? Math.round(Math.sin(t * 18 + sx) * 3) : 0;
+        g.fillStyle = (sx / 8) % 3 === 0 ? '#e05a19' : ((sx / 8) % 2 === 0 ? '#f6c65b' : '#3a4659');
+        g.fillRect(sx, 26 + jump, 5, 10);
+      }
+      // Brick Set-Pillar Stadium Wall Rim
+      g.fillStyle = '#6e2c20';
+      g.fillRect(0, 38, W, 8);
+
+      // Gridiron Turf with Scrolling Yard Lines
+      g.fillStyle = '#1e6b34';
+      g.fillRect(0, 46, W, 114);
+      g.fillStyle = '#247a3d';
+      for (let sy = 50; sy < 156; sy += 18) g.fillRect(0, sy, W, 9);
+
+      // Right Endzone (Grizzlies Orange Endzone)
+      const camFieldOffset = gb.ballYard * 1.45;
+      const ezScreenX = Math.round(238 - (camFieldOffset - 75));
+      if (ezScreenX < W) {
+        g.fillStyle = '#b84314';
+        g.fillRect(Math.max(0, ezScreenX), 46, W - Math.max(0, ezScreenX), 114);
+      }
+
+      // White Yard Lines & Hash Marks
+      g.fillStyle = 'rgba(255,255,255,0.75)';
+      for (let yl = -40; yl < 340; yl += 28) {
+        const lx = Math.round(yl - (camFieldOffset % 28));
+        if (lx >= 0 && lx <= W) {
+          g.fillRect(lx, 46, 2, 114);
+          g.fillRect(lx - 3, 82, 8, 2);
+          g.fillRect(lx - 3, 122, 8, 2);
+        }
+      }
+
+      // 50-Yard Midfield Bear Crest Glimpse
+      const midX = Math.round(135 - (camFieldOffset - 50) * 1.2);
+      if (midX > -30 && midX < W + 30) {
+        g.drawImage(grizCrestCanvas, midX - 18, 84, 36, 36);
+      }
+
+      // Players on the Field (Grizzlies in Bright Orange/Charcoal vs. Lumberjacks in White/Forest Green)
+      const losX = 84;
+      const playRunX = gb.playPhase === 'LIVE_PLAY' ? gb.ballProgress * 88 : (gb.playPhase === 'TOUCHDOWN' ? 96 : 0);
+
+      for (let p = 0; p < 5; p++) {
+        const py = 64 + p * 19;
+        const scramble = gb.playPhase === 'LIVE_PLAY' ? Math.sin(t * 14 + p * 2) * 5 : 0;
+        // Grizzlies Offensive Line / Receivers
+        const gx = Math.round(losX + (p === 0 || p === 4 ? playRunX * 1.1 : playRunX * 0.45) + scramble);
+        g.fillStyle = '#181c24';
+        g.fillRect(gx, py + 7, 6, 5);
+        g.fillStyle = '#ff6219';
+        g.fillRect(gx - 1, py + 1, 8, 7);
+        g.fillStyle = '#f6c65b';
+        g.fillRect(gx + 1, py - 2, 5, 4);
+
+        // Lumberjacks Defenders
+        const dx = Math.round(losX + 22 + playRunX * 0.72 - scramble);
+        g.fillStyle = '#194d2a';
+        g.fillRect(dx, py + 7, 6, 5);
+        g.fillStyle = '#f2f5f8';
+        g.fillRect(dx - 1, py + 1, 8, 7);
+        g.fillStyle = '#c82828';
+        g.fillRect(dx + 1, py - 2, 5, 4);
+      }
+
+      // Ball Carrier / Spiraling Pigskin Pass
+      const carrierX = Math.round(losX - 12 + playRunX * 1.15);
+      const carrierY = Math.round(100 + Math.sin(gb.ballProgress * Math.PI * 2) * 12);
+      g.fillStyle = '#ff6219';
+      g.fillRect(carrierX - 2, carrierY, 9, 8);
+      g.fillStyle = '#f6c65b';
+      g.fillRect(carrierX, carrierY - 3, 6, 4);
+
+      if (gb.playPhase === 'LIVE_PLAY' && gb.playType === 'PASS' && gb.ballProgress < 0.62) {
+        const passT = gb.ballProgress / 0.62;
+        const bx = Math.round(losX - 8 + passT * 74);
+        const by = Math.round(98 - Math.sin(passT * Math.PI) * 26);
+        g.fillStyle = '#8c4319';
+        g.fillRect(bx - 3, by - 2, 7, 4);
+        g.fillStyle = '#ffffff';
+        g.fillRect(bx - 1, by - 1, 3, 1);
+      }
+
+      // Light December Snow Flurries Across the Broadcast Feed
+      g.fillStyle = '#ffffff';
+      for (let sf = 0; sf < 18; sf++) {
+        const fx = Math.floor((sf * 43 + t * 34) % W);
+        const fy = Math.floor((sf * 29 + t * 48) % 156);
+        g.fillRect(fx, fy, 2, 2);
+      }
+
+      // 1998 Network Top-Left Broadcast Bug ("GDFFL '97 LIVE")
+      g.fillStyle = 'rgba(12, 16, 24, 0.86)';
+      g.fillRect(6, 6, 76, 16);
+      g.strokeStyle = '#f6c65b';
+      g.lineWidth = 1;
+      g.strokeRect(6, 6, 76, 16);
+      g.fillStyle = '#39ff14';
+      g.font = 'bold 9px "Courier New", monospace';
+      g.fillText('GDFFL LIVE', 12, 17);
+
+      // 1998 Lower-Third Scorebug: GRIZZLIES vs. LUMBERJACKS with Team Crests
+      g.fillStyle = '#0e131c';
+      g.fillRect(0, 158, W, 34);
+      g.fillStyle = '#e05a19';
+      g.fillRect(0, 156, W, 3);
+
+      g.drawImage(grizCrestCanvas, 6, 161, 26, 26);
+      g.fillStyle = '#ff7b36';
+      g.font = 'bold 11px "Courier New", monospace';
+      g.fillText(`GRIZZLIES ${gb.grizScore}`, 36, 173);
+
+      g.drawImage(axeCrestCanvas, 132, 161, 26, 26);
+      g.fillStyle = '#a8e6cf';
+      g.fillText(`LUMBERJACKS ${gb.lumbScore}`, 162, 173);
+
+      const mins = Math.floor(gb.clockSec / 60);
+      const secs = String(Math.floor(gb.clockSec % 60)).padStart(2, '0');
+      g.fillStyle = '#f6c65b';
+      g.font = 'bold 9px "Courier New", monospace';
+      g.fillText(`Q${gb.quarter} ${mins}:${secs}  •  1ST & 10  •  GRIZDEN STADIUM`, 36, 187);
+
+      // Flashing 1998 "TOUCHDOWN GRIZZLIES!" Overlay Banner
+      if (gb.playPhase === 'TOUCHDOWN') {
+        const flash = Math.floor(t * 9) % 2 === 0;
+        g.fillStyle = flash ? '#e05a19' : '#181c24';
+        g.fillRect(22, 66, 212, 38);
+        g.strokeStyle = '#f6c65b';
+        g.lineWidth = 3;
+        g.strokeRect(22, 66, 212, 38);
+        g.fillStyle = '#ffffff';
+        g.font = 'bold 15px "Courier New", monospace';
+        g.textAlign = 'center';
+        g.fillText('TOUCHDOWN GRIZZLIES!', 128, 90);
+        g.textAlign = 'left';
+
+        crtBarGlowLeft.color.setHex(flash ? 0xff8836 : 0xffe49c);
+        crtBarGlowRight.color.setHex(flash ? 0xff8836 : 0xffe49c);
+      } else {
+        crtBarGlowLeft.color.setHex(0x8ec4ff);
+        crtBarGlowRight.color.setHex(0x8ec4ff);
+      }
+
+      // Authentic CRT Scanline Overlay
+      g.fillStyle = 'rgba(0, 0, 0, 0.24)';
+      for (let y = 0; y < H; y += 3) {
+        g.fillRect(0, y, W, 1);
+      }
+
+      sharedBroadcastTex.needsUpdate = true;
+    }
+
+    /* =========================================================================
+       13. CAMERA WALK-IN TRANSITION & 180°+ PANNING (-95° TO +95°)
+       ========================================================================= */
+    const MAX_YAW_RAD = THREE.MathUtils.degToRad(104); // Comfortably frames Hearth (-95°) through Dartboard (+100°)
+    let viewState = 'WALKING_IN'; // 'WALKING_IN' -> 'SEATED_TABLE' | 'DARTS_ZOOM'
+    let walkInProgress = 0;
+
+    let targetYaw = 0;
+    let currentYaw = 0;
+    let targetPitch = -0.02;
+    let currentPitch = -0.02;
+
+    const currentCamLook = new THREE.Vector3(0, 1.22, -2.2);
+    const dartsCamPos = new THREE.Vector3();
+    const dartsCamLook = new THREE.Vector3();
+
+    function computeDartsZoomPose() {
+      // Dynamically fit the 1.44m wide x 1.08m tall Dartboard + Roman Numeral Scoreboard on any aspect ratio
+      const vFovRad = THREE.MathUtils.degToRad(camera.fov);
+      const halfTanV = Math.tan(vFovRad * 0.5);
+      const halfTanH = halfTanV * Math.max(0.42, camera.aspect);
+      const distV = 0.58 / halfTanV;
+      const distH = 0.78 / halfTanH;
+      const dist = THREE.MathUtils.clamp(Math.max(1.26, distV, distH), 1.26, 2.75);
+
+      const centerZ = DART_STATION_POS.z + 0.05;
+      const centerY = DART_STATION_POS.y - 0.02;
+      dartsCamPos.set(DART_STATION_POS.x - dist, centerY, centerZ);
+      dartsCamLook.set(DART_STATION_POS.x, centerY, centerZ);
+    }
+
+    function enterDartsZoom() {
+      if (viewState === 'WALKING_IN' || viewState === 'DARTS_ZOOM') return;
+      viewState = 'DARTS_ZOOM';
+      panHoldDir = 0;
+      aimOverlayGrp.visible = true;
+      document.getElementById('table-pan-bar').style.display = 'none';
+      document.getElementById('darts-hud-bar').classList.add('active');
+
+      if (dartsGame.phase !== 'VICTORY' && dartsGame.phase !== 'FLIGHT') {
+        beginNextDartAim();
+      } else {
+        setDartsHudStatus(dartsGame.lastCallout);
+      }
+      showToastCard('NO-POINT CRICKET DARTS', 'Eliminate XV – XX with III hits each (Doubles = II, Triples = III)', 3400);
+    }
+
+    function exitDartsZoom() {
+      if (viewState !== 'DARTS_ZOOM') return;
+      viewState = 'SEATED_TABLE';
+      aimOverlayGrp.visible = false;
+      document.getElementById('darts-hud-bar').classList.remove('active');
+      document.getElementById('table-pan-bar').style.display = 'flex';
+    }
+
+    // Toast Notification Helper
+    let toastTimeout = null;
+    function showToastCard(title, sub, durationMs = 3400) {
+      const card = document.getElementById('toast-card');
+      document.getElementById('toast-title').textContent = title;
+      document.getElementById('toast-sub').textContent = sub;
+      card.classList.add('visible');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        card.classList.remove('visible');
+      }, durationMs);
+    }
+
+    function updateZoneReadout(yawRad) {
+      const deg = THREE.MathUtils.radToDeg(yawRad);
+      const el = document.getElementById('zone-readout');
+      // Note: positive yaw in Three.js YXZ Euler looks Left (-X), negative yaw looks Right (+X)
+      if (deg > 48) {
+        el.textContent = '◀ HEARTH & TREE';
+      } else if (deg < -78) {
+        el.textContent = 'CRICKET DARTS ▶';
+      } else if (deg < -45) {
+        el.textContent = 'SIDE TABLE & DARTS ▶';
+      } else {
+        el.textContent = 'MAIN OAK BAR';
+      }
+    }
+
+    // Top-left Exit back out to GrizDen Way (index.html)
+    document.getElementById('btn-exit-street').addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      const fade = document.getElementById('entry-fade');
+      fade.style.opacity = '1';
+      setTimeout(() => {
+        try {
+          window.location.assign('index.html');
+        } catch (err) {
+          window.location.href = 'index.html';
+        }
+      }, 480);
+    });
+
+    document.getElementById('btn-sound').addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      AudioFX.init();
+      const on = AudioFX.toggle();
+      e.currentTarget.textContent = on ? 'SOUND: ON' : 'SOUND: OFF';
+    });
+
+    // Holdable Left/Right Pan Buttons + Keyboard Panning
+    let panHoldDir = 0; // +1 = Look Left, -1 = Look Right
+    const btnPanL = document.getElementById('btn-pan-left');
+    const btnPanR = document.getElementById('btn-pan-right');
+
+    btnPanL.addEventListener('pointerdown', (e) => { e.stopPropagation(); AudioFX.init(); panHoldDir = 1; });
+    btnPanR.addEventListener('pointerdown', (e) => { e.stopPropagation(); AudioFX.init(); panHoldDir = -1; });
+    window.addEventListener('pointerup', () => { panHoldDir = 0; });
+
+    document.getElementById('btn-darts-back').addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      AudioFX.init();
+      exitDartsZoom();
+    });
+    document.getElementById('btn-darts-reset').addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      AudioFX.init();
+      resetCricketGame();
+    });
+    document.getElementById('darts-status-pill').addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      AudioFX.init();
+      if (viewState === 'DARTS_ZOOM') handleDartsTap();
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (viewState === 'DARTS_ZOOM') {
+        if (e.code === 'Space' || e.code === 'Enter') {
+          e.preventDefault();
+          AudioFX.init();
+          handleDartsTap();
+        } else if (e.code === 'Escape' || e.code === 'Backspace') {
+          e.preventDefault();
+          exitDartsZoom();
+        }
+        return;
+      }
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') panHoldDir = 1;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') panHoldDir = -1;
+    });
+    window.addEventListener('keyup', (e) => {
+      if (['ArrowLeft', 'KeyA', 'ArrowRight', 'KeyD'].includes(e.code)) panHoldDir = 0;
+    });
+
+    /* =========================================================================
+       14. POINTER DRAG 180°+ PANNING & RAYCAST INTERACTION
+       ========================================================================= */
+    let isDragging = false;
+    let dragDist = 0;
+    let prevPt = { x: 0, y: 0 };
+    const raycaster = new THREE.Raycaster();
+    const pointerNDC = new THREE.Vector2();
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      AudioFX.init();
+      if (viewState === 'DARTS_ZOOM') {
+        handleDartsTap();
+        return;
+      }
+      isDragging = true;
+      dragDist = 0;
+      prevPt = { x: e.clientX, y: e.clientY };
+    }, { passive: false });
+
+    window.addEventListener('pointermove', (e) => {
+      if (!isDragging || viewState !== 'SEATED_TABLE') return;
+      e.preventDefault();
+      const dx = e.clientX - prevPt.x;
+      const dy = e.clientY - prevPt.y;
+      dragDist += Math.hypot(dx, dy);
+      prevPt = { x: e.clientX, y: e.clientY };
+
+      // Natural 180°+ look panning
+      targetYaw = THREE.MathUtils.clamp(targetYaw + dx * 0.0042, -MAX_YAW_RAD, MAX_YAW_RAD);
+      targetPitch = THREE.MathUtils.clamp(targetPitch + dy * 0.0024, -0.28, 0.34);
+    }, { passive: false });
+
+    window.addEventListener('pointerup', (e) => {
+      if (!isDragging) return;
+      isDragging = false;
+      if (dragDist >= 14 || viewState !== 'SEATED_TABLE') return;
+
+      pointerNDC.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointerNDC.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(pointerNDC, camera);
+
+      // Priority 0: Pub Dartboard & Roman Numeral Chalkboard Station -> Zoom In!
+      if (raycaster.intersectObjects(dartHitTargets, false).length > 0) {
+        enterDartsZoom();
+        return;
+      }
+
+      // Priority 1: Draft Beer Taps
+      const tapHits = raycaster.intersectObjects(tapHitTargets, false);
+      if (tapHits.length > 0) {
+        triggerTapPour(tapHits[0].object.userData.tapIdx);
+        return;
+      }
+
+      // Priority 2: 10 GDFFL Manager NPCs & Bartender
+      const npcHits = raycaster.intersectObjects(npcHitTargets, false);
+      if (npcHits.length > 0) {
+        const u = npcHits[0].object.userData;
+        AudioFX.mugToastClink();
+        showToastCard(`${u.cfg.name.toUpperCase()} • ${u.cfg.team}`, u.cfg.quote, 3800);
+        if (u.ctrl) u.ctrl.waveTimer = 1.6;
+        return;
+      }
+
+      // Priority 3: Twin CRT Televisions
+      if (raycaster.intersectObjects(crtHitTargets, false).length > 0) {
+        const gb = gameBroadcast;
+        showToastCard(
+          `LIVE FROM GRIZDEN STADIUM`,
+          `GRIZZLIES ${gb.grizScore} - LUMBERJACKS ${gb.lumbScore} (Q${gb.quarter})`
+        );
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    /* =========================================================================
+       15. MAIN ANIMATION LOOP
+       ========================================================================= */
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const t = clock.elapsedTime;
+
+      // 1. Walk-In Threshold Transition -> Settles Smoothly Into Seated Central Table POV (y ≈ 1.24m)
+      if (viewState === 'WALKING_IN') {
+        walkInProgress = Math.min(1.0, walkInProgress + dt * 0.58);
+        const ease = 1 - Math.pow(1 - walkInProgress, 3);
+        const stepBob = (1 - ease) * Math.abs(Math.sin(walkInProgress * Math.PI * 5)) * 0.045;
+
+        camera.position.x = 0;
+        camera.position.z = THREE.MathUtils.lerp(4.35, SEATED_POV.z, ease);
+        camera.position.y = THREE.MathUtils.lerp(1.56, SEATED_POV.y, ease) + stepBob;
+        camera.lookAt(0, THREE.MathUtils.lerp(1.42, 1.20, ease), -2.0);
+
+        if (walkInProgress >= 1.0) {
+          viewState = 'SEATED_TABLE';
+          showToastCard('WELCOME TO THE ASHBURN', 'Drag or use ◀ ▶ to pan • Tap taps, friends, or dartboard');
+        }
+      }
+      // 2. Seated First-Person 180°+ Horizontal Pan
+      else if (viewState === 'SEATED_TABLE') {
+        if (panHoldDir !== 0) {
+          targetYaw = THREE.MathUtils.clamp(targetYaw + panHoldDir * dt * 1.45, -MAX_YAW_RAD, MAX_YAW_RAD);
+        }
+        currentYaw = THREE.MathUtils.lerp(currentYaw, targetYaw, 0.14);
+        currentPitch = THREE.MathUtils.lerp(currentPitch, targetPitch, 0.14);
+
+        camera.position.lerp(SEATED_POV, 0.12);
+        const lookDir = new THREE.Vector3(0, 0, -1).applyEuler(new THREE.Euler(currentPitch, currentYaw, 0, 'YXZ'));
+        currentCamLook.copy(camera.position).add(lookDir.multiplyScalar(4.0));
+        camera.lookAt(currentCamLook);
+        updateZoneReadout(currentYaw);
+      }
+      // 2B. Zoomed-In No-Point Cricket Dartboard & Roman Numeral Chalkboard View
+      else if (viewState === 'DARTS_ZOOM') {
+        computeDartsZoomPose();
+        camera.position.lerp(dartsCamPos, 0.13);
+        currentCamLook.lerp(dartsCamLook, 0.15);
+        camera.lookAt(currentCamLook);
+        updateDartsMiniGame(dt, t);
+      }
+
+      // 3. Hearth Fire Flicker, Twinkling Christmas Lights & Outside Snowfall
+      hearthFireLight.intensity = 1.05 + Math.sin(t * 16) * 0.16 + Math.cos(t * 27) * 0.09;
+      hearthFlames.forEach(fl => {
+        fl.scale.y = 0.86 + Math.sin(t * 18 + fl.userData.phase) * 0.22;
+        fl.scale.x = 0.92 + Math.cos(t * 14 + fl.userData.phase) * 0.12;
+      });
+
+      treeTopperStar.rotation.y = t * 0.85;
+      stringBulbs.forEach(b => {
+        b.scale.setScalar(0.74 + Math.sin(t * 4.2 + b.userData.phase) * 0.26);
+      });
+
+      windowSnowFlakes.forEach(wf => {
+        wf.position.y -= wf.userData.spd;
+        wf.position.x += Math.sin(t * 2 + wf.position.y * 5) * 0.0018;
+        if (wf.position.y < -0.56) wf.position.y = 0.58;
+      });
+
+      // 4. Bartender Tap Pour Sequence & Live Synchronized CRT Broadcast
+      updatePourSequence(dt, t);
+      updateAndDrawLiveBroadcast(dt, t);
+
+      // 5. Animate All 10 GDFFL Manager NPCs (Idle Tavern Chat & Synchronized TD Cheers!)
+      const isTouchdownCheer = gameBroadcast.crowdCheerTimer > 0;
+
+      managerControllers.forEach(mc => {
+        if (mc.waveTimer > 0) mc.waveTimer = Math.max(0, mc.waveTimer - dt);
+
+        if (isTouchdownCheer) {
+          // Synchronized Touchdown Arm-Raise & Celebration Bounce Across All 10 Friends!
+          const cheerBounce = Math.abs(Math.sin(t * 11 + mc.phase)) * 0.065;
+          mc.upperBody.position.y = mc.baseHipY + cheerBounce;
+          mc.armL.rotation.x = THREE.MathUtils.lerp(mc.armL.rotation.x, -2.75 + Math.sin(t * 12 + mc.phase) * 0.22, 0.18);
+          mc.armR.rotation.x = THREE.MathUtils.lerp(mc.armR.rotation.x, -2.75 + Math.cos(t * 12 + mc.phase) * 0.22, 0.18);
+        } else if (mc.waveTimer > 0) {
+          // Friendly Mug Toast / Wave when clicked
+          mc.upperBody.position.y = mc.baseHipY + 0.02;
+          mc.armR.rotation.x = THREE.MathUtils.lerp(mc.armR.rotation.x, -2.2 + Math.sin(t * 14) * 0.25, 0.2);
+          mc.armL.rotation.x = THREE.MathUtils.lerp(mc.armL.rotation.x, mc.restArmLX, 0.12);
+        } else {
+          // Cozy Tavern Idle Chat & Game-Watching Subtle Motion
+          mc.upperBody.position.y = mc.baseHipY + Math.abs(Math.sin(t * 1.9 + mc.phase)) * 0.008;
+          const sip = Math.sin(t * 1.4 + mc.phase) * 0.10;
+          mc.armL.rotation.x = THREE.MathUtils.lerp(mc.armL.rotation.x, mc.restArmLX + sip * 0.4, 0.1);
+          mc.armR.rotation.x = THREE.MathUtils.lerp(mc.armR.rotation.x, mc.restArmRX + sip, 0.1);
+        }
+      });
+
+      renderer.render(scene, camera);
+    }
+
+    window.onload = function () {
+      // Fade in from warm amber/black threshold as player completes final steps to table
+      requestAnimationFrame(() => {
+        setTimeout(() => {
+          document.getElementById('entry-fade').style.opacity = '0';
+        }, 80);
+      });
+      animate();
+    };
+  </script>
+</body>
+</html>

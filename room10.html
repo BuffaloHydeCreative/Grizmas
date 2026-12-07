@@ -60,6 +60,7 @@
       gap: 8px;
     }
     .room-plaque {
+      pointer-events: auto;
       background: var(--panel);
       border: 1.5px solid var(--brass);
       padding: 6px 11px;
@@ -69,6 +70,10 @@
       color: var(--brass-light);
       letter-spacing: 0.6px;
       box-shadow: 0 6px 18px rgba(0, 0, 0, 0.7);
+      cursor: pointer;
+    }
+    .room-plaque:active {
+      transform: scale(0.97);
     }
     .hud-actions-top {
       display: flex;
@@ -180,7 +185,7 @@
   <!-- Minimal Diegetic HUD -->
   <div id="hud">
     <div class="hud-top">
-      <div class="room-plaque">10 GRIZDEN WAY • STRAIGHT GRIZZLY</div>
+      <div class="room-plaque" id="btn-back-street" role="button">◀ 10 GRIZDEN WAY • STRAIGHT GRIZZLY</div>
       <div class="hud-actions-top">
         <div class="sound-pill" id="btn-sound" role="button">SOUND: ON</div>
       </div>
@@ -1146,6 +1151,11 @@
       AudioFX.init();
       const on = AudioFX.toggle();
       e.currentTarget.textContent = on ? 'SOUND: ON' : 'SOUND: OFF';
+    });
+
+    document.getElementById('btn-back-street').addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      window.location.href = 'index.html';
     });
 
     /* =========================================================================

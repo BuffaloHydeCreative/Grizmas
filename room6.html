@@ -53,8 +53,28 @@
     }
     .hud-top {
       display: flex;
-      justify-content: flex-end;
+      justify-content: space-between;
       align-items: flex-start;
+      gap: 10px;
+    }
+    .street-plaque-btn {
+      pointer-events: auto;
+      background: #145338;
+      border: 2px solid #e8f0e8;
+      color: #ffffff;
+      padding: 7px 12px;
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: bold;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+    .street-plaque-btn:active {
+      transform: scale(0.96);
+      background: #1c6e4b;
     }
     .sound-pill {
       pointer-events: auto;
@@ -161,6 +181,7 @@
   <!-- Minimal Touch HUD (Zero Unwrap Instructions, Tag Strictly TO: / FROM:) -->
   <div id="hud">
     <div class="hud-top">
+      <div class="street-plaque-btn" id="btn-street-menu" role="button">◀ 06 GRIZDEN WAY • ABRACA-TOUCHDOWN</div>
       <div class="sound-pill" id="btn-sound" role="button">SOUND: ON</div>
     </div>
 
@@ -197,6 +218,26 @@
 
     document.getElementById('tag-to-val').textContent = GIFT_CONFIG.recipientName;
     document.getElementById('tag-from-val').textContent = GIFT_CONFIG.fromName;
+
+    // Safe navigation helper (prevents sandboxed preview frame SyntaxError on relative/empty href)
+    function navigateSafely(url) {
+      if (!url) return;
+      try {
+        window.location.assign(url);
+      } catch (err) {
+        try {
+          window.top.location.href = url;
+        } catch (e) {
+          console.warn('Navigation blocked in sandboxed preview:', url);
+        }
+      }
+    }
+
+    // Top-left street plaque returns to index.html street block selector
+    document.getElementById('btn-street-menu').addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      navigateSafely('index.html');
+    });
 
     /* =========================================================================
        2. EMBEDDED 16-BIT SNES LOGO ENGINES (GDFFL CREST + BUFFALOHYDE SUB-BRAND)
@@ -933,7 +974,6 @@
       puzzleBoxSwap() {
         if (!this.enabled || !this.ctx) return;
         const now = this.ctx.currentTime;
-        // Cardboard puzzle box slide & shuffle rattle
         [240, 320, 440].forEach((f, idx) => {
           const osc = this.ctx.createOscillator();
           const gain = this.ctx.createGain();
@@ -1517,7 +1557,6 @@
         boxColor: 0x9e242b,
         accentColor: '#ffe478',
         draw(g) {
-          // Starlit Midnight Rooftop Sky
           const sky = g.createLinearGradient(0, 0, 0, 230);
           sky.addColorStop(0, '#070d24');
           sky.addColorStop(0.6, '#142654');
@@ -1525,17 +1564,14 @@
           g.fillStyle = sky;
           g.fillRect(0, 0, 512, 300);
 
-          // Full Glowing Harvest/Christmas Moon
           g.fillStyle = '#fff5c2';
           g.beginPath(); g.arc(372, 92, 54, 0, Math.PI * 2); g.fill();
 
-          // Twinkling Stars
           g.fillStyle = '#ffffff';
           for (let i = 0; i < 48; i++) {
             g.fillRect((i * 89) % 496 + 8, (i * 53) % 190 + 10, (i % 4 === 0) ? 3 : 2, (i % 4 === 0) ? 3 : 2);
           }
 
-          // Snow-Covered Rooftops & Brick Chimneys at Bottom
           const roofs = [
             { x: 0, w: 170, y: 235, c: '#222b3d' },
             { x: 155, w: 200, y: 218, c: '#192130' },
@@ -1546,14 +1582,12 @@
             g.fillRect(r.x, r.y, r.w, 300 - r.y);
             g.fillStyle = '#e8f4fc';
             g.fillRect(r.x, r.y - 6, r.w, 10);
-            // Brick chimney
             g.fillStyle = '#7a2c26';
             g.fillRect(r.x + 36, r.y - 34, 26, 30);
             g.fillStyle = '#f5faff';
             g.fillRect(r.x + 34, r.y - 38, 30, 6);
           });
 
-          // Golden Reins Connecting Reindeer Team to Sleigh
           g.strokeStyle = '#f6c65b';
           g.lineWidth = 2;
           g.beginPath();
@@ -1561,20 +1595,17 @@
           g.quadraticCurveTo(275, 122, 415, 96);
           g.stroke();
 
-          // 3 Leaping Reindeer Silhouettes (Including Rudolph's Glowing Red Nose!)
           [
             { rx: 270, ry: 114, nose: false },
             { rx: 336, ry: 102, nose: false },
             { rx: 404, ry: 88,  nose: true }
           ].forEach(d => {
             g.fillStyle = '#6b3e1e';
-            g.fillRect(d.rx - 18, d.ry - 6, 34, 14); // Body
-            g.fillRect(d.rx + 10, d.ry - 18, 10, 14); // Neck
-            g.fillRect(d.rx + 12, d.ry - 24, 16, 10); // Head
-            // Legs
+            g.fillRect(d.rx - 18, d.ry - 6, 34, 14);
+            g.fillRect(d.rx + 10, d.ry - 18, 10, 14);
+            g.fillRect(d.rx + 12, d.ry - 24, 16, 10);
             g.fillRect(d.rx - 18, d.ry + 8, 5, 12);
             g.fillRect(d.rx + 12, d.ry + 6, 5, 12);
-            // Antlers
             g.strokeStyle = '#d9b382';
             g.lineWidth = 2;
             g.beginPath();
@@ -1587,20 +1618,17 @@
             }
           });
 
-          // Santa's Red & Gold Sleigh + Waving Santa + Toy Sack
           const sx = 115, sy = 142;
           g.strokeStyle = '#f6c65b'; g.lineWidth = 3;
           g.beginPath(); g.moveTo(sx - 44, sy + 16); g.lineTo(sx + 48, sy + 16); g.quadraticCurveTo(sx + 60, sy + 16, sx + 56, sy + 4); g.stroke();
           g.fillStyle = '#c82028';
           g.beginPath(); g.moveTo(sx - 40, sy + 10); g.lineTo(sx + 44, sy + 10); g.lineTo(sx + 50, sy - 14); g.lineTo(sx - 34, sy - 10); g.closePath(); g.fill();
-          // Toy Sack
           g.fillStyle = '#8c5832';
           g.beginPath(); g.arc(sx - 18, sy - 18, 18, 0, Math.PI * 2); g.fill();
-          // Santa Claus
           g.fillStyle = '#d92626';
           g.fillRect(sx + 4, sy - 34, 22, 24);
           g.fillStyle = '#ffffff';
-          g.fillRect(sx + 6, sy - 44, 18, 14); // Beard
+          g.fillRect(sx + 6, sy - 44, 18, 14);
           g.fillStyle = '#d92626';
           g.beginPath(); g.moveTo(sx + 6, sy - 44); g.lineTo(sx + 24, sy - 44); g.lineTo(sx + 10, sy - 56); g.closePath(); g.fill();
         }
@@ -1611,17 +1639,14 @@
         boxColor: 0x6e232c,
         accentColor: '#76c893',
         draw(g) {
-          // Warm Cream & Mauve Parlor Backdrop
           g.fillStyle = '#f2e6d8';
           g.fillRect(0, 0, 512, 300);
 
-          // Brick Hearth & Roaring Fire Behind the Holly Garland
           g.fillStyle = '#7a2e28';
           g.fillRect(46, 56, 420, 244);
           g.fillStyle = '#1c0f0c';
           g.fillRect(116, 118, 280, 182);
 
-          // Warm Firelight Glow & Golden Flames
           const fGrad = g.createRadialGradient(256, 230, 14, 256, 220, 130);
           fGrad.addColorStop(0, '#fff3a1');
           fGrad.addColorStop(0.45, '#ff8c24');
@@ -1635,23 +1660,19 @@
           g.closePath();
           g.fill();
 
-          // Dark Oak Fireplace Mantelpiece Across Top
           g.fillStyle = '#4a2914';
           g.fillRect(26, 34, 460, 26);
           g.fillStyle = '#6e3f22';
           g.fillRect(26, 34, 460, 6);
 
-          // Lush Evergreen & Glossy Holly Leaves Garland Draped Across Mantel
           for (let lx = 54; lx <= 458; lx += 28) {
             const sag = Math.sin(((lx - 54) / 404) * Math.PI) * 26;
             const ly = 64 + sag;
-            // Serrated Holly Leaf Pair
             g.fillStyle = '#1b5e36';
             g.beginPath(); g.ellipse(lx - 10, ly, 16, 8, -0.45, 0, Math.PI * 2); g.fill();
             g.fillStyle = '#2b8a50';
             g.beginPath(); g.ellipse(lx + 10, ly, 16, 8, 0.45, 0, Math.PI * 2); g.fill();
 
-            // Cluster of 3 Glossy Crimson Holly Berries
             g.fillStyle = '#d91e2a';
             g.beginPath(); g.arc(lx - 4, ly - 3, 5, 0, Math.PI * 2); g.fill();
             g.beginPath(); g.arc(lx + 4, ly - 3, 5, 0, Math.PI * 2); g.fill();
@@ -1661,7 +1682,6 @@
             g.fillRect(lx + 3, ly - 5, 2, 2);
           }
 
-          // Two Lit Brass Pillar Candles on Mantel Ends
           [66, 446].forEach(cx => {
             g.fillStyle = '#d49b27';
             g.fillRect(cx - 10, 24, 20, 10);
@@ -1678,11 +1698,9 @@
         boxColor: 0xc4551d,
         accentColor: '#f6c65b',
         draw(g) {
-          // GrizDen Stadium Friday/Sunday Night Lights Backdrop
           g.fillStyle = '#0c1830';
           g.fillRect(0, 0, 512, 130);
 
-          // Stadium Bleachers & Bright Floodlight Towers
           g.fillStyle = '#1b2b4a';
           g.fillRect(0, 68, 512, 62);
           [[72, 26], [440, 26]].forEach(([fx, fy]) => {
@@ -1694,7 +1712,6 @@
             g.beginPath(); g.moveTo(fx - 18, fy + 6); g.lineTo(fx + 18, fy + 6); g.lineTo(fx + 75, 145); g.lineTo(fx - 75, 145); g.closePath(); g.fill();
           });
 
-          // Crisp Emerald Gridiron Turf & 10-Yard Lines
           g.fillStyle = '#1b6930';
           g.fillRect(0, 126, 512, 174);
           g.fillStyle = '#23803c';
@@ -1705,38 +1722,31 @@
             g.fillRect(x, 128, 4, 170);
           }
 
-          // Yellow Goalposts on Right Endzone
           g.fillStyle = '#f6c65b';
           g.fillRect(468, 138, 6, 42);
           g.fillRect(444, 134, 54, 5);
           g.fillRect(444, 86, 5, 50);
           g.fillRect(493, 86, 5, 50);
 
-          // Centerpiece GDFFL Orange Bear Crest Emblem
           g.drawImage(gdfflCrestSprite, 178, 12, 156, 148);
 
-          // GrizDen Orange-and-Charcoal Ball Carrier Breaking Through Tackle!
-          // Defender diving
           g.fillStyle = '#e8ecf2';
           g.fillRect(164, 218, 34, 16);
           g.fillStyle = '#1d3557';
           g.fillRect(194, 216, 14, 14);
 
-          // GrizDen Running Back (#24) stiff-arming toward endzone
-          g.fillStyle = '#e06824'; // GrizDen Orange Jersey
+          g.fillStyle = '#e06824';
           g.fillRect(246, 188, 28, 30);
-          g.fillStyle = '#14171d'; // Charcoal Helmet & Pants
+          g.fillStyle = '#14171d';
           g.fillRect(250, 170, 20, 18);
           g.fillRect(248, 218, 24, 20);
-          g.fillStyle = '#f6c65b'; // Facemask
+          g.fillStyle = '#f6c65b';
           g.fillRect(266, 176, 6, 8);
-          // Pigskin Football Tucked Tight
           g.fillStyle = '#7a3814';
           g.beginPath(); g.ellipse(274, 200, 11, 6, -0.3, 0, Math.PI * 2); g.fill();
           g.fillStyle = '#ffffff';
           g.fillRect(270, 199, 8, 2);
 
-          // Bottom Scoreboard Banner ("GRIZDEN MEMORIES • CHAMPIONSHIP SUNDAY")
           g.fillStyle = '#10131a';
           g.fillRect(56, 254, 400, 34);
           g.strokeStyle = '#e06824';
@@ -1756,7 +1766,6 @@
       const g = c.getContext('2d');
       PUZZLE_THEMES[themeIdx].draw(g);
 
-      // Subtle jigsaw cut lines across reference image
       g.strokeStyle = 'rgba(20, 16, 14, 0.35)';
       g.lineWidth = 2;
       for (let col = 1; col < 4; col++) {
@@ -1789,7 +1798,7 @@
 
     /* =========================================================================
        8. LEVEL 6: THE COFFEE TABLE ACTIVITY
-          (NON-INTERACTIVE STEAMING CUP OF TEA + 8-PIECE SHUFFLED JIGSAW PUZZLE)
+          (NON-INTERACTIVE STEAMING CUP OF TEA + 8-PIECE EDGE-SNAPPING PUZZLE)
        ========================================================================= */
     const coffeeTableGroup = new THREE.Group();
     coffeeTableGroup.position.set(0.68, 0, -0.92);
@@ -1825,7 +1834,6 @@
     teaMugGroup.position.set(-0.38, tableSurfaceY, -0.02);
     coffeeTableGroup.add(teaMugGroup);
 
-    // Cork/Wood Coaster & Ceramic Saucer
     const coaster = new THREE.Mesh(
       new THREE.CylinderGeometry(0.095, 0.098, 0.008, 14),
       new THREE.MeshLambertMaterial({ color: 0x8f5b34 })
@@ -1833,7 +1841,6 @@
     coaster.position.y = 0.004;
     teaMugGroup.add(coaster);
 
-    // Dusty-Mauve & Cream Ceramic Tea Mug
     const mugBody = new THREE.Mesh(
       new THREE.CylinderGeometry(0.062, 0.056, 0.115, 14),
       new THREE.MeshLambertMaterial({ color: 0xf5efe6 })
@@ -1848,7 +1855,6 @@
     mugBand.position.y = 0.095;
     teaMugGroup.add(mugBand);
 
-    // Hot Amber-Steeped Tea Liquid Inside Mug
     const teaSurface = new THREE.Mesh(
       new THREE.CircleGeometry(0.056, 14),
       new THREE.MeshLambertMaterial({ color: 0x8c3b14 })
@@ -1857,7 +1863,6 @@
     teaSurface.position.y = 0.116;
     teaMugGroup.add(teaSurface);
 
-    // C-Shaped Mug Handle
     const mugHandle = new THREE.Mesh(
       new THREE.TorusGeometry(0.034, 0.009, 6, 12, Math.PI),
       new THREE.MeshLambertMaterial({ color: 0xf5efe6 })
@@ -1866,7 +1871,6 @@
     mugHandle.position.set(0.060, 0.068, 0);
     teaMugGroup.add(mugHandle);
 
-    // Hanging Tea Bag String & Paper Tag
     const teaTag = new THREE.Mesh(
       new THREE.BoxGeometry(0.022, 0.026, 0.004),
       new THREE.MeshLambertMaterial({ color: 0xf6c65b })
@@ -1875,7 +1879,6 @@
     teaTag.rotation.y = 0.3;
     teaMugGroup.add(teaTag);
 
-    // Rising Animated Steam Wisps Above the Hot Tea
     const teaSteamWisps = [];
     const steamMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.42 });
     for (let s = 0; s < 7; s++) {
@@ -1886,53 +1889,36 @@
       teaSteamWisps.push(wisp);
     }
 
-    /* --- 8B. 8-PIECE SHUFFLED JIGSAW PUZZLE BOARD (RIGHT SIDE OF COFFEE TABLE) --- */
+    /* --- 8B. 8-PIECE SHUFFLED JIGSAW PUZZLE (INVISIBLE BACKEND SNAP GRID — NO VISUAL GHOST TRAY) --- */
     const PUZ_COLS = 4, PUZ_ROWS = 2;
-    const PIECE_W = 0.115, PIECE_D = 0.135;
-    const BOARD_W = PUZ_COLS * PIECE_W + 0.03;
-    const BOARD_D = PUZ_ROWS * PIECE_D + 0.03;
+    const PIECE_W = 0.125, PIECE_D = 0.145;
 
     let activePuzzleIndex = 0; // Starts with 0: Cozy Winter Cabin
 
+    // Invisible coordinate anchor group on the right side of the coffee table surface
     const puzzleBoardGroup = new THREE.Group();
-    puzzleBoardGroup.position.set(0.22, tableSurfaceY, -0.09);
+    puzzleBoardGroup.position.set(0.22, tableSurfaceY, -0.02);
     coffeeTableGroup.add(puzzleBoardGroup);
-
-    const trayBase = new THREE.Mesh(
-      new THREE.BoxGeometry(BOARD_W, 0.012, BOARD_D),
-      new THREE.MeshLambertMaterial({ color: 0x3b2212 })
-    );
-    trayBase.position.y = 0.006;
-    puzzleBoardGroup.add(trayBase);
-
-    const trayGuideMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.24 });
-    const trayGuidePlane = new THREE.Mesh(
-      new THREE.PlaneGeometry(PUZ_COLS * PIECE_W, PUZ_ROWS * PIECE_D),
-      trayGuideMat
-    );
-    trayGuidePlane.rotation.x = -Math.PI / 2;
-    trayGuidePlane.position.y = 0.013;
-    puzzleBoardGroup.add(trayGuidePlane);
 
     const puzzlePieces = [];
     const pieceSideMat = new THREE.MeshLambertMaterial({ color: 0xd9c7a3 });
 
-    // 8 Table Scatter Slots Around the Tray (pieces get shuffled into these!)
+    // 8 Scrambled Table Positions across the Coffee Table
     const tableScatterSlots = [
-      { x: -0.23, z:  0.22 },
-      { x: -0.07, z:  0.24 },
-      { x:  0.09, z:  0.22 },
-      { x:  0.25, z:  0.23 },
-      { x: -0.22, z:  0.35 },
-      { x: -0.06, z:  0.36 },
-      { x:  0.10, z:  0.35 },
-      { x:  0.26, z:  0.36 }
+      { x: -0.26, z: -0.21 },
+      { x: -0.08, z: -0.23 },
+      { x:  0.11, z: -0.22 },
+      { x:  0.27, z: -0.20 },
+      { x: -0.25, z:  0.21 },
+      { x: -0.07, z:  0.23 },
+      { x:  0.10, z:  0.22 },
+      { x:  0.26, z:  0.21 }
     ];
 
     for (let r = 0; r < PUZ_ROWS; r++) {
       for (let c = 0; c < PUZ_COLS; c++) {
         const pieceMesh = new THREE.Mesh(
-          new THREE.BoxGeometry(PIECE_W - 0.002, 0.014, PIECE_D - 0.002),
+          new THREE.BoxGeometry(PIECE_W, 0.014, PIECE_D),
           [pieceSideMat, pieceSideMat, new THREE.MeshLambertMaterial(), pieceSideMat, pieceSideMat, pieceSideMat]
         );
         const targetX = (c - (PUZ_COLS - 1) / 2) * PIECE_W;
@@ -1940,7 +1926,7 @@
         pieceMesh.userData = {
           col: c,
           row: r,
-          targetPos: new THREE.Vector3(targetX, 0.019, targetZ),
+          targetPos: new THREE.Vector3(targetX, 0.008, targetZ),
           snapped: false
         };
         puzzleBoardGroup.add(pieceMesh);
@@ -1952,12 +1938,7 @@
       activePuzzleIndex = themeIdx;
       const fullCanvas = buildPuzzleCanvasForTheme(themeIdx);
 
-      const ghostTex = new THREE.CanvasTexture(fullCanvas);
-      ghostTex.magFilter = THREE.LinearFilter;
-      trayGuideMat.map = ghostTex;
-      trayGuideMat.needsUpdate = true;
-
-      // Fisher-Yates shuffle the 8 scatter positions so pieces are genuinely scrambled on the table!
+      // Fisher-Yates shuffle the 8 scatter positions so pieces are genuinely scrambled on the table
       const shuffledSlots = tableScatterSlots.slice();
       for (let i = shuffledSlots.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
@@ -1984,8 +1965,8 @@
         p.material[2].needsUpdate = true;
 
         const slot = shuffledSlots[idx];
-        p.position.set(slot.x, 0.018, slot.z);
-        p.rotation.y = (Math.random() - 0.5) * 0.48;
+        p.position.set(slot.x, 0.008, slot.z);
+        p.rotation.y = (Math.random() - 0.5) * 0.45;
         p.userData.snapped = false;
       });
     }
@@ -2033,7 +2014,6 @@
     standTopPlank.position.set(0, 0.70, 0);
     entertainmentUnit.add(standTopPlank);
 
-    // Lower Cubby VHS Tapes (Left Side of Lower Shelf)
     for (let v = 0; v < 5; v++) {
       const vhs = new THREE.Mesh(
         new THREE.BoxGeometry(0.11, 0.22, 0.16),
@@ -2043,8 +2023,7 @@
       entertainmentUnit.add(vhs);
     }
 
-    // --- STACK OF 3 PUZZLE BOXES IN LOWER TV STAND BESIDE THE VHS/GAME BOXES ---
-    // Displays whichever 3 puzzles are NOT currently laid out on the coffee table!
+    // Stack of 3 Puzzle Boxes in Lower TV Stand Beside the VHS/Game Boxes
     const puzzleStackGroup = new THREE.Group();
     puzzleStackGroup.position.set(0.38, 0.08, 0.24);
     entertainmentUnit.add(puzzleStackGroup);
@@ -2058,7 +2037,7 @@
           new THREE.MeshLambertMaterial({ color: 0x222226 }),
           new THREE.MeshLambertMaterial({ color: 0x222226 }),
           new THREE.MeshLambertMaterial({ color: 0x222226 }),
-          new THREE.MeshLambertMaterial(), // Front spine label facing out toward room!
+          new THREE.MeshLambertMaterial(),
           new THREE.MeshLambertMaterial({ color: 0x222226 })
         ]
       );
@@ -2069,7 +2048,6 @@
     }
 
     function refreshTVStandPuzzleStack() {
-      // List the 3 themes not currently active on the coffee table
       const stackedThemes = PUZZLE_THEMES.filter((_, idx) => idx !== activePuzzleIndex);
       stackBoxMeshes.forEach((mesh, i) => {
         const th = stackedThemes[i];
@@ -2100,7 +2078,7 @@
       zoomToCoffeeTable();
     }
 
-    // SNES-style Console & Inserted 8-Bit Generic Football Cart (Upper Cubby)
+    // SNES-style Console & Inserted 8-Bit Generic Football Cart
     const snesConsoleGroup = new THREE.Group();
     snesConsoleGroup.position.set(-0.22, 0.365, 0.14);
     entertainmentUnit.add(snesConsoleGroup);
@@ -3125,7 +3103,7 @@
           if (frames < 48) {
             requestAnimationFrame(drawStaticFrame);
           } else {
-            window.location.href = GIFT_CONFIG.targetGameUrl;
+            navigateSafely(GIFT_CONFIG.targetGameUrl);
           }
         }
         drawStaticFrame();
@@ -3152,7 +3130,7 @@
         const pHits = raycaster.intersectObjects(loosePieces, false);
         if (pHits.length > 0) {
           draggedPuzzlePiece = pHits[0].object;
-          draggedPuzzlePiece.position.y = 0.036;
+          draggedPuzzlePiece.position.y = 0.026;
           draggedPuzzlePiece.rotation.y = 0;
           if (raycaster.ray.intersectPlane(dragPlane, dragIntersectPt)) {
             const localPt = puzzleBoardGroup.worldToLocal(dragIntersectPt.clone());
@@ -3179,7 +3157,7 @@
         if (raycaster.ray.intersectPlane(dragPlane, dragIntersectPt)) {
           const localPt = puzzleBoardGroup.worldToLocal(dragIntersectPt.clone());
           draggedPuzzlePiece.position.x = THREE.MathUtils.clamp(localPt.x + dragOffset.x, -0.34, 0.34);
-          draggedPuzzlePiece.position.z = THREE.MathUtils.clamp(localPt.z + dragOffset.z, -0.22, 0.44);
+          draggedPuzzlePiece.position.z = THREE.MathUtils.clamp(localPt.z + dragOffset.z, -0.26, 0.28);
         }
         return;
       }
@@ -3241,14 +3219,32 @@
         draggedPuzzlePiece = null;
         const distToSlot = Math.hypot(p.position.x - p.userData.targetPos.x, p.position.z - p.userData.targetPos.z);
 
-        if (distToSlot < 0.085 || totalDragDist < 12) {
+        // Check edge-to-edge neighbor proximity with any already-snapped adjacent piece
+        let adjacentSnapped = false;
+        for (const other of puzzlePieces) {
+          if (!other.userData.snapped || other === p) continue;
+          const dCol = Math.abs(other.userData.col - p.userData.col);
+          const dRow = Math.abs(other.userData.row - p.userData.row);
+          if ((dCol === 1 && dRow === 0) || (dCol === 0 && dRow === 1)) {
+            const expectedOffsetX = (p.userData.col - other.userData.col) * PIECE_W;
+            const expectedOffsetZ = (p.userData.row - other.userData.row) * PIECE_D;
+            const actualOffsetX = p.position.x - other.position.x;
+            const actualOffsetZ = p.position.z - other.position.z;
+            if (Math.hypot(actualOffsetX - expectedOffsetX, actualOffsetZ - expectedOffsetZ) < 0.095) {
+              adjacentSnapped = true;
+              break;
+            }
+          }
+        }
+
+        if (distToSlot < 0.09 || adjacentSnapped || totalDragDist < 12) {
           p.position.copy(p.userData.targetPos);
           p.rotation.y = 0;
           p.userData.snapped = true;
           const allDone = puzzlePieces.every(item => item.userData.snapped);
           AudioFX.puzzleSnap(allDone);
         } else {
-          p.position.y = 0.018;
+          p.position.y = 0.008;
         }
         return;
       }

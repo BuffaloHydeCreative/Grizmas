@@ -1,1 +1,3570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>December 25, 1997 — 09 GrizDen Way</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --gold: #f6c65b;
+      --cream: #f7f1e3;
+      --berry: #b8292f;
+      --beige: #D3C5B0;
+      --panel: rgba(22, 16, 14, 0.88);
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      touch-action: none;
+      background: #0d0908;
+      font-family: 'Courier New', Courier, monospace;
+      color: var(--cream);
+    }
+    #webgl-container {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      touch-action: none;
+    }
 
+    /* Minimal Diegetic HUD — Zero Unwrapping Instructions */
+    #hud {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(14px, env(safe-area-inset-top)) 16px max(18px, env(safe-area-inset-bottom)) 16px;
+    }
+    .hud-top {
+      display: flex;
+      justify-content: flex-end;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .sound-pill {
+      pointer-events: auto;
+      background: var(--panel);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: var(--cream);
+      padding: 7px 11px;
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    /* Bottom Controls & Gift Tag */
+    .hud-bottom {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+    }
+    #gift-tag-card {
+      background: rgba(247, 241, 227, 0.96);
+      color: #261c16;
+      border: 2px solid var(--berry);
+      border-radius: 5px;
+      padding: 9px 18px;
+      min-width: 210px;
+      max-width: 310px;
+      text-align: left;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
+      display: none;
+      position: relative;
+    }
+    #gift-tag-card::before {
+      content: "";
+      position: absolute;
+      left: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #261c16;
+      border: 1px solid var(--berry);
+    }
+    .tag-row {
+      padding-left: 10px;
+      font-size: 13px;
+      font-weight: bold;
+      letter-spacing: 0.4px;
+      line-height: 1.55;
+    }
+    .tag-label {
+      color: var(--berry);
+    }
+
+    .action-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      justify-content: center;
+    }
+    .diegetic-btn {
+      pointer-events: auto;
+      display: none;
+      background: rgba(28, 22, 20, 0.92);
+      color: #f7f1e3;
+      border: 1px solid rgba(246, 198, 91, 0.55);
+      padding: 8px 15px;
+      border-radius: 14px;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65);
+    }
+    .diegetic-btn:active {
+      transform: scale(0.96);
+    }
+    #rerack-btn {
+      border-color: #48e8e0;
+      color: #a8fff9;
+    }
+
+    /* Parody VHS Sleeve Close-Up Modal (Non-Watchable Easter Egg) */
+    #vhs-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 35;
+      background: rgba(10, 8, 7, 0.82);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .vhs-sleeve-card {
+      width: 100%;
+      max-width: 360px;
+      background: #1a1817;
+      border: 3px solid var(--gold);
+      border-radius: 8px;
+      padding: 14px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      color: var(--cream);
+    }
+    .vhs-top-strip {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 10px;
+      color: var(--gold);
+      letter-spacing: 1px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+      padding-bottom: 6px;
+    }
+    #vhs-art-canvas {
+      width: 100%;
+      aspect-ratio: 3 / 2;
+      background: #0d1015;
+      border: 2px solid #3c3732;
+      image-rendering: pixelated;
+      display: block;
+    }
+    .vhs-title {
+      font-size: 16px;
+      font-weight: bold;
+      color: #ffffff;
+      letter-spacing: 0.5px;
+    }
+    .vhs-tagline {
+      font-size: 12px;
+      font-style: italic;
+      color: #f6c65b;
+    }
+    .vhs-synopsis {
+      font-size: 11px;
+      line-height: 1.5;
+      color: #d6cfc2;
+      background: rgba(0, 0, 0, 0.35);
+      padding: 8px 10px;
+      border-radius: 4px;
+      border-left: 3px solid var(--berry);
+    }
+    .vhs-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      color: #9e9689;
+    }
+    #btn-close-vhs {
+      align-self: center;
+      margin-top: 2px;
+      background: var(--berry);
+      color: #fff;
+      border: 1px solid var(--gold);
+      padding: 8px 18px;
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    /* Full-Viewport CRT Input-Switch Static Layer */
+    #crt-transition-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: none;
+      background: #000;
+      overflow: hidden;
+    }
+    #static-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      image-rendering: pixelated;
+    }
+    #osd-channel {
+      position: absolute;
+      top: max(26px, env(safe-area-inset-top));
+      left: 28px;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 22px;
+      font-weight: bold;
+      color: #39ff14;
+      text-shadow: 2px 2px 0 #000;
+      letter-spacing: 2px;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="webgl-container"></div>
+
+  <!-- Minimal Touch HUD -->
+  <div id="hud">
+    <div class="hud-top">
+      <div class="sound-pill" id="btn-sound" role="button">SOUND: ON</div>
+    </div>
+
+    <div class="hud-bottom">
+      <div id="gift-tag-card">
+        <div class="tag-row"><span class="tag-label">TO:</span> <span id="tag-to-val"></span></div>
+        <div class="tag-row"><span class="tag-label">FROM:</span> <span id="tag-from-val"></span></div>
+      </div>
+      <div class="action-row">
+        <div class="diegetic-btn" id="rerack-btn" role="button">↻ RE-RACK</div>
+        <div class="diegetic-btn" id="back-room-btn" role="button">▼ BACK</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Parody VHS Sleeve Close-Up Inspector (Easter Egg Only) -->
+  <div id="vhs-modal">
+    <div class="vhs-sleeve-card">
+      <div class="vhs-top-strip">
+        <span>GRIZDEN HOME VIDEO • VHS</span>
+        <span>HI-FI STEREO</span>
+      </div>
+      <canvas id="vhs-art-canvas" width="240" height="160"></canvas>
+      <div class="vhs-title" id="vhs-modal-title">JURASSIC BEAR</div>
+      <div class="vhs-tagline" id="vhs-modal-tagline">"65 million years in the mauling."</div>
+      <div class="vhs-synopsis" id="vhs-modal-synopsis"></div>
+      <div class="vhs-meta">
+        <span id="vhs-modal-rating">RATED PG-13</span>
+        <span>1997 COLLECTOR SLEEVE</span>
+      </div>
+      <button id="btn-close-vhs">PUT BACK ON SHELF</button>
+    </div>
+  </div>
+
+  <!-- Full-Screen CRT Input-Switch Static Transition -->
+  <div id="crt-transition-layer">
+    <canvas id="static-canvas" width="240" height="180"></canvas>
+    <div id="osd-channel">CH 01 • GAME INPUT</div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    /* =========================================================================
+       1. PERSONALIZED GIFT CONFIGURATION — 09 GRIZDEN WAY (KEL)
+       ========================================================================= */
+    const GIFT_CONFIG = {
+      giftNumber: 9,
+      address: "09 GrizDen Way",
+      recipientName: "KEL — WHEN DA BREES ERTZ",
+      fromName: "BUFFALOHYDE CREATIVE",
+      roomAccentHex: "#D3C5B0",                                  // Bungalow Beige
+      tubePrimaryColor: "#7a2429",                               // Deep Burgundy Velvet Tube
+      tubeStripeColor: "#D3C5B0",                                // Bungalow Beige Satin Stripe
+      ribbonColor: "#f6c65b",                                    // Gold Satin Bow
+      targetGameUrl: "https://buffalohydecreative.github.io/TackleFootball/"
+    };
+
+    document.getElementById('tag-to-val').textContent = GIFT_CONFIG.recipientName;
+    document.getElementById('tag-from-val').textContent = GIFT_CONFIG.fromName;
+
+    /* =========================================================================
+       2. PARODY VHS EASTER EGG CATALOG (NON-WATCHABLE SLEEVE INSPECTOR)
+       ========================================================================= */
+    const PARODY_VHS_LIST = [
+      {
+        id: "VHS-01",
+        spineColor: "#1b4d2e",
+        accentColor: "#e6c229",
+        title: "JURASSIC BEAR",
+        tagline: '"65 million years in the mauling."',
+        rating: "RATED PG-13 • 127 MIN",
+        artType: "jurassic",
+        synopsis: "An eccentric billionaire clones prehistoric Kodiaks from fossilized amber on a remote northern island—until the electric salmon fences fail during a thunderstorm."
+      },
+      {
+        id: "VHS-02",
+        spineColor: "#1e1c1a",
+        accentColor: "#d92b2b",
+        title: "PULP HIBERNATION",
+        tagline: '"Two hitmen, one cave, zero honey."',
+        rating: "RATED R • 154 MIN",
+        artType: "pulp",
+        synopsis: "Two sharp-suited grizzlies debate Royale-with-Salmon burgers and guard a glowing briefcase across intertwined crime stories before winter naptime."
+      },
+      {
+        id: "VHS-03",
+        spineColor: "#b84a14",
+        accentColor: "#f6c65b",
+        title: "THE BEAR KING",
+        tagline: '"Everything the pine forest touches is our den."',
+        rating: "RATED G • 88 MIN",
+        artType: "king",
+        synopsis: "Held aloft atop Pride Rock in the Rockies, young cub Simbear must reclaim Timberland from his scheming uncle Scarclaw with two woodland buddies."
+      },
+      {
+        id: "VHS-04",
+        spineColor: "#263b52",
+        accentColor: "#D3C5B0",
+        title: "GRIZWILL HUNTING",
+        tagline: '"How do you like them berries?"',
+        rating: "RATED R • 126 MIN",
+        artType: "hunting",
+        synopsis: "A self-taught South Boston grizzly mopping floors at MIT solves impossible chalkboard calculus proofs between hibernation shifts and park-bench therapy."
+      },
+      {
+        id: "VHS-05",
+        spineColor: "#2b3038",
+        accentColor: "#48a8e8",
+        title: "TERMINATOR 2: GRIZZLY DAY",
+        tagline: '"Hasta la vista, Yogi."',
+        rating: "RATED R • 137 MIN",
+        artType: "t2",
+        synopsis: "A cybernetic T-800 Grizzly in leather shades rides a Harley to protect humanity from a liquid-honey T-1000 sent back from 2029."
+      }
+    ];
+
+    /* =========================================================================
+       3. EMBEDDED 16-BIT SNES LOGO ENGINES (GDFFL CREST + BUFFALOHYDE SUB-BRAND)
+       ========================================================================= */
+    const BAYER_4X4 = [
+      [ 0,  8,  2, 10],
+      [12,  4, 14,  6],
+      [ 3, 11,  1,  9],
+      [15,  7, 13,  5]
+    ];
+
+    function q555(v) {
+      const clamped = v < 0 ? 0 : (v > 255 ? 255 : v);
+      const fiveBit = Math.round((clamped / 255) * 31);
+      return Math.round((fiveBit / 31) * 255);
+    }
+
+    function bayerThreshold(px, py) {
+      return (BAYER_4X4[py & 3][px & 3] / 16.0) - 0.5;
+    }
+
+    function samplePaletteRamp(ramp, t, px, py, ditherStrength = 0.65) {
+      const maxIdx = ramp.length - 1;
+      const scaled = Math.max(0, Math.min(maxIdx, t * maxIdx + bayerThreshold(px, py) * ditherStrength));
+      const idx = Math.max(0, Math.min(maxIdx, Math.round(scaled)));
+      return ramp[idx];
+    }
+
+    function generateGDFFLCrestCanvas(W = 224, H = 214) {
+      const c = document.createElement('canvas');
+      c.width = W; c.height = H;
+      const ctx = c.getContext('2d');
+
+      const CANON_W = 384, CANON_H = 368, CX = 192, Y_TOP = 24, SH = 316, SW = 162;
+      const PALETTE = {
+        outline: [12, 14, 18],
+        chrome: [[68,74,82],[98,105,114],[136,143,152],[168,175,184],[204,210,218],[234,240,246],[252,254,255]],
+        pearl: [[164,170,178],[198,204,212],[226,231,236],[244,248,252]],
+        charcoal: [[18,20,24],[26,29,34],[34,38,45],[46,52,62]],
+        orange: [[132,44,10],[168,60,16],[198,78,22],[222,98,32],[240,120,44],[250,152,68]],
+        rayLight: [[198,204,210],[214,219,225],[228,232,237],[240,244,248]],
+        rayGrey: [[118,124,132],[134,140,148],[148,155,163],[164,170,178]],
+        fang: [[182,192,204],[224,232,240],[248,252,255]]
+      };
+
+      function sdPolygon(px, py, v) {
+        const n = v.length;
+        let d = (px - v[0][0]) ** 2 + (py - v[0][1]) ** 2;
+        let s = 1.0;
+        for (let i = 0, j = n - 1; i < n; j = i++) {
+          const ex = v[j][0] - v[i][0], ey = v[j][1] - v[i][1];
+          const wx = px - v[i][0], wy = py - v[i][1];
+          const denom = ex * ex + ey * ey;
+          const t = denom > 1e-6 ? Math.max(0, Math.min(1, (wx * ex + wy * ey) / denom)) : 0;
+          const bx = wx - ex * t, by = wy - ey * t;
+          const distSq = bx * bx + by * by;
+          if (distSq < d) d = distSq;
+          const c1 = py >= v[i][1], c2 = py < v[j][1], c3 = ex * wy > ey * wx;
+          if ((c1 && c2 && c3) || (!c1 && !c2 && !c3)) s = -s;
+        }
+        return s * Math.sqrt(d);
+      }
+      function sdBox(px, py, x0, y0, x1, y1) {
+        const cx = (x0 + x1) * 0.5, cy = (y0 + y1) * 0.5;
+        const hx = (x1 - x0) * 0.5, hy = (y1 - y0) * 0.5;
+        const dx = Math.abs(px - cx) - hx, dy = Math.abs(py - cy) - hy;
+        return Math.hypot(Math.max(dx, 0), Math.max(dy, 0)) + Math.min(Math.max(dx, dy), 0);
+      }
+      function sdCircle(px, py, cx, cy, r) { return Math.hypot(px - cx, py - cy) - r; }
+      function sdEllipseApprox(px, py, cx, cy, rx, ry, angle = 0) {
+        const dx = px - cx, dy = py - cy;
+        const cs = Math.cos(-angle), sn = Math.sin(-angle);
+        const lx = (dx * cs - dy * sn) / rx, ly = (dx * sn + dy * cs) / ry;
+        return (Math.hypot(lx, ly) - 1.0) * Math.min(rx, ry);
+      }
+      function sdTaperedCapsule(px, py, ax, ay, bx, by, ra, rb) {
+        const pax = px - ax, pay = py - ay, bax = bx - ax, bay = by - ay;
+        const denom = bax * bax + bay * bay;
+        const h = denom > 1e-6 ? Math.max(0, Math.min(1, (pax * bax + pay * bay) / denom)) : 0;
+        return Math.hypot(pax - bax * h, pay - bay * h) - (ra + (rb - ra) * h);
+      }
+      function smin(a, b, k) {
+        const h = Math.max(k - Math.abs(a - b), 0.0) / k;
+        return Math.min(a, b) - h * h * k * 0.25;
+      }
+
+      const shieldPoly = [];
+      for (let i = 0; i <= 22; i++) {
+        const u = -1 + (2 * i) / 22;
+        shieldPoly.push([u * 140, 21.0 * (u * u)]);
+      }
+      const waistY = 170;
+      shieldPoly.push([162, waistY]);
+      for (let i = 1; i <= 26; i++) {
+        const t = i / 26;
+        shieldPoly.push([SW * (1.0 - Math.pow(t, 1.33)), waistY + (SH - waistY) * t]);
+      }
+      for (let i = 25; i >= 0; i--) {
+        const t = i / 26;
+        shieldPoly.push([-SW * (1.0 - Math.pow(t, 1.33)), waistY + (SH - waistY) * t]);
+      }
+
+      const upperBannerPoly = [];
+      for (let i = 0; i <= 18; i++) {
+        const u = -1 + (2 * i) / 18;
+        upperBannerPoly.push([u * 118, 24.5 + 14.5 * (u * u)]);
+      }
+      for (let i = 18; i >= 0; i--) {
+        const u = -1 + (2 * i) / 18;
+        upperBannerPoly.push([u * 126, 76.5 + 14.5 * (u * u)]);
+      }
+
+      const lowerBasinPoly = [];
+      const lbStartY = 179.0, lbBotY = 294.0;
+      for (let i = 0; i <= 20; i++) {
+        const u = -1 + (2 * i) / 20;
+        lowerBasinPoly.push([u * 135.5, 155.0 + (lbStartY - 155.0) * (u * u)]);
+      }
+      for (let i = 1; i <= 22; i++) {
+        const t = i / 22;
+        lowerBasinPoly.push([135.5 * (1.0 - Math.pow(t, 1.29)), lbStartY + (lbBotY - lbStartY) * t]);
+      }
+      for (let i = 21; i >= 1; i--) {
+        const t = i / 22;
+        lowerBasinPoly.push([-135.5 * (1.0 - Math.pow(t, 1.29)), lbStartY + (lbBotY - lbStartY) * t]);
+      }
+
+      const bearFacePoly = [[0,12.5],[27,15.5],[39.5,31],[38.5,63],[0,92.5],[-38.5,63],[-39.5,31],[-27,15.5]];
+      const bearLeftEyePoly = [[-6.5,36.5],[-21.5,36.5],[-13.5,48.5]];
+      const bearRightEyePoly = [[6.5,36.5],[21.5,36.5],[13.5,48.5]];
+      const bearNoseOuterPoly = [[0,46.5],[12,51.5],[0,62.5],[-12,51.5]];
+      const bearNoseInnerPoly = [[0,49.0],[9.0,52.2],[0,59.8],[-9.0,52.2]];
+      const bearMouthOuterPoly = [[0,64.0],[13.5,73.5],[0,83.0],[-13.5,73.5]];
+      const bearMouthInnerPoly = [[0,66.4],[10.6,73.5],[0,80.6],[-10.6,73.5]];
+      const letterDOuter = [[-75.5,0],[-19.5,0],[-19.5,8.0],[-62.0,50.0],[-75.5,50.0]];
+      const letterDInner = [[-63.0,11.5],[-36.5,11.5],[-63.0,36.8]];
+      const letterGSpur = [[-108.0,20.5],[-84.0,20.5],[-84.0,31.5],[-114.5,31.5]];
+
+      const footballPoly = [];
+      const fbCos = Math.cos(-0.67), fbSin = Math.sin(-0.67);
+      for (let i = 0; i < 26; i++) {
+        const th = (i / 26) * Math.PI * 2;
+        const u = Math.cos(th), side = Math.sin(th) >= 0 ? 1 : -1;
+        const lx = u * 15.6;
+        const ly = side * Math.pow(Math.max(0, 1 - u * u), 0.72) * Math.abs(Math.sin(th)) * 8.8;
+        footballPoly.push([-53.0 + lx * fbCos - ly * fbSin, 176.0 + lx * fbSin + ly * fbCos]);
+      }
+      const qbTorsoPoly = [[-31,207],[-2,196],[33,201],[23,228],[19,248],[25,292],[-26,292],[-22,266],[-15,248],[-19,230]];
+
+      function evalBearHeadSDF(x, y) {
+        return Math.min(sdPolygon(x, y, bearFacePoly), sdCircle(x, y, -32.5, 19.0, 11.2), sdCircle(x, y, 32.5, 19.0, 11.2));
+      }
+      function evalBearPawSDF(x, y) {
+        const dx = Math.abs(x) - 76.5, dy = y - 60.5;
+        const cs = Math.cos(0.20), sn = Math.sin(0.20);
+        const lx = dx * cs - dy * sn, ly = dx * sn + dy * cs;
+        let dPalm = smin(sdEllipseApprox(lx, ly, 0.0, 5.8, 7.6, 5.0, 0), Math.min(sdCircle(lx, ly, -5.0, 6.8, 4.2), sdCircle(lx, ly, 5.0, 6.8, 4.2)), 2.5);
+        dPalm = Math.max(dPalm, -sdCircle(lx, ly, 0.0, 13.0, 4.8));
+        let dToes = 999;
+        [-0.62, -0.31, 0.0, 0.31, 0.62].forEach(fa => {
+          const sinA = Math.sin(fa), cosA = Math.cos(fa);
+          const tx = sinA * 11.2, ty = 5.5 - cosA * 9.8;
+          const dToe = sdEllipseApprox(lx, ly, tx, ty, 2.05, 3.0, fa * 0.85);
+          const dClaw = sdTaperedCapsule(lx, ly, tx + sinA * 2.8, ty - cosA * 2.8, tx + sinA * 8.2, ty - cosA * 8.0, 1.35, 0.25);
+          dToes = Math.min(dToes, dToe, dClaw);
+        });
+        return Math.min(dPalm, dToes);
+      }
+      function evalGDFFLWordmarkSDF(x, y) {
+        if (y < 90 || y > 174 || Math.abs(x) > 146) return 20;
+        const u = x / 136.0;
+        const yTopBand = 96.5 + 15.5 * (u * u), yBotBand = 142.0 + 25.0 * (u * u);
+        const bandH = yBotBand - yTopBand;
+        const ly = ((y - yTopBand) / bandH) * 50.0;
+        if (ly < -8 || ly > 58) return 15;
+        const lx = x / (1.0 + 0.045 * ((ly / 50.0) - 0.5));
+        let d = 999;
+        if (lx < -76) {
+          d = Math.min(d, sdBox(lx, ly, -135, 0, -122, 50), sdBox(lx, ly, -135, 0, -84, 11.5), sdBox(lx, ly, -135, 38.5, -84, 50), sdBox(lx, ly, -96.5, 20.5, -84, 50), sdPolygon(lx, ly, letterGSpur));
+        }
+        if (lx > -83 && lx < -12) {
+          d = Math.min(d, Math.max(sdPolygon(lx, ly, letterDOuter), -sdPolygon(lx, ly, letterDInner)));
+        }
+        if (lx > -23 && lx < 36) {
+          d = Math.min(d, sdBox(lx, ly, -15, 0, -2.2, 50), sdBox(lx, ly, -15, 0, 29, 11.5), sdBox(lx, ly, -15, 20, 21, 30.8));
+        }
+        if (lx > 28 && lx < 88) {
+          d = Math.min(d, sdBox(lx, ly, 36, 0, 48.8, 50), sdBox(lx, ly, 36, 0, 80, 11.5), sdBox(lx, ly, 36, 20, 72, 30.8));
+        }
+        if (lx > 79) {
+          d = Math.min(d, sdBox(lx, ly, 87, 0, 100, 50), sdBox(lx, ly, 87, 38.5, 135, 50));
+        }
+        return d * (bandH / 50.0);
+      }
+      function evalQuarterbackSDF(x, y) {
+        if (y < 154 || y > 296 || Math.abs(x) > 88) return { d: 20, isBall: false };
+        let dBody = smin(sdEllipseApprox(x, y, -2.0, 175.5, 11.4, 14.4, 0.08), sdTaperedCapsule(x, y, -2.0, 185.0, -2.5, 199.0, 7.0, 8.2), 3.0);
+        dBody = smin(dBody, sdPolygon(x, y, qbTorsoPoly) - 2.2, 4.0);
+        dBody = smin(dBody, sdTaperedCapsule(x, y, -4.0, 198.0, -35.0, 206.5, 9.5, 8.2), 4.5);
+        dBody = smin(dBody, sdTaperedCapsule(x, y, 3.0, 196.5, 37.0, 200.0, 10.2, 8.8), 4.5);
+        dBody = smin(dBody, sdTaperedCapsule(x, y, -16.0, 254.0, -23.0, 272.0, 4.5, 5.5), 3.0);
+        dBody = smin(dBody, sdTaperedCapsule(x, y, -35.0, 206.5, -64.0, 210.5, 8.0, 6.2), 3.2);
+        dBody = smin(dBody, sdTaperedCapsule(x, y, -64.0, 210.5, -57.0, 186.5, 6.0, 4.3), 2.2);
+        dBody = smin(dBody, sdTaperedCapsule(x, y, -57.0, 186.5, -50.5, 181.5, 4.5, 3.6), 2.0);
+        dBody = smin(dBody, sdTaperedCapsule(x, y, 37.0, 200.0, 71.5, 204.5, 8.6, 6.0), 3.2);
+        dBody = smin(dBody, sdTaperedCapsule(x, y, 71.5, 204.5, 45.0, 179.0, 5.8, 4.1), 2.2);
+        dBody = smin(dBody, sdCircle(x, y, 39.0, 175.5, 4.8), 2.5);
+        const dFingers = Math.min(
+          sdTaperedCapsule(x, y, 36.5, 177.5, 24.5, 181.0, 2.1, 1.15),
+          sdTaperedCapsule(x, y, 35.5, 173.5, 23.5, 169.0, 1.9, 1.05),
+          sdTaperedCapsule(x, y, 37.0, 171.5, 26.8, 163.0, 1.9, 1.05),
+          sdTaperedCapsule(x, y, 39.0, 170.8, 32.5, 161.5, 1.8, 1.0),
+          sdTaperedCapsule(x, y, 41.5, 171.8, 39.5, 163.5, 1.6, 0.95)
+        );
+        dBody = Math.min(dBody, dFingers);
+        const dBall = sdPolygon(x, y, footballPoly);
+        return { d: Math.min(dBody, dBall), isBall: dBall < dBody };
+      }
+
+      const imgData = ctx.createImageData(W, H);
+      const data = imgData.data;
+      const scaleX = CANON_W / W, scaleY = CANON_H / H, pxScale = (scaleX + scaleY) * 0.5;
+
+      for (let py = 0; py < H; py++) {
+        const y = (py + 0.5) * scaleY - Y_TOP;
+        for (let px = 0; px < W; px++) {
+          const x = (px + 0.5) * scaleX - CX;
+          const outIdx = (py * W + px) * 4;
+          const dShield = sdPolygon(x, y, shieldPoly);
+          const dBear = (y >= 4 && y <= 98 && Math.abs(x) <= 50) ? evalBearHeadSDF(x, y) : 50;
+          const dOuterEnvelope = Math.min(dShield, dBear - 3.6);
+          if (dOuterEnvelope >= 1.8 * pxScale) continue;
+
+          let rgb = PALETTE.outline;
+          if (dShield < 0 || dBear < 2.2) {
+            if (dShield >= -7.4) {
+              const dR = sdPolygon(x + 1.2, y, shieldPoly), dD = sdPolygon(x, y + 1.2, shieldPoly);
+              const nx = dR - dShield, ny = dD - dShield, nLen = Math.hypot(nx, ny) || 1;
+              const light = ((-nx * 0.55 - ny * 0.83) / nLen) * 0.5 + 0.5;
+              let rimT = light * 0.72 + (1.0 - y / SH) * 0.22;
+              if (dShield > -1.8) rimT += 0.16 * light;
+              if (dShield < -5.8) rimT -= 0.22;
+              rgb = samplePaletteRamp(PALETTE.chrome, rimT, px, py, 0.55);
+            } else if (dShield >= -9.2) {
+              rgb = PALETTE.outline;
+            } else {
+              rgb = samplePaletteRamp(PALETTE.charcoal, 0.28 + (1.0 - y / SH) * 0.22 - (Math.abs(x) / SW) * 0.12, px, py, 0.5);
+            }
+
+            if (y >= 18 && y <= 96 && Math.abs(x) <= 132) {
+              const dUB = sdPolygon(x, y, upperBannerPoly);
+              if (dUB < 1.3) {
+                if (dUB >= 0) rgb = PALETTE.outline;
+                else if (dUB >= -4.2) rgb = samplePaletteRamp(PALETTE.chrome, y < 52 ? 0.66 : 0.38, px, py, 0.45);
+                else if (dUB >= -8.2) rgb = samplePaletteRamp(PALETTE.pearl, y < 56 ? 0.88 : 0.58, px, py, 0.35);
+                else if (dUB >= -9.6) rgb = PALETTE.orange[0];
+                else {
+                  rgb = samplePaletteRamp(PALETTE.orange, 0.78 - ((y - 30) / 56.0) * 0.42, px, py, 0.65);
+                  if (Math.abs(x) > 44 && Math.abs(x) < 108) {
+                    const dPaw = evalBearPawSDF(x, y);
+                    if (dPaw < 0) {
+                      const dPawShift = evalBearPawSDF(x + 0.9, y + 0.9);
+                      rgb = samplePaletteRamp(PALETTE.charcoal, (dPaw > -1.4 && dPawShift < dPaw) ? 0.72 : 0.25, px, py, 0.35);
+                    } else if (dPaw < 1.2 && y > 56) rgb = PALETTE.orange[1];
+                  }
+                }
+              }
+            }
+
+            if (y >= 150 && y <= 298 && Math.abs(x) <= 142) {
+              const dLB = sdPolygon(x, y, lowerBasinPoly);
+              if (dLB < 1.4) {
+                if (dLB >= 0) rgb = PALETTE.outline;
+                else if (dLB >= -4.2) rgb = samplePaletteRamp(PALETTE.chrome, (y < 185 || x < 0) ? 0.58 : 0.35, px, py, 0.45);
+                else if (dLB >= -7.8) rgb = samplePaletteRamp(PALETTE.pearl, y < 195 ? 0.92 : 0.66, px, py, 0.35);
+                else {
+                  const dy = Math.max(0, y - 155.0);
+                  const spread = 1.0 + 0.0118 * dy + 0.000092 * dy * dy;
+                  const laneCoord = Math.abs(x) / spread;
+                  const isGreyRay = (laneCoord >= 21.5 && laneCoord <= 39.5) || (laneCoord >= 55.0 && laneCoord <= 78.5);
+                  const radialFade = 0.88 - (dy / 138.0) * 0.45;
+                  rgb = isGreyRay
+                    ? samplePaletteRamp(PALETTE.rayGrey, radialFade, px, py, 0.65)
+                    : samplePaletteRamp(PALETTE.rayLight, radialFade + 0.08, px, py, 0.6);
+                  if (dLB > -9.3 && y < 188) rgb = PALETTE.rayGrey[0];
+
+                  const qb = evalQuarterbackSDF(x, y);
+                  if (qb.d < 0.85 * pxScale) {
+                    if (qb.d >= -0.85 * pxScale) rgb = PALETTE.orange[0];
+                    else {
+                      const qbR = evalQuarterbackSDF(x + 1.4, y + 1.4).d;
+                      let qbShade = 0.62 - ((y - 165.0) / 125.0) * 0.26 - (x / 160.0) * 0.08 + ((qb.d > -3.2 && qbR > qb.d + 0.6) ? 0.26 : 0);
+                      if (qb.isBall && qb.d > -3.5 && y < 176) qbShade += 0.22;
+                      rgb = samplePaletteRamp(PALETTE.orange, qbShade, px, py, 0.55);
+                    }
+                  }
+                }
+              }
+            }
+
+            if (y >= 92 && y <= 172 && Math.abs(x) <= 145) {
+              const dTxt = evalGDFFLWordmarkSDF(x, y);
+              if (dTxt < 0) {
+                const dTxtR = evalGDFFLWordmarkSDF(x + 1.1, y), dTxtD = evalGDFFLWordmarkSDF(x, y + 1.1);
+                const tnx = dTxtR - dTxt, tny = dTxtD - dTxt, tnLen = Math.hypot(tnx, tny) || 1;
+                const bevelLight = ((-tnx * 0.52 - tny * 0.85) / tnLen) * 0.5 + 0.5;
+                const u = x / 136.0;
+                const yTopBand = 96.5 + 15.5 * (u * u), yBotBand = 142.0 + 25.0 * (u * u);
+                const vNorm = (y - yTopBand) / (yBotBand - yTopBand);
+                let chromeT = vNorm < 0.48 ? (0.82 - vNorm * 0.52) : (vNorm < 0.58 ? 0.28 : 0.36 + (vNorm - 0.58) * 0.62);
+                if (dTxt > -2.1) chromeT = bevelLight * 0.88 + 0.08;
+                rgb = samplePaletteRamp(PALETTE.chrome, chromeT, px, py, 0.48);
+              } else if (evalGDFFLWordmarkSDF(x - 1.8, y - 2.0) < 0 && dTxt < 2.8) {
+                rgb = PALETTE.outline;
+              }
+            }
+
+            if (dBear < 3.8) {
+              if (dBear >= 1.6) {
+                if (y < 36 || y > 74) rgb = samplePaletteRamp(PALETTE.chrome, y < 36 ? 0.68 : 0.42, px, py, 0.4);
+              } else if (dBear >= -2.5) {
+                rgb = PALETTE.charcoal[0];
+              } else {
+                const dEarInnerL = sdCircle(x, y, -32.5, 19.0, 6.2), dEarInnerR = sdCircle(x, y, 32.5, 19.0, 6.2);
+                const dFaceCore = sdPolygon(x, y, bearFacePoly);
+                const isLeft = x < 0;
+                const furShade = 0.76 - ((y - 14.0) / 78.0) * 0.36 + (Math.abs(x) / 42.0) * 0.08;
+                rgb = isLeft
+                  ? samplePaletteRamp(PALETTE.orange, furShade, px, py, 0.55)
+                  : samplePaletteRamp(PALETTE.charcoal, 0.25 + (1.0 - (y - 14.0) / 78.0) * 0.42 * (x > 26 ? 1.15 : 0.7), px, py, 0.55);
+
+                if (dEarInnerL < 0 && dFaceCore > -1.2) rgb = PALETTE.charcoal[1];
+                if (dEarInnerR < 0 && dFaceCore > -1.2) rgb = samplePaletteRamp(PALETTE.orange, 0.65, px, py, 0.4);
+
+                if (isLeft) {
+                  if (sdBox(x, y, -26.5, 33.2, -3.0, 37.8) < 0 || sdPolygon(x, y, bearLeftEyePoly) < 0) rgb = PALETTE.charcoal[1];
+                } else {
+                  if (sdBox(x, y, 2.5, 33.2, 26.5, 37.8) < 0 || sdBox(x, y, 0.0, 33.2, 5.2, 43.5) < 0 || sdPolygon(x, y, bearRightEyePoly) < 0) {
+                    rgb = samplePaletteRamp(PALETTE.orange, 0.68, px, py, 0.45);
+                  }
+                }
+
+                if (sdPolygon(x, y, bearNoseOuterPoly) < 0) {
+                  if (isLeft) rgb = PALETTE.charcoal[1];
+                  else rgb = sdPolygon(x, y, bearNoseInnerPoly) >= 0 ? samplePaletteRamp(PALETTE.orange, 0.65, px, py, 0.4) : PALETTE.charcoal[0];
+                }
+
+                if (sdPolygon(x, y, bearMouthOuterPoly) < 0) {
+                  if (sdPolygon(x, y, bearMouthInnerPoly) >= 0) {
+                    rgb = isLeft ? PALETTE.charcoal[0] : samplePaletteRamp(PALETTE.orange, 0.62, px, py, 0.35);
+                  } else {
+                    rgb = PALETTE.outline;
+                    const ax = Math.abs(x);
+                    const topToothY = 67.2 + ax * 0.55, botToothY = 79.8 - ax * 0.55;
+                    if ((ax < 7.2 && y >= topToothY - 1.6 && y <= topToothY + 1.9) || (ax < 7.2 && y >= botToothY - 1.9 && y <= botToothY + 1.6)) {
+                      rgb = samplePaletteRamp(PALETTE.fang, ax < 3.5 ? 0.95 : 0.55, px, py, 0.25);
+                    }
+                  }
+                }
+              }
+            }
+          }
+
+          data[outIdx] = q555(rgb[0]);
+          data[outIdx + 1] = q555(rgb[1]);
+          data[outIdx + 2] = q555(rgb[2]);
+          data[outIdx + 3] = 255;
+        }
+      }
+      ctx.putImageData(imgData, 0, 0);
+      return c;
+    }
+
+    function generateBuffaloHydeLogoCanvas() {
+      const LOGICAL_W = 360, LOGICAL_H = 360;
+      const c = document.createElement('canvas');
+      c.width = LOGICAL_W; c.height = LOGICAL_H;
+      const baseCtx = c.getContext('2d', { willReadFrequently: true });
+      baseCtx.imageSmoothingEnabled = false;
+
+      function fillPoly(ctx, points, fillStyle, strokeStyle = null, lineWidth = 2) {
+        ctx.save(); ctx.beginPath(); ctx.moveTo(points[0][0], points[0][1]);
+        for (let i = 1; i < points.length; i++) ctx.lineTo(points[i][0], points[i][1]);
+        ctx.closePath();
+        if (fillStyle) { ctx.fillStyle = fillStyle; ctx.fill(); }
+        if (strokeStyle) { ctx.strokeStyle = strokeStyle; ctx.lineWidth = lineWidth; ctx.lineJoin = 'miter'; ctx.stroke(); }
+        ctx.restore();
+      }
+      function drawCircle(ctx, cx, cy, r, fill, stroke = null, lw = 2) {
+        ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+        if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+        ctx.restore();
+      }
+      function drawBeadworkPetal(ctx, cx, cy, angleRad, length, width, fill, stroke, lw = 2.2) {
+        ctx.save(); ctx.translate(cx, cy); ctx.rotate(angleRad); ctx.beginPath(); ctx.moveTo(0, 0);
+        ctx.bezierCurveTo(length * 0.35, -width, length * 0.85, -width * 0.85, length, 0);
+        ctx.bezierCurveTo(length * 0.85, width * 0.85, length * 0.35, width, 0, 0);
+        ctx.closePath();
+        if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+        if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+        ctx.restore();
+      }
+      function drawFeatheredStem(ctx, p0, p1, p2, barbCount, barbLen, color = '#F0ECE1') {
+        ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = 1.25; ctx.lineCap = 'square';
+        ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.quadraticCurveTo(p1[0], p1[1], p2[0], p2[1]); ctx.stroke();
+        for (let i = 1; i <= barbCount; i++) {
+          const t = i / (barbCount + 1), invT = 1 - t;
+          const bx = invT * invT * p0[0] + 2 * invT * t * p1[0] + t * t * p2[0];
+          const by = invT * invT * p0[1] + 2 * invT * t * p1[1] + t * t * p2[1];
+          const tx = 2 * invT * (p1[0] - p0[0]) + 2 * t * (p2[0] - p1[0]);
+          const ty = 2 * invT * (p1[1] - p0[1]) + 2 * t * (p2[1] - p1[1]);
+          const ang = Math.atan2(ty, tx), spread = 0.68;
+          ctx.beginPath();
+          ctx.moveTo(bx, by); ctx.lineTo(bx - Math.cos(ang - spread) * barbLen, by - Math.sin(ang - spread) * barbLen);
+          ctx.moveTo(bx, by); ctx.lineTo(bx - Math.cos(ang + spread) * barbLen, by - Math.sin(ang + spread) * barbLen);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      const sunX = 180, sunY = 126, sunR = 104;
+      drawCircle(baseCtx, sunX, sunY, sunR + 2, '#07090C');
+      baseCtx.save();
+      baseCtx.beginPath(); baseCtx.moveTo(sunX, sunY); baseCtx.arc(sunX, sunY, sunR, Math.PI * 0.5, Math.PI * 1.5, false); baseCtx.closePath();
+      baseCtx.fillStyle = '#00A8A8'; baseCtx.fill();
+      baseCtx.beginPath(); baseCtx.arc(sunX, sunY, sunR - 1.5, Math.PI * 0.55, Math.PI * 1.45, false);
+      baseCtx.strokeStyle = '#48E8E0'; baseCtx.lineWidth = 1.5; baseCtx.stroke();
+
+      baseCtx.beginPath(); baseCtx.moveTo(sunX, sunY); baseCtx.arc(sunX, sunY, sunR, -Math.PI * 0.5, Math.PI * 0.5, false); baseCtx.closePath();
+      baseCtx.fillStyle = '#B81D24'; baseCtx.fill();
+      baseCtx.beginPath(); baseCtx.arc(sunX, sunY, sunR - 1.5, -Math.PI * 0.45, Math.PI * 0.45, false);
+      baseCtx.strokeStyle = '#E63946'; baseCtx.lineWidth = 1.5; baseCtx.stroke();
+      baseCtx.restore();
+
+      const discR = sunR - 6;
+      const discGrad = baseCtx.createRadialGradient(sunX, sunY - 12, 10, sunX, sunY, discR);
+      discGrad.addColorStop(0, '#22262A'); discGrad.addColorStop(0.65, '#17191C'); discGrad.addColorStop(1, '#101214');
+      drawCircle(baseCtx, sunX, sunY, discR, discGrad, '#090A0C', 1.5);
+
+      baseCtx.save();
+      baseCtx.beginPath(); baseCtx.arc(sunX, sunY, discR - 1, 0, Math.PI * 2); baseCtx.clip();
+      drawFeatheredStem(baseCtx, [154, 42], [180, 34], [206, 42], 5, 4.5);
+      drawFeatheredStem(baseCtx, [145, 46], [126, 54], [112, 68], 4, 4.2);
+      drawFeatheredStem(baseCtx, [215, 46], [234, 54], [248, 68], 4, 4.2);
+      drawFeatheredStem(baseCtx, [156, 51], [156, 61], [161, 69], 2, 3.8);
+      drawFeatheredStem(baseCtx, [204, 51], [204, 61], [199, 69], 2, 3.8);
+      drawFeatheredStem(baseCtx, [104, 96], [100, 110], [101, 121], 3, 4.0);
+      drawFeatheredStem(baseCtx, [256, 96], [260, 110], [259, 121], 3, 4.0);
+      drawFeatheredStem(baseCtx, [125, 95], [138, 104], [150, 108], 3, 3.8);
+      drawFeatheredStem(baseCtx, [235, 95], [222, 104], [210, 108], 3, 3.8);
+
+      [{ x: 155, y: 42 }, { x: 205, y: 42 }].forEach(ros => {
+        drawCircle(baseCtx, ros.x, ros.y, 11, '#C82028', '#0D0F12', 1.2);
+        drawCircle(baseCtx, ros.x, ros.y, 6.5, '#00A8A8');
+        drawCircle(baseCtx, ros.x, ros.y + 1.5, 3.5, '#262B2E');
+        drawCircle(baseCtx, ros.x, ros.y - 0.5, 2.0, '#00A8A8');
+      });
+      [{ x: 102, y: 132, petals: 10, rOuter: 15, rInner: 4.8 }, { x: 258, y: 132, petals: 10, rOuter: 15, rInner: 4.8 }].forEach(d => {
+        for (let i = 0; i < d.petals; i++) drawBeadworkPetal(baseCtx, d.x, d.y, (i / d.petals) * Math.PI * 2, d.rOuter, 3.4, '#141618', '#C82028', 1.35);
+        drawCircle(baseCtx, d.x, d.y, d.rInner, '#141618', '#00A8A8', 1.3);
+      });
+      drawBeadworkPetal(baseCtx, 118, 86, -2.15, 24, 7.5, '#C82028', '#0D0F12', 1.2);
+      drawBeadworkPetal(baseCtx, 122, 88, -2.85, 26, 8.2, '#16191C', '#00A8A8', 2.1);
+      drawBeadworkPetal(baseCtx, 122, 88, -1.55, 27, 8.5, '#16191C', '#00A8A8', 2.1);
+      drawCircle(baseCtx, 122, 89, 7.2, '#343B3B', '#00A8A8', 1.8);
+
+      drawBeadworkPetal(baseCtx, 242, 86, -0.99, 24, 7.5, '#C82028', '#0D0F12', 1.2);
+      drawBeadworkPetal(baseCtx, 238, 88, -0.29, 26, 8.2, '#16191C', '#00A8A8', 2.1);
+      drawBeadworkPetal(baseCtx, 238, 88, -1.59, 27, 8.5, '#16191C', '#00A8A8', 2.1);
+      drawCircle(baseCtx, 238, 89, 7.2, '#343B3B', '#00A8A8', 1.8);
+
+      const cfX = 180, cfY = 88;
+      fillPoly(baseCtx, [[cfX, cfY + 12], [cfX - 42, cfY + 5], [cfX - 18, cfY + 28], [cfX - 2, cfY + 26]], '#0D0F12', '#C82028', 2.0);
+      fillPoly(baseCtx, [[cfX, cfY + 12], [cfX + 42, cfY + 5], [cfX + 18, cfY + 28], [cfX + 2, cfY + 26]], '#0D0F12', '#C82028', 2.0);
+      [[-11, -10], [11, -10], [-11, 10], [11, 10]].forEach(([ox, oy]) => drawCircle(baseCtx, cfX + ox, cfY + oy, 13.5, '#384040', '#00A8A8', 2.3));
+      drawCircle(baseCtx, cfX, cfY, 9.5, '#C82028', '#0D0F12', 2.0);
+      baseCtx.restore();
+
+      const bisonOuterPoly = [
+        [166,121],[184,108],[204,99],[225,99],[244,107],[260,121],[274,136],[292,148],[307,158],[315,169],
+        [315,185],[307,198],[293,203],[286,217],[281,210],[275,215],[269,211],[265,232],[261,253],[262,261],
+        [247,261],[235,244],[232,224],[228,229],[225,221],[194,212],[167,212],[184,241],[188,257],[172,257],
+        [162,247],[144,212],[116,228],[104,235],[113,255],[116,263],[97,263],[85,242],[81,208],[75,218],
+        [71,207],[78,183],[96,154],[111,136],[140,129]
+      ];
+      fillPoly(baseCtx, bisonOuterPoly, '#07090C', '#07090C', 6.5);
+      fillPoly(baseCtx, bisonOuterPoly, '#0C0E11', '#00A8A8', 4.2);
+
+      baseCtx.save();
+      baseCtx.beginPath(); baseCtx.moveTo(bisonOuterPoly[0][0], bisonOuterPoly[0][1]);
+      for (let i = 1; i < bisonOuterPoly.length; i++) baseCtx.lineTo(bisonOuterPoly[i][0], bisonOuterPoly[i][1]);
+      baseCtx.closePath(); baseCtx.clip();
+
+      const hindGrad = baseCtx.createLinearGradient(110, 120, 175, 240);
+      hindGrad.addColorStop(0, '#2B313A'); hindGrad.addColorStop(0.35, '#1B1F24'); hindGrad.addColorStop(1, '#101216');
+      baseCtx.fillStyle = hindGrad; baseCtx.fillRect(68, 96, 155, 174);
+
+      const headGrad = baseCtx.createRadialGradient(225, 128, 12, 248, 165, 108);
+      headGrad.addColorStop(0, '#1E232B'); headGrad.addColorStop(0.45, '#0D0F13'); headGrad.addColorStop(1, '#07080B');
+      fillPoly(baseCtx, [[184,96],[322,96],[322,268],[225,268],[226,208],[217,195],[225,182],[218,168],[228,154],[215,138],[209,120],[200,104]], headGrad);
+
+      baseCtx.strokeStyle = '#00A8A8'; baseCtx.lineWidth = 3.0; baseCtx.beginPath();
+      baseCtx.moveTo(196, 102); baseCtx.lineTo(209, 120); baseCtx.lineTo(215, 138); baseCtx.lineTo(228, 154);
+      baseCtx.lineTo(217, 168); baseCtx.lineTo(225, 182); baseCtx.lineTo(216, 196); baseCtx.lineTo(227, 211); baseCtx.lineTo(232, 224);
+      baseCtx.stroke();
+      fillPoly(baseCtx, [[232,241],[243,247],[252,244],[263,256],[263,263],[246,263]], '#B8F0F0', '#00A8A8', 2.2);
+      fillPoly(baseCtx, [[78,186],[82,199],[76,216],[72,206]], '#C7F1EF', '#00A8A8', 1.8);
+      baseCtx.restore();
+
+      fillPoly(baseCtx, [[284,148],[291,159],[292,169],[285,173],[278,170],[275,161],[279,154]], '#C7F1EF', '#00A8A8', 2.4);
+
+      baseCtx.save();
+      baseCtx.textAlign = 'center'; baseCtx.textBaseline = 'middle';
+      const mainText = 'BUFFALOHYDE', mainX = 180, mainY = 296;
+      baseCtx.font = 'bold 22px "Press Start 2P", "Courier New", monospace';
+      baseCtx.fillStyle = '#07090C';
+      for (let ox = -2; ox <= 2; ox++) for (let oy = -2; oy <= 3; oy++) baseCtx.fillText(mainText, mainX + ox, mainY + oy);
+      baseCtx.fillStyle = '#AD1C21'; baseCtx.fillText(mainText, mainX, mainY);
+
+      const subText = 'CREATIVE', subY = 325;
+      baseCtx.font = 'bold 13px "Press Start 2P", "Courier New", monospace';
+      baseCtx.fillStyle = '#07090C';
+      for (let ox = -2; ox <= 2; ox++) for (let oy = -2; oy <= 2; oy++) baseCtx.fillText(subText, mainX + ox, subY + oy);
+      baseCtx.fillStyle = '#E8F4F4'; baseCtx.fillText(subText, mainX, subY);
+      baseCtx.fillStyle = '#00A8A8'; baseCtx.fillRect(58, subY - 2, 34, 3);
+      baseCtx.fillStyle = '#AD1C21'; baseCtx.fillRect(268, subY - 2, 34, 3);
+      baseCtx.restore();
+
+      const raw = baseCtx.getImageData(0, 0, LOGICAL_W, LOGICAL_H);
+      const d = raw.data;
+      for (let y = 0; y < LOGICAL_H; y++) {
+        for (let x = 0; x < LOGICAL_W; x++) {
+          const i = (y * LOGICAL_W + x) * 4;
+          if (d[i + 3] < 128) { d[i + 3] = 0; continue; }
+          d[i + 3] = 255;
+          const thr = (BAYER_4X4[y & 3][x & 3] - 7.5) * 0.95;
+          d[i] = q555(d[i] + thr); d[i + 1] = q555(d[i + 1] + thr); d[i + 2] = q555(d[i + 2] + thr);
+        }
+      }
+      baseCtx.putImageData(raw, 0, 0);
+      return c;
+    }
+
+    const gdfflCrestSprite = generateGDFFLCrestCanvas(224, 214);
+    const buffaloHydeSprite = generateBuffaloHydeLogoCanvas();
+
+    function makeSNESFrontBoxTexture() {
+      const c = document.createElement('canvas');
+      c.width = 320; c.height = 232;
+      const g = c.getContext('2d');
+      g.imageSmoothingEnabled = false;
+
+      g.fillStyle = '#101216';
+      g.fillRect(0, 0, 320, 232);
+      g.strokeStyle = '#4c525e';
+      g.lineWidth = 2;
+      g.strokeRect(3, 3, 314, 226);
+
+      g.fillStyle = '#1b1e24';
+      g.fillRect(6, 6, 48, 220);
+      g.fillStyle = '#b8292f';
+      g.fillRect(8, 8, 42, 42);
+      g.fillStyle = '#f6c65b';
+      g.font = 'bold 9px "Courier New", monospace';
+      g.fillText('16-BIT', 11, 24);
+      g.fillStyle = '#ffffff';
+      g.fillText('PRO', 18, 38);
+
+      g.save();
+      g.translate(33, 198);
+      g.rotate(-Math.PI / 2);
+      g.fillStyle = '#d8dee9';
+      g.font = 'bold 11px "Courier New", monospace';
+      g.fillText('SUPER ENTERTAINMENT', 0, 0);
+      g.restore();
+
+      g.fillStyle = '#0a1428';
+      g.fillRect(56, 6, 258, 220);
+
+      g.fillStyle = '#16294d';
+      g.fillRect(56, 6, 258, 72);
+      [[82, 18], [286, 18]].forEach(([lx, ly]) => {
+        g.fillStyle = 'rgba(255, 246, 204, 0.20)';
+        g.fillRect(lx - 16, ly - 6, 32, 24);
+        g.fillStyle = '#fff5cc';
+        g.fillRect(lx - 6, ly, 12, 5);
+      });
+
+      g.fillStyle = '#185928';
+      g.fillRect(56, 168, 258, 58);
+      g.fillStyle = '#217336';
+      for (let y = 172; y < 224; y += 10) g.fillRect(56, y, 258, 5);
+      g.fillStyle = 'rgba(255,255,255,0.45)';
+      for (let x = 68; x < 310; x += 28) g.fillRect(x, 170, 2, 56);
+
+      g.drawImage(gdfflCrestSprite, 94, 8, 178, 170);
+
+      g.fillStyle = '#0d1015';
+      g.fillRect(88, 182, 190, 36);
+      g.strokeStyle = '#e06824';
+      g.lineWidth = 2;
+      g.strokeRect(89, 183, 188, 34);
+      g.fillStyle = '#ffffff';
+      g.font = 'bold 15px "Courier New", monospace';
+      g.textAlign = 'center';
+      g.fillText('TACKLE FOOTBALL', 183, 200);
+      g.fillStyle = '#f6c65b';
+      g.font = 'bold 9px "Courier New", monospace';
+      g.fillText('CHAMPIONSHIP EDITION', 183, 212);
+
+      g.fillStyle = '#07090c';
+      g.fillRect(244, 154, 66, 68);
+      g.strokeStyle = '#00A8A8';
+      g.lineWidth = 2;
+      g.strokeRect(245, 155, 64, 66);
+      g.drawImage(buffaloHydeSprite, 247, 157, 60, 60);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.magFilter = THREE.NearestFilter;
+      tex.minFilter = THREE.NearestFilter;
+      return tex;
+    }
+
+    function makeSNESBackBoxTexture() {
+      const c = document.createElement('canvas');
+      c.width = 320; c.height = 232;
+      const g = c.getContext('2d');
+      g.imageSmoothingEnabled = false;
+
+      g.fillStyle = '#12151c';
+      g.fillRect(0, 0, 320, 232);
+      g.strokeStyle = '#4c525e';
+      g.lineWidth = 2;
+      g.strokeRect(4, 4, 312, 224);
+
+      g.fillStyle = '#c84b18';
+      g.fillRect(10, 10, 300, 24);
+      g.fillStyle = '#ffffff';
+      g.font = 'bold 13px "Courier New", monospace';
+      g.fillText('GDFFL TACKLE FOOTBALL — 16-BIT', 18, 26);
+
+      g.fillStyle = '#1d6930';
+      g.fillRect(14, 44, 142, 96);
+      g.strokeStyle = '#ffffff';
+      g.strokeRect(14, 44, 142, 96);
+      for (let x = 26; x < 150; x += 20) {
+        g.fillStyle = 'rgba(255,255,255,0.5)';
+        g.fillRect(x, 46, 2, 92);
+      }
+      g.fillStyle = '#f26419';
+      g.fillRect(54, 82, 8, 10); g.fillRect(72, 74, 8, 10); g.fillRect(70, 96, 8, 10);
+      g.fillStyle = '#ffffff';
+      g.fillRect(96, 80, 8, 10); g.fillRect(112, 90, 8, 10);
+
+      g.fillStyle = '#07090c';
+      g.fillRect(172, 44, 134, 134);
+      g.strokeStyle = '#00A8A8';
+      g.lineWidth = 2;
+      g.strokeRect(172, 44, 134, 134);
+      g.drawImage(buffaloHydeSprite, 177, 49, 124, 124);
+
+      g.fillStyle = '#cfd6e0';
+      g.font = 'bold 10px "Courier New", monospace';
+      g.fillText('• FULL PLAYBOOK & HARD HITS', 14, 160);
+      g.fillText('• AUTHENTIC 16-BIT GRIDIRON', 14, 176);
+      g.fillStyle = '#00A8A8';
+      g.fillText('OFFICIAL BUFFALOHYDE SEAL', 14, 206);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.magFilter = THREE.NearestFilter;
+      tex.minFilter = THREE.NearestFilter;
+      return tex;
+    }
+
+    /* =========================================================================
+       4. WEB AUDIO SYNTHESIZER (Billiards Clack, Tribal Torch Drum, Foley & Static)
+       ========================================================================= */
+    const AudioFX = {
+      ctx: null,
+      enabled: true,
+      musicTimer: null,
+      noteIdx: 0,
+
+      init() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+        this.startMusicBox();
+      },
+
+      toggle() {
+        this.enabled = !this.enabled;
+        return this.enabled;
+      },
+
+      startMusicBox() {
+        if (this.musicTimer) return;
+        const melody = [
+          659.25, 659.25, 659.25, 0,
+          659.25, 659.25, 659.25, 0,
+          659.25, 783.99, 523.25, 587.33, 659.25, 0, 0, 0,
+          698.46, 698.46, 698.46, 698.46,
+          698.46, 659.25, 659.25, 659.25,
+          659.25, 587.33, 587.33, 659.25, 587.33, 0, 783.99, 0
+        ];
+        this.musicTimer = setInterval(() => {
+          if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+          if (retroConsoleOn) return;
+          const freq = melody[this.noteIdx % melody.length];
+          this.noteIdx++;
+          if (freq > 0) {
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now);
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(0.022, now + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0007, now + 0.65);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.68);
+          }
+        }, 300);
+      },
+
+      poolCueBreak() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        // Crisp ivory billiard break impact
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(1450, now);
+        o.frequency.exponentialRampToValueAtTime(220, now + 0.045);
+        g.gain.setValueAtTime(0.22, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+        o.connect(g);
+        g.connect(this.ctx.destination);
+        o.start(now);
+        o.stop(now + 0.06);
+      },
+
+      poolBallClack(intensity = 0.8) {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(1850 + Math.random() * 250, now);
+        o.frequency.exponentialRampToValueAtTime(420, now + 0.032);
+        g.gain.setValueAtTime(Math.min(0.18, 0.14 * intensity), now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.038);
+        o.connect(g);
+        g.connect(this.ctx.destination);
+        o.start(now);
+        o.stop(now + 0.042);
+      },
+
+      poolPocketDrop() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(190, now);
+        o.frequency.exponentialRampToValueAtTime(68, now + 0.14);
+        g.gain.setValueAtTime(0.16, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+        o.connect(g);
+        g.connect(this.ctx.destination);
+        o.start(now);
+        o.stop(now + 0.16);
+      },
+
+      vhsPlasticSnap() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.type = 'square';
+        o.frequency.setValueAtTime(340, now);
+        o.frequency.exponentialRampToValueAtTime(95, now + 0.04);
+        g.gain.setValueAtTime(0.09, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+        o.connect(g);
+        g.connect(this.ctx.destination);
+        o.start(now);
+        o.stop(now + 0.05);
+      },
+
+      consolePowerBeep(turningOn) {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const clack = this.ctx.createOscillator();
+        const cg = this.ctx.createGain();
+        clack.type = 'square';
+        clack.frequency.setValueAtTime(turningOn ? 180 : 120, now);
+        clack.frequency.exponentialRampToValueAtTime(55, now + 0.04);
+        cg.gain.setValueAtTime(0.14, now);
+        cg.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+        clack.connect(cg);
+        cg.connect(this.ctx.destination);
+        clack.start(now);
+        clack.stop(now + 0.05);
+
+        if (turningOn) {
+          [523.25, 1046.50].forEach((f, i) => {
+            const o = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            o.type = 'square';
+            o.frequency.setValueAtTime(f, now + 0.06 + i * 0.07);
+            g.gain.setValueAtTime(0.08, now + 0.06 + i * 0.07);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.06 + i * 0.07 + 0.16);
+            o.connect(g);
+            g.connect(this.ctx.destination);
+            o.start(now + 0.06 + i * 0.07);
+            o.stop(now + 0.06 + i * 0.07 + 0.17);
+          });
+        }
+      },
+
+      bitKickSfx(type) {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.type = 'square';
+        if (type === 'LOCK') {
+          o.frequency.setValueAtTime(660, now);
+          g.gain.setValueAtTime(0.07, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+          o.start(now); o.stop(now + 0.065);
+        } else if (type === 'KICK') {
+          o.frequency.setValueAtTime(220, now);
+          o.frequency.exponentialRampToValueAtTime(52, now + 0.12);
+          g.gain.setValueAtTime(0.14, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+          o.start(now); o.stop(now + 0.14);
+        } else if (type === 'GOOD') {
+          [523.25, 659.25, 783.99, 1046.50].forEach((f, idx) => {
+            const no = this.ctx.createOscillator();
+            const ng = this.ctx.createGain();
+            no.type = 'square';
+            no.frequency.setValueAtTime(f, now + idx * 0.07);
+            ng.gain.setValueAtTime(0.08, now + idx * 0.07);
+            ng.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.07 + 0.16);
+            no.connect(ng); ng.connect(this.ctx.destination);
+            no.start(now + idx * 0.07); no.stop(now + idx * 0.07 + 0.17);
+          });
+        } else if (type === 'MISS') {
+          o.frequency.setValueAtTime(160, now);
+          o.frequency.linearRampToValueAtTime(85, now + 0.25);
+          g.gain.setValueAtTime(0.09, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+          o.start(now); o.stop(now + 0.27);
+        }
+        o.connect(g);
+        g.connect(this.ctx.destination);
+      },
+
+      channelClick(chNum) {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const clickOsc = this.ctx.createOscillator();
+        const clickGain = this.ctx.createGain();
+        clickOsc.type = 'square';
+        clickOsc.frequency.setValueAtTime(210, now);
+        clickOsc.frequency.exponentialRampToValueAtTime(65, now + 0.035);
+        clickGain.gain.setValueAtTime(0.12, now);
+        clickGain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+        clickOsc.connect(clickGain);
+        clickGain.connect(this.ctx.destination);
+        clickOsc.start(now);
+        clickOsc.stop(now + 0.045);
+
+        const dur = chNum === 1 ? 0.22 : 0.09;
+        const bufSize = Math.floor(this.ctx.sampleRate * dur);
+        const buf = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1);
+        const src = this.ctx.createBufferSource();
+        src.buffer = buf;
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.08, now + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.015 + dur);
+        src.connect(g);
+        g.connect(this.ctx.destination);
+        src.start(now + 0.015);
+
+        if (chNum === 4) {
+          const tone = this.ctx.createOscillator();
+          const tg = this.ctx.createGain();
+          tone.type = 'sine';
+          tone.frequency.setValueAtTime(1000, now + 0.05);
+          tg.gain.setValueAtTime(0.022, now + 0.05);
+          tg.gain.exponentialRampToValueAtTime(0.0005, now + 0.35);
+          tone.connect(tg);
+          tg.connect(this.ctx.destination);
+          tone.start(now + 0.05);
+          tone.stop(now + 0.36);
+        }
+      },
+
+      ribbonWhoosh() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(320, now);
+        osc.frequency.exponentialRampToValueAtTime(740, now + 0.18);
+        gain.gain.setValueAtTime(0.09, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.20);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.22);
+      },
+
+      paperRip() {
+        if (!this.enabled || !this.ctx) return;
+        const dur = 0.24;
+        const now = this.ctx.currentTime;
+        const bufSize = Math.floor(this.ctx.sampleRate * dur);
+        const buf = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / bufSize);
+        const src = this.ctx.createBufferSource();
+        src.buffer = buf;
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(1600, now);
+        filter.frequency.linearRampToValueAtTime(2800, now + dur);
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.16, now);
+        gain.gain.exponentialRampToValueAtTime(0.002, now + dur);
+        src.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        src.start(now);
+      },
+
+      lidPopFanfare() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        [523.25, 659.25, 783.99, 1046.50].forEach((f, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(f, now + idx * 0.09);
+          gain.gain.setValueAtTime(0.11, now + idx * 0.09);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + 0.55);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now + idx * 0.09);
+          osc.stop(now + idx * 0.09 + 0.58);
+        });
+      },
+
+      crtStaticBurst() {
+        if (!this.enabled || !this.ctx) return;
+        if (this.musicTimer) { clearInterval(this.musicTimer); this.musicTimer = null; }
+        const dur = 1.05;
+        const now = this.ctx.currentTime;
+        const bufSize = Math.floor(this.ctx.sampleRate * dur);
+        const buf = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buf;
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.setValueAtTime(0.14, now + 0.65);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        noise.connect(gain);
+        gain.connect(this.ctx.destination);
+        noise.start(now);
+      }
+    };
+
+    document.getElementById('btn-sound').addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      AudioFX.init();
+      const on = AudioFX.toggle();
+      e.currentTarget.textContent = on ? 'SOUND: ON' : 'SOUND: OFF';
+    });
+
+    /* =========================================================================
+       5. PROCEDURAL N64 TEXTURES (WALNUT PANELING, BUNGALOW BEIGE CARPET & CEILING)
+       ========================================================================= */
+    function makeN64Texture(drawFn, w = 128, h = 128, repX = 1, repY = 1) {
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      drawFn(c.getContext('2d'), w, h);
+      const tex = new THREE.CanvasTexture(c);
+      tex.magFilter = THREE.LinearFilter;
+      tex.minFilter = THREE.LinearFilter;
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      if (repX > 1 || repY > 1) tex.repeat.set(repX, repY);
+      return tex;
+    }
+
+    // Classic late-60s/early-70s Dark Walnut Vertical Wood Paneling
+    const walnutPanelTex = makeN64Texture((g, w, h) => {
+      g.fillStyle = '#3d2516';
+      g.fillRect(0, 0, w, h);
+      const plankWidths = [24, 32, 20, 28, 24];
+      let curX = 0;
+      plankWidths.forEach((pw, i) => {
+        g.fillStyle = i % 2 === 0 ? '#452b1a' : '#382113';
+        g.fillRect(curX, 0, pw, h);
+        // Subtle wood grain streaks
+        g.fillStyle = 'rgba(24, 12, 6, 0.25)';
+        for (let gy = 4; gy < h; gy += 14) {
+          g.fillRect(curX + ((i * 5 + gy) % (pw - 4)), gy, 2, 10);
+        }
+        // Deep vertical V-groove seam
+        g.fillStyle = '#1b0e07';
+        g.fillRect(curX, 0, 2, h);
+        g.fillStyle = 'rgba(211, 197, 176, 0.08)';
+        g.fillRect(curX + 2, 0, 1, h);
+        curX += pw;
+      });
+      // Bungalow Beige (#D3C5B0) basement baseboard trim along bottom
+      g.fillStyle = '#D3C5B0';
+      g.fillRect(0, h - 10, w, 10);
+      g.fillStyle = '#9e8f7a';
+      g.fillRect(0, h - 11, w, 2);
+    }, 128, 128, 5, 1);
+
+    // Wall-to-wall Plush Bungalow Beige (#D3C5B0) Carpet
+    const bungalowCarpetTex = makeN64Texture((g, w, h) => {
+      g.fillStyle = '#D3C5B0';
+      g.fillRect(0, 0, w, h);
+      for (let y = 0; y < h; y += 2) {
+        for (let x = 0; x < w; x += 2) {
+          const n = (x * 19 + y * 37) % 11;
+          g.fillStyle = n < 3 ? '#dfd3c1' : (n > 7 ? '#c2b29b' : '#D3C5B0');
+          g.fillRect(x, y, 2, 2);
+        }
+      }
+    }, 128, 128, 10, 10);
+
+    // Textured Bungalow Beige (#D3C5B0) Acoustic Drop-Tile Ceiling
+    const dropCeilingTex = makeN64Texture((g, w, h) => {
+      g.fillStyle = '#D3C5B0';
+      g.fillRect(0, 0, w, h);
+      // Grid runner bars
+      g.strokeStyle = '#a89984';
+      g.lineWidth = 3;
+      g.strokeRect(1, 1, w - 2, h - 2);
+      g.beginPath();
+      g.moveTo(w / 2, 0); g.lineTo(w / 2, h);
+      g.moveTo(0, h / 2); g.lineTo(w, h / 2);
+      g.stroke();
+      // Acoustic stipple pinholes
+      g.fillStyle = 'rgba(92, 80, 66, 0.32)';
+      for (let i = 0; i < 120; i++) {
+        g.fillRect((i * 23) % w, (i * 41) % h, 2, 2);
+      }
+    }, 128, 128, 7, 7);
+
+    // Round Gift Tube Wrapping Texture (Burgundy Velvet + Bungalow Beige Stripe)
+    const tubeWrapTex = makeN64Texture((g, w, h) => {
+      g.fillStyle = GIFT_CONFIG.tubePrimaryColor;
+      g.fillRect(0, 0, w, h);
+      g.fillStyle = GIFT_CONFIG.tubeStripeColor;
+      for (let x = 0; x < w; x += 32) {
+        g.fillRect(x, 0, 12, h);
+      }
+      g.fillStyle = 'rgba(246, 198, 91, 0.65)';
+      for (let x = 14; x < w; x += 32) {
+        g.fillRect(x, 0, 2, h);
+      }
+    }, 128, 128, 2, 1);
+
+    /* =========================================================================
+       6. THREE.JS BASEMENT REC DEN SCENE (LEVEL 9 — 09 GRIZDEN WAY)
+       ========================================================================= */
+    const container = document.getElementById('webgl-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x140e0a);
+    scene.fog = new THREE.FogExp2(0x140e0a, 0.036);
+
+    const camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 0.08, 50);
+    const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
+    container.appendChild(renderer.domElement);
+
+    // Warm Basement Rec Room Lighting + Overhead Billiard Lamp Cone
+    scene.add(new THREE.AmbientLight(0xf2e4d0, 0.56));
+
+    const poolLampLight = new THREE.PointLight(0xffdf9e, 1.25, 9.5);
+    poolLampLight.position.set(0.0, 2.35, -1.25);
+    scene.add(poolLampLight);
+
+    const tvGlowLight = new THREE.PointLight(0x7ec4ff, 0.65, 6.5);
+    tvGlowLight.position.set(-2.35, 1.25, -1.45);
+    scene.add(tvGlowLight);
+
+    const treeGlowLight = new THREE.PointLight(0xffb866, 0.85, 7.5);
+    treeGlowLight.position.set(2.45, 1.65, -1.75);
+    scene.add(treeGlowLight);
+
+    // Plush Bungalow Beige Carpet Floor & Acoustic Drop-Tile Ceiling
+    const floor = new THREE.Mesh(
+      new THREE.PlaneGeometry(12, 12),
+      new THREE.MeshLambertMaterial({ map: bungalowCarpetTex })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    scene.add(floor);
+
+    const ceiling = new THREE.Mesh(
+      new THREE.PlaneGeometry(12, 12),
+      new THREE.MeshLambertMaterial({ map: dropCeilingTex })
+    );
+    ceiling.rotation.x = Math.PI / 2;
+    ceiling.position.y = 3.25;
+    scene.add(ceiling);
+
+    // Dark Walnut Wood-Paneled Basement Walls
+    const wallMat = new THREE.MeshLambertMaterial({ map: walnutPanelTex });
+    const backWall = new THREE.Mesh(new THREE.PlaneGeometry(12, 3.25), wallMat);
+    backWall.position.set(0, 1.625, -3.55);
+    scene.add(backWall);
+
+    const leftWall = new THREE.Mesh(new THREE.PlaneGeometry(12, 3.25), wallMat);
+    leftWall.rotation.y = Math.PI / 2;
+    leftWall.position.set(-4.35, 1.625, 0);
+    scene.add(leftWall);
+
+    const rightWall = new THREE.Mesh(new THREE.PlaneGeometry(12, 3.25), wallMat);
+    rightWall.rotation.y = -Math.PI / 2;
+    rightWall.position.set(4.35, 1.625, 0);
+    scene.add(rightWall);
+
+    // High Basement Hopper Window Looking Out at Snowy 1997 Yard
+    const hopperWin = new THREE.Group();
+    hopperWin.position.set(-0.25, 2.58, -3.51);
+    scene.add(hopperWin);
+
+    hopperWin.add(new THREE.Mesh(
+      new THREE.PlaneGeometry(1.45, 0.56),
+      new THREE.MeshBasicMaterial({ color: 0x0d1b33 })
+    ));
+    const snowSill = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.45, 0.16),
+      new THREE.MeshBasicMaterial({ color: 0xdce8f2 })
+    );
+    snowSill.position.set(0, -0.20, 0.01);
+    hopperWin.add(snowSill);
+
+    const winTrimMat = new THREE.MeshLambertMaterial({ color: 0x3b2212 });
+    [
+      [-0.75, 0, 0.08, 0.64],
+      [0.75, 0, 0.08, 0.64],
+      [0, 0.30, 1.58, 0.08],
+      [0, -0.30, 1.58, 0.08],
+      [0, 0, 0.05, 0.56]
+    ].forEach(([x, y, w, h]) => {
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.07), winTrimMat);
+      bar.position.set(x, y, 0.02);
+      hopperWin.add(bar);
+    });
+
+    /* =========================================================================
+       7. LEFT ZONE: 90s MEDIA & GAMING CORNER (27" TRINITRON, SNES & VHS SHELF)
+       ========================================================================= */
+    const mediaCorner = new THREE.Group();
+    mediaCorner.position.set(-2.35, 0, -1.75);
+    mediaCorner.rotation.y = 0.38;
+    scene.add(mediaCorner);
+
+    // Sleek 90s Dark Charcoal Media Stand with Open Console Bay Underneath TV
+    const darkStandMat = new THREE.MeshLambertMaterial({ color: 0x222428 });
+    const darkBayBackMat = new THREE.MeshLambertMaterial({ color: 0x121316 });
+
+    // Stand Side Walls, Back Wall & Shelves (Open front bay so SNES & controllers sit inside)
+    const standLeft = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.68, 0.84), darkStandMat);
+    standLeft.position.set(-0.72, 0.34, 0);
+    mediaCorner.add(standLeft);
+
+    const standRight = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.68, 0.84), darkStandMat);
+    standRight.position.set(0.72, 0.34, 0);
+    mediaCorner.add(standRight);
+
+    const standBack = new THREE.Mesh(new THREE.BoxGeometry(1.44, 0.68, 0.06), darkBayBackMat);
+    standBack.position.set(0, 0.34, -0.39);
+    mediaCorner.add(standBack);
+
+    const standBottom = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.06, 0.86), darkStandMat);
+    standBottom.position.set(0, 0.04, 0);
+    mediaCorner.add(standBottom);
+
+    const standMidShelf = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.05, 0.80), darkStandMat);
+    standMidShelf.position.set(0, 0.34, 0.01);
+    mediaCorner.add(standMidShelf);
+
+    const standTop = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.06, 0.88), darkStandMat);
+    standTop.position.set(0, 0.66, 0);
+    mediaCorner.add(standTop);
+
+    // Lower Cubby VHS Tapes
+    for (let v = 0; v < 5; v++) {
+      const vhs = new THREE.Mesh(
+        new THREE.BoxGeometry(0.11, 0.21, 0.16),
+        new THREE.MeshLambertMaterial({ color: v % 2 === 0 ? 0x1c1e22 : 0x2e2a27 })
+      );
+      vhs.position.set(-0.52 + v * 0.13, 0.18, 0.26);
+      mediaCorner.add(vhs);
+    }
+
+    // Sleek Dark-Charcoal 27-Inch Curved-Glass Sony Trinitron-Style CRT TV
+    const trinitronShell = new THREE.Mesh(
+      new THREE.BoxGeometry(1.34, 1.04, 0.84),
+      new THREE.MeshLambertMaterial({ color: 0x1e2024 })
+    );
+    trinitronShell.position.set(0, 1.20, -0.02);
+    mediaCorner.add(trinitronShell);
+
+    // Curved-Glass 27" Screen Face
+    const tvScreenCanvas = document.createElement('canvas');
+    tvScreenCanvas.width = 200;
+    tvScreenCanvas.height = 150;
+    const tvCtx = tvScreenCanvas.getContext('2d');
+    const tvScreenTex = new THREE.CanvasTexture(tvScreenCanvas);
+    tvScreenTex.magFilter = THREE.NearestFilter;
+    tvScreenTex.minFilter = THREE.NearestFilter;
+
+    const crtGlassMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.08, 0.78),
+      new THREE.MeshBasicMaterial({ map: tvScreenTex })
+    );
+    crtGlassMesh.position.set(0, 1.24, 0.406);
+    mediaCorner.add(crtGlassMesh);
+
+    // Lower Bezel Strip + CH ▼ / CH ▲ Buttons
+    const bezelBar = new THREE.Mesh(
+      new THREE.BoxGeometry(1.12, 0.09, 0.03),
+      new THREE.MeshLambertMaterial({ color: 0x141518 })
+    );
+    bezelBar.position.set(0, 0.76, 0.402);
+    mediaCorner.add(bezelBar);
+
+    function makeBezelBtnTex(label) {
+      const bc = document.createElement('canvas');
+      bc.width = 96; bc.height = 48;
+      const bg = bc.getContext('2d');
+      bg.fillStyle = '#32363d';
+      bg.fillRect(0, 0, 96, 48);
+      bg.strokeStyle = '#6c7380';
+      bg.lineWidth = 4;
+      bg.strokeRect(2, 2, 92, 44);
+      bg.fillStyle = '#f2ede2';
+      bg.font = 'bold 21px "Courier New", monospace';
+      bg.textAlign = 'center';
+      bg.textBaseline = 'middle';
+      bg.fillText(label, 48, 25);
+      const tex = new THREE.CanvasTexture(bc);
+      tex.magFilter = THREE.NearestFilter;
+      return tex;
+    }
+
+    const chDownBtnMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(0.135, 0.062, 0.03),
+      new THREE.MeshLambertMaterial({ map: makeBezelBtnTex('CH ▼') })
+    );
+    chDownBtnMesh.position.set(0.16, 0.76, 0.414);
+    mediaCorner.add(chDownBtnMesh);
+
+    const chUpBtnMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(0.135, 0.062, 0.03),
+      new THREE.MeshLambertMaterial({ map: makeBezelBtnTex('CH ▲') })
+    );
+    chUpBtnMesh.position.set(0.32, 0.76, 0.414);
+    mediaCorner.add(chUpBtnMesh);
+
+    const chDownHit = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.14, 0.12), new THREE.MeshBasicMaterial({ visible: false }));
+    chDownHit.position.set(0.16, 0.76, 0.43);
+    mediaCorner.add(chDownHit);
+
+    const chUpHit = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.14, 0.12), new THREE.MeshBasicMaterial({ visible: false }));
+    chUpHit.position.set(0.32, 0.76, 0.43);
+    mediaCorner.add(chUpHit);
+
+    // Visible Color-Coded AV Cables (Yellow/White/Red) Plugged into Side/Front AV Jack
+    const avJackBlock = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.11, 0.08), new THREE.MeshLambertMaterial({ color: 0x111215 }));
+    avJackBlock.position.set(0.68, 0.90, 0.24);
+    mediaCorner.add(avJackBlock);
+
+    [
+      { col: 0xf6c65b, dy: 0.03 },
+      { col: 0xf2ede2, dy: 0.00 },
+      { col: 0xd92626, dy: -0.03 }
+    ].forEach(av => {
+      const plug = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.05, 6), new THREE.MeshLambertMaterial({ color: av.col }));
+      plug.rotation.z = Math.PI / 2;
+      plug.position.set(0.71, 0.90 + av.dy, 0.24);
+      mediaCorner.add(plug);
+
+      const cable = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.36, 0.016), new THREE.MeshLambertMaterial({ color: 0x141518 }));
+      cable.position.set(0.73, 0.72 + av.dy, 0.25);
+      cable.rotation.z = 0.14;
+      mediaCorner.add(cable);
+    });
+
+    // SNES Console Inside the Upper TV Stand Bay Under the TV
+    const snesConsoleGroup = new THREE.Group();
+    snesConsoleGroup.position.set(-0.22, 0.365, 0.16);
+    mediaCorner.add(snesConsoleGroup);
+
+    const snesBodyMat = new THREE.MeshLambertMaterial({ color: 0xc4c0cc });
+    const snesTrimMat = new THREE.MeshLambertMaterial({ color: 0x8f8a9c });
+    const snesPurpleMat = new THREE.MeshLambertMaterial({ color: 0x5c4b8a });
+
+    const snesBase = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.055, 0.38), snesTrimMat);
+    snesBase.position.y = 0.028;
+    snesConsoleGroup.add(snesBase);
+
+    const snesTopDeck = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.04, 0.35), snesBodyMat);
+    snesTopDeck.position.y = 0.072;
+    snesConsoleGroup.add(snesTopDeck);
+
+    const pwrSwitch = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.02, 0.045), snesPurpleMat);
+    pwrSwitch.position.set(-0.12, 0.095, 0.08);
+    snesConsoleGroup.add(pwrSwitch);
+
+    // Glowing Red Power LED on SNES (Lit by default on load!)
+    const consolePowerLed = new THREE.Mesh(
+      new THREE.BoxGeometry(0.02, 0.014, 0.014),
+      new THREE.MeshBasicMaterial({ color: 0xff2424 })
+    );
+    consolePowerLed.position.set(-0.12, 0.092, 0.14);
+    snesConsoleGroup.add(consolePowerLed);
+
+    // Slotted 8-Bit Cartridge Standing Upright in SNES
+    const genericCart = new THREE.Mesh(
+      new THREE.BoxGeometry(0.24, 0.15, 0.036),
+      new THREE.MeshLambertMaterial({ color: 0x8a8796 })
+    );
+    genericCart.position.set(0, 0.14, -0.03);
+    snesConsoleGroup.add(genericCart);
+
+    // Two Wired Controllers Draped Over the Stand Bay Edge Beside the SNES
+    const cordMat = new THREE.MeshLambertMaterial({ color: 0x16171a });
+    [0.22, 0.46].forEach((cx, idx) => {
+      const pad = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.032, 0.11), snesBodyMat);
+      pad.position.set(cx, 0.382, 0.30);
+      pad.rotation.y = idx === 0 ? 0.24 : -0.22;
+      mediaCorner.add(pad);
+
+      // Draped black controller cord hanging down front of bay shelf
+      const cordDrop = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.24, 0.014), cordMat);
+      cordDrop.position.set(cx + 0.03, 0.26, 0.38);
+      cordDrop.rotation.z = idx === 0 ? -0.14 : 0.12;
+      mediaCorner.add(cordDrop);
+    });
+
+    const consoleHitBox = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.30, 0.56), new THREE.MeshBasicMaterial({ visible: false }));
+    consoleHitBox.position.set(0.05, 0.48, 0.22);
+    mediaCorner.add(consoleHitBox);
+
+    // --- PARODY VHS SHELF (NON-WATCHABLE EASTER EGGS) BESIDE TV ---
+    const vhsShelfGroup = new THREE.Group();
+    vhsShelfGroup.position.set(-1.12, 0, -0.05);
+    vhsShelfGroup.rotation.y = 0.18;
+    mediaCorner.add(vhsShelfGroup);
+
+    const walnutShelfMat = new THREE.MeshLambertMaterial({ color: 0x3b2212 });
+    const shelfBack = new THREE.Mesh(new THREE.BoxGeometry(0.66, 1.38, 0.05), walnutShelfMat);
+    shelfBack.position.set(0, 0.69, -0.12);
+    vhsShelfGroup.add(shelfBack);
+
+    [-0.31, 0.31].forEach(sx => {
+      const upright = new THREE.Mesh(new THREE.BoxGeometry(0.04, 1.38, 0.26), walnutShelfMat);
+      upright.position.set(sx, 0.69, 0);
+      vhsShelfGroup.add(upright);
+    });
+
+    [0.24, 0.74, 1.24].forEach(sy => {
+      const plank = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.04, 0.25), walnutShelfMat);
+      plank.position.set(0, sy, 0);
+      vhsShelfGroup.add(plank);
+    });
+
+    // Clickable Parody VHS Tapes Lined on the Shelf
+    const vhsTapeMeshes = [];
+    function makeVHSSpineTexture(vhs) {
+      const sc = document.createElement('canvas');
+      sc.width = 48; sc.height = 160;
+      const sg = sc.getContext('2d');
+      sg.fillStyle = vhs.spineColor;
+      sg.fillRect(0, 0, 48, 160);
+      sg.fillStyle = vhs.accentColor;
+      sg.fillRect(4, 8, 40, 14);
+      sg.fillRect(4, 138, 40, 14);
+      sg.save();
+      sg.translate(25, 130);
+      sg.rotate(-Math.PI / 2);
+      sg.fillStyle = '#ffffff';
+      sg.font = 'bold 11px "Courier New", monospace';
+      sg.fillText(vhs.title.slice(0, 15), 0, 0);
+      sg.restore();
+      const tex = new THREE.CanvasTexture(sc);
+      tex.magFilter = THREE.LinearFilter;
+      return tex;
+    }
+
+    PARODY_VHS_LIST.forEach((vhs, idx) => {
+      const row = idx < 3 ? 0 : 1;
+      const col = idx < 3 ? idx : (idx - 3);
+      const spineMat = new THREE.MeshLambertMaterial({ map: makeVHSSpineTexture(vhs) });
+      const caseMat = new THREE.MeshLambertMaterial({ color: vhs.spineColor });
+      const tapeMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(0.14, 0.40, 0.21),
+        [caseMat, caseMat, caseMat, caseMat, spineMat, caseMat]
+      );
+      const lx = -0.17 + col * 0.17;
+      const ly = row === 0 ? 0.96 : 0.46;
+      tapeMesh.position.set(lx, ly, 0.01);
+      tapeMesh.userData = { vhsData: vhs, baseZ: 0.01 };
+      vhsShelfGroup.add(tapeMesh);
+      vhsTapeMeshes.push(tapeMesh);
+    });
+
+    /* =========================================================================
+       8. CENTER ZONE: INTERACTIVE OAK-TRIMMED BILLIARDS TABLE + 2-TAP BREAK
+       ========================================================================= */
+    const poolTableGroup = new THREE.Group();
+    poolTableGroup.position.set(-0.08, 0, -1.25);
+    scene.add(poolTableGroup);
+
+    const oakRailMat = new THREE.MeshLambertMaterial({ color: 0x5c361c });
+    const feltMat = new THREE.MeshLambertMaterial({ color: 0x1b5e38 }); // Deep Hunter Green Felt
+    const brassMat = new THREE.MeshLambertMaterial({ color: 0xd4a438 });
+    const pocketDarkMat = new THREE.MeshBasicMaterial({ color: 0x0b0c0e });
+
+    const TABLE_W = 1.66;
+    const TABLE_D = 2.48;
+    const TABLE_H = 0.78;
+
+    // 4 Tapered Heavy Oak Pool Table Legs
+    [[-0.68, -1.06], [0.68, -1.06], [-0.68, 1.06], [0.68, 1.06]].forEach(([lx, lz]) => {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.065, TABLE_H - 0.08, 8), oakRailMat);
+      leg.position.set(lx, (TABLE_H - 0.08) / 2, lz);
+      poolTableGroup.add(leg);
+    });
+
+    // Under-Cabinet Apron & Slate Bed
+    const tableApron = new THREE.Mesh(new THREE.BoxGeometry(TABLE_W - 0.08, 0.16, TABLE_D - 0.08), oakRailMat);
+    tableApron.position.y = TABLE_H - 0.08;
+    poolTableGroup.add(tableApron);
+
+    const feltBed = new THREE.Mesh(new THREE.BoxGeometry(TABLE_W - 0.16, 0.03, TABLE_D - 0.16), feltMat);
+    feltBed.position.y = TABLE_H + 0.005;
+    poolTableGroup.add(feltBed);
+
+    // Oak Cushioned Rails Around All 4 Sides
+    const railH = 0.065;
+    const railY = TABLE_H + 0.032;
+    [
+      { w: TABLE_W + 0.06, d: 0.12, x: 0, z: -TABLE_D / 2 },
+      { w: TABLE_W + 0.06, d: 0.12, x: 0, z: TABLE_D / 2 },
+      { w: 0.12, d: TABLE_D - 0.10, x: -TABLE_W / 2, z: 0 },
+      { w: 0.12, d: TABLE_D - 0.10, x: TABLE_W / 2, z: 0 }
+    ].forEach(r => {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(r.w, railH, r.d), oakRailMat);
+      rail.position.set(r.x, railY, r.z);
+      poolTableGroup.add(rail);
+    });
+
+    // 6 Brass Corner & Side Pockets
+    const POCKETS = [
+      { x: -0.73, z: -1.14 }, { x: 0.73, z: -1.14 },
+      { x: -0.75, z:  0.00 }, { x: 0.75, z:  0.00 },
+      { x: -0.73, z:  1.14 }, { x: 0.73, z:  1.14 }
+    ];
+    POCKETS.forEach(p => {
+      const brassRim = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.025, 12), brassMat);
+      brassRim.position.set(p.x, TABLE_H + 0.045, p.z);
+      poolTableGroup.add(brassRim);
+
+      const hole = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.056, 0.03, 12), pocketDarkMat);
+      hole.position.set(p.x, TABLE_H + 0.047, p.z);
+      poolTableGroup.add(hole);
+    });
+
+    // Overhead Stained-Glass & Brass Hanging Billiard Lamp Casting Warm Cone of Light
+    const lampCord = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.85, 6), brassMat);
+    lampCord.position.set(0, 2.82, 0);
+    poolTableGroup.add(lampCord);
+
+    const lampShade = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.22, 0.56, 0.28, 8),
+      new THREE.MeshLambertMaterial({ color: 0x1f6e43, emissive: 0x2b1d08 })
+    );
+    lampShade.position.set(0, 2.34, 0);
+    poolTableGroup.add(lampShade);
+
+    const lampTrim = new THREE.Mesh(new THREE.CylinderGeometry(0.57, 0.57, 0.03, 8), brassMat);
+    lampTrim.position.set(0, 2.20, 0);
+    poolTableGroup.add(lampTrim);
+
+    // --- BILLIARDS PHYSICS & TWO-TAP BREAK SYSTEM ---
+    const BALL_R = 0.036;
+    const BALL_Y = TABLE_H + 0.02 + BALL_R;
+    const FELT_MIN_X = -0.68, FELT_MAX_X = 0.68;
+    const FELT_MIN_Z = -1.08, FELT_MAX_Z = 1.08;
+
+    const poolBalls = [];
+    const ballSpecs = [
+      { id: 'CUE', color: 0xf7f5f0, x: 0.0, z: 0.62 },        // White Cue Ball at Head String
+      { id: '1',   color: 0xf6c65b, x: 0.0, z: -0.44 },       // Apex 1-Ball (Yellow) at Foot Spot
+      { id: '8',   color: 0x16181c, x: -0.040, z: -0.51 },    // Back-Left 8-Ball (Black)
+      { id: '9',   color: 0xe06824, x: 0.040, z: -0.51 }      // Back-Right 9-Ball (Orange)
+    ];
+
+    ballSpecs.forEach(bs => {
+      const mesh = new THREE.Mesh(
+        new THREE.SphereGeometry(BALL_R, 12, 10),
+        new THREE.MeshLambertMaterial({ color: bs.color })
+      );
+      mesh.position.set(bs.x, BALL_Y, bs.z);
+      poolTableGroup.add(mesh);
+      poolBalls.push({
+        id: bs.id,
+        mesh,
+        x: bs.x,
+        z: bs.z,
+        vx: 0,
+        vz: 0,
+        pocketed: false
+      });
+    });
+
+    // Pool Cue Stick & Projected Dotted Aim Line
+    const cueStickGroup = new THREE.Group();
+    const cueShaft = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.008, 0.017, 1.15, 8),
+      new THREE.MeshLambertMaterial({ color: 0xe6cfa8 })
+    );
+    cueShaft.rotation.x = Math.PI / 2;
+    cueShaft.position.z = 0.66;
+    cueStickGroup.add(cueShaft);
+    cueStickGroup.visible = false;
+    poolTableGroup.add(cueStickGroup);
+
+    const aimDots = [];
+    for (let d = 0; d < 12; d++) {
+      const dot = new THREE.Mesh(
+        new THREE.SphereGeometry(0.011, 6, 5),
+        new THREE.MeshBasicMaterial({ color: 0xfff3b0 })
+      );
+      dot.visible = false;
+      poolTableGroup.add(dot);
+      aimDots.push(dot);
+    }
+
+    // Generous Invisible Touch Hitbox Over the Billiards Table
+    const poolHitBox = new THREE.Mesh(
+      new THREE.BoxGeometry(1.85, 0.45, 2.65),
+      new THREE.MeshBasicMaterial({ visible: false })
+    );
+    poolHitBox.position.y = TABLE_H + 0.12;
+    poolTableGroup.add(poolHitBox);
+
+    const poolState = {
+      mode: 'IDLE',         // 'IDLE' -> 'AIMING' -> 'ROLLING'
+      aimAngle: 0,          // Radians oscillating around -Z (straight toward rack)
+      aimPhase: 0,
+      hasUnlockedGift: false
+    };
+
+    function rerackPoolBalls(silent = false) {
+      if (!silent) AudioFX.poolBallClack(0.9);
+      ballSpecs.forEach((bs, idx) => {
+        const b = poolBalls[idx];
+        b.x = bs.x;
+        b.z = bs.z;
+        b.vx = 0;
+        b.vz = 0;
+        b.pocketed = false;
+        b.mesh.visible = true;
+        b.mesh.position.set(bs.x, BALL_Y, bs.z);
+      });
+      poolState.mode = 'IDLE';
+      cueStickGroup.visible = false;
+      aimDots.forEach(d => { d.visible = false; });
+    }
+
+    function engagePoolAim() {
+      // Ensure cue ball is back at head string if previously sunk
+      const cue = poolBalls[0];
+      if (cue.pocketed) {
+        cue.pocketed = false;
+        cue.x = 0.0; cue.z = 0.62;
+        cue.vx = 0; cue.vz = 0;
+        cue.mesh.visible = true;
+        cue.mesh.position.set(cue.x, BALL_Y, cue.z);
+      }
+      poolState.mode = 'AIMING';
+      poolState.aimPhase = 0;
+      cueStickGroup.visible = true;
+      aimDots.forEach(d => { d.visible = true; });
+      AudioFX.poolBallClack(0.5);
+    }
+
+    function executePoolBreakShot() {
+      const cue = poolBalls[0];
+      const breakSpeed = 6.25; // Strong, high-energy break shot scattering balls across the felt
+      cue.vx = Math.sin(poolState.aimAngle) * breakSpeed;
+      cue.vz = -Math.cos(poolState.aimAngle) * breakSpeed;
+      poolState.mode = 'ROLLING';
+      cueStickGroup.visible = false;
+      aimDots.forEach(d => { d.visible = false; });
+      AudioFX.poolCueBreak();
+    }
+
+    function updatePoolPhysics(dt, t) {
+      const cue = poolBalls[0];
+
+      if (poolState.mode === 'AIMING') {
+        poolState.aimPhase += dt * 2.35;
+        // Oscillate smoothly across an arc aimed at the 3-ball triangle rack
+        poolState.aimAngle = Math.sin(poolState.aimPhase) * 0.34;
+
+        const pullBack = Math.sin(t * 7) * 0.025;
+        cueStickGroup.position.set(cue.x, BALL_Y + 0.035, cue.z);
+        cueStickGroup.rotation.y = -poolState.aimAngle;
+        cueShaft.position.z = 0.66 + pullBack;
+
+        // Position projected dotted shot line along aim vector
+        const dirX = Math.sin(poolState.aimAngle);
+        const dirZ = -Math.cos(poolState.aimAngle);
+        aimDots.forEach((dot, idx) => {
+          const dist = 0.09 + idx * 0.085;
+          dot.position.set(cue.x + dirX * dist, BALL_Y, cue.z + dirZ * dist);
+        });
+      }
+      else if (poolState.mode === 'ROLLING') {
+        let anyMoving = false;
+        const friction = Math.pow(0.32, dt); // Smooth felt rolling drag
+
+        // Integrate positions & wall bank bounces
+        for (let i = 0; i < poolBalls.length; i++) {
+          const b = poolBalls[i];
+          if (b.pocketed) continue;
+
+          b.x += b.vx * dt;
+          b.z += b.vz * dt;
+          b.vx *= friction;
+          b.vz *= friction;
+
+          if (Math.hypot(b.vx, b.vz) < 0.03) {
+            b.vx = 0;
+            b.vz = 0;
+          } else {
+            anyMoving = true;
+          }
+
+          // Check Pocket Drops
+          for (let p = 0; p < POCKETS.length; p++) {
+            const pk = POCKETS[p];
+            if (Math.hypot(b.x - pk.x, b.z - pk.z) < 0.088) {
+              b.pocketed = true;
+              b.vx = 0; b.vz = 0;
+              b.mesh.visible = false;
+              AudioFX.poolPocketDrop();
+              if (b.id !== 'CUE' && !poolState.hasUnlockedGift) {
+                poolState.hasUnlockedGift = true;
+                AudioFX.lidPopFanfare();
+              }
+              break;
+            }
+          }
+          if (b.pocketed) continue;
+
+          // Cushion Rail Rebounds
+          if (b.x < FELT_MIN_X) { b.x = FELT_MIN_X; b.vx = Math.abs(b.vx) * 0.84; AudioFX.poolBallClack(0.45); }
+          if (b.x > FELT_MAX_X) { b.x = FELT_MAX_X; b.vx = -Math.abs(b.vx) * 0.84; AudioFX.poolBallClack(0.45); }
+          if (b.z < FELT_MIN_Z) { b.z = FELT_MIN_Z; b.vz = Math.abs(b.vz) * 0.84; AudioFX.poolBallClack(0.45); }
+          if (b.z > FELT_MAX_Z) { b.z = FELT_MAX_Z; b.vz = -Math.abs(b.vz) * 0.84; AudioFX.poolBallClack(0.45); }
+
+          b.mesh.position.set(b.x, BALL_Y, b.z);
+        }
+
+        // Elastic Ball-to-Ball Collisions
+        for (let i = 0; i < poolBalls.length; i++) {
+          for (let j = i + 1; j < poolBalls.length; j++) {
+            const a = poolBalls[i];
+            const b = poolBalls[j];
+            if (a.pocketed || b.pocketed) continue;
+
+            const dx = b.x - a.x;
+            const dz = b.z - a.z;
+            const dist = Math.hypot(dx, dz);
+            const minDist = BALL_R * 2;
+
+            if (dist > 0.0001 && dist < minDist) {
+              const nx = dx / dist;
+              const nz = dz / dist;
+              const overlap = (minDist - dist) * 0.5;
+              a.x -= nx * overlap;
+              a.z -= nz * overlap;
+              b.x += nx * overlap;
+              b.z += nz * overlap;
+
+              const dvx = b.vx - a.vx;
+              const dvz = b.vz - a.vz;
+              const relVel = dvx * nx + dvz * nz;
+              if (relVel < 0) {
+                const impulse = relVel * 0.94;
+                a.vx += impulse * nx;
+                a.vz += impulse * nz;
+                b.vx -= impulse * nx;
+                b.vz -= impulse * nz;
+                AudioFX.poolBallClack(Math.min(1.2, Math.abs(relVel) * 0.45));
+              }
+            }
+          }
+        }
+
+        if (!anyMoving) {
+          poolState.mode = 'IDLE';
+          // Respawn cue ball if scratched so player can always keep shooting
+          if (cue.pocketed) {
+            cue.pocketed = false;
+            cue.x = 0.0; cue.z = 0.62;
+            cue.mesh.visible = true;
+            cue.mesh.position.set(cue.x, BALL_Y, cue.z);
+          }
+        }
+      }
+    }
+
+    /* =========================================================================
+       9. RIGHT ZONE: TACKY ARTIFICIAL GREEN CHRISTMAS TREE + ROUND TUBED GIFT
+       ========================================================================= */
+    const tackyTreeGroup = new THREE.Group();
+    tackyTreeGroup.position.set(2.55, 0, -2.05);
+    scene.add(tackyTreeGroup);
+
+    // Cheap Plastic 3-Prong Tripod Base
+    const plasticStandMat = new THREE.MeshLambertMaterial({ color: 0x1c4028 });
+    for (let p = 0; p < 3; p++) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.06, 0.52), plasticStandMat);
+      leg.rotation.y = (p * Math.PI * 2) / 3;
+      leg.position.y = 0.03;
+      tackyTreeGroup.add(leg);
+    }
+
+    // Thin Metal Pole Trunk Visible Between Sparse Artificial Branches
+    const metalPole = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.045, 0.055, 2.55, 8),
+      new THREE.MeshLambertMaterial({ color: 0x3b4d3e })
+    );
+    metalPole.position.y = 1.28;
+    tackyTreeGroup.add(metalPole);
+
+    // Clearly Fake, Sparse Bottle-Brush PVC Green Tiers with Gaps
+    const fakeGreenMat = new THREE.MeshLambertMaterial({ color: 0x26853c, flatShading: true });
+    [
+      { r: 0.88, h: 0.46, y: 0.68 },
+      { r: 0.74, h: 0.44, y: 1.12 },
+      { r: 0.60, h: 0.42, y: 1.54 },
+      { r: 0.44, h: 0.38, y: 1.94 },
+      { r: 0.28, h: 0.36, y: 2.30 }
+    ].forEach((tier, i) => {
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(tier.r, tier.h, 7), fakeGreenMat);
+      cone.position.y = tier.y;
+      cone.rotation.y = i * 0.55;
+      tackyTreeGroup.add(cone);
+    });
+
+    // Tacky Silver & Magenta Foil Tinsel Rings + Oversized Plastic Bulbs
+    const tinselMat = new THREE.MeshBasicMaterial({ color: 0xe6ecf5 });
+    [0.62, 1.06, 1.48, 1.88].forEach((ty, idx) => {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.76 - idx * 0.14, 0.022, 5, 12), tinselMat);
+      ring.rotation.x = Math.PI / 2 + 0.08;
+      ring.position.y = ty;
+      tackyTreeGroup.add(ring);
+    });
+
+    const fairyBulbs = [];
+    const tackyBulbCols = [0xff3385, 0x33ff99, 0xffe600, 0x33ccff];
+    for (let i = 0; i < 26; i++) {
+      const frac = i / 26;
+      const y = 0.55 + frac * 1.85;
+      const rad = (1 - frac * 0.72) * 0.78;
+      const ang = i * 1.15;
+      const b = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.048, 0),
+        new THREE.MeshBasicMaterial({ color: tackyBulbCols[i % tackyBulbCols.length] })
+      );
+      b.position.set(Math.cos(ang) * rad, y, Math.sin(ang) * rad);
+      b.userData.phase = i * 0.8;
+      tackyTreeGroup.add(b);
+      fairyBulbs.push(b);
+    }
+
+    // Crooked Plastic Foil Star Topper
+    const starTopper = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.17, 0),
+      new THREE.MeshBasicMaterial({ color: 0xffe600 })
+    );
+    starTopper.position.set(0.03, 2.58, 0);
+    starTopper.rotation.z = -0.18;
+    tackyTreeGroup.add(starTopper);
+
+    // --- PROMINENT ROUND, CIRCULAR TUBED GIFT BOX WITH ELEGANT BOW ON TOP ---
+    const heroGiftRoot = new THREE.Group();
+    heroGiftRoot.position.set(1.48, 0.01, -0.92);
+    heroGiftRoot.rotation.y = -0.28;
+    scene.add(heroGiftRoot);
+
+    const TUBE_R = 0.34;
+    const TUBE_H = 0.44;
+    const flyingDebris = [];
+
+    // Layer A: Inner Cream Cylinder Tube Wall & Base
+    const innerTubeMat = new THREE.MeshLambertMaterial({ color: 0xf5efe2 });
+    const innerTubeBody = new THREE.Mesh(
+      new THREE.CylinderGeometry(TUBE_R - 0.018, TUBE_R - 0.018, TUBE_H - 0.03, 20),
+      innerTubeMat
+    );
+    innerTubeBody.position.y = (TUBE_H - 0.03) / 2;
+    heroGiftRoot.add(innerTubeBody);
+
+    // Layer B: SNES "GDFFL TACKLE FOOTBALL" Game Box Rising Out of the Round Tube
+    const frontArtMat = new THREE.MeshLambertMaterial({ map: makeSNESFrontBoxTexture() });
+    const backArtMat = new THREE.MeshLambertMaterial({ map: makeSNESBackBoxTexture() });
+    const boxEdgeMat = new THREE.MeshLambertMaterial({ color: 0x15171c });
+    const snesGameBox = new THREE.Mesh(
+      new THREE.BoxGeometry(0.56, 0.095, 0.40),
+      [boxEdgeMat, boxEdgeMat, frontArtMat, backArtMat, boxEdgeMat, boxEdgeMat]
+    );
+    snesGameBox.position.set(0, 0.22, 0);
+    heroGiftRoot.add(snesGameBox);
+
+    // Layer C: Circular Cap Lid Sitting Snugly on Top of the Round Tube
+    const tubeLid = new THREE.Mesh(
+      new THREE.CylinderGeometry(TUBE_R + 0.012, TUBE_R + 0.012, 0.075, 22),
+      new THREE.MeshLambertMaterial({ color: 0xf7f1e3 })
+    );
+    tubeLid.position.y = TUBE_H - 0.01;
+    heroGiftRoot.add(tubeLid);
+
+    // Layer D: Tear-Away Cylindrical Wrapping Paper Sleeve Around the Round Tube
+    const tubeWrapMat = new THREE.MeshLambertMaterial({ map: tubeWrapTex, side: THREE.DoubleSide });
+    const paperPanels = [];
+    // Left half-cylinder sleeve & Right half-cylinder sleeve
+    [
+      { thetaStart: 0, thetaLength: Math.PI, vel: [-0.11, 0.09, 0.04] },
+      { thetaStart: Math.PI, thetaLength: Math.PI, vel: [0.11, 0.09, 0.04] }
+    ].forEach(arc => {
+      const sleeve = new THREE.Mesh(
+        new THREE.CylinderGeometry(TUBE_R + 0.016, TUBE_R + 0.016, TUBE_H + 0.02, 16, 1, true, arc.thetaStart, arc.thetaLength),
+        tubeWrapMat
+      );
+      sleeve.position.y = TUBE_H / 2;
+      sleeve.userData.burstVel = new THREE.Vector3(...arc.vel);
+      heroGiftRoot.add(sleeve);
+      paperPanels.push(sleeve);
+    });
+
+    // Layer E: Vertical Cross-Ribbons & Multi-Loop Elegant Satin Bow on Top of Tube Lid
+    const ribbonGroup = new THREE.Group();
+    const ribbonMat = new THREE.MeshLambertMaterial({ color: GIFT_CONFIG.ribbonColor });
+
+    const ribX = new THREE.Mesh(new THREE.BoxGeometry(TUBE_R * 2 + 0.045, TUBE_H + 0.06, 0.075), ribbonMat);
+    ribX.position.y = TUBE_H / 2 + 0.005;
+    ribbonGroup.add(ribX);
+
+    const ribZ = new THREE.Mesh(new THREE.BoxGeometry(0.075, TUBE_H + 0.065, TUBE_R * 2 + 0.045), ribbonMat);
+    ribZ.position.y = TUBE_H / 2 + 0.005;
+    ribbonGroup.add(ribZ);
+
+    // Elegant 6-Loop Satin Rosette Bow + Center Knot
+    for (let b = 0; b < 6; b++) {
+      const ang = (b * Math.PI) / 3;
+      const loop = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.022, 6, 12), ribbonMat);
+      loop.position.set(Math.cos(ang) * 0.075, TUBE_H + 0.075, Math.sin(ang) * 0.075);
+      loop.rotation.y = -ang;
+      loop.rotation.x = 0.52;
+      ribbonGroup.add(loop);
+    }
+    const bowKnot = new THREE.Mesh(new THREE.SphereGeometry(0.036, 8, 6), ribbonMat);
+    bowKnot.position.set(0, TUBE_H + 0.075, 0);
+    ribbonGroup.add(bowKnot);
+
+    // Physical Paper Tag Resting Beside the Elegant Bow
+    const tagMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.16, 0.09),
+      new THREE.MeshLambertMaterial({ color: 0xf7f1e3 })
+    );
+    tagMesh.rotation.x = -Math.PI / 2;
+    tagMesh.rotation.z = -0.32;
+    tagMesh.position.set(0.17, TUBE_H + 0.032, 0.14);
+    ribbonGroup.add(tagMesh);
+
+    heroGiftRoot.add(ribbonGroup);
+
+    // Generous Mobile Touch Hit-Box Around the Round Tubed Present
+    const giftHitBox = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.48, 0.48, 0.72, 12),
+      new THREE.MeshBasicMaterial({ visible: false })
+    );
+    giftHitBox.position.y = 0.34;
+    heroGiftRoot.add(giftHitBox);
+
+    /* =========================================================================
+       10. CRT CHANNELS (DEFAULT: CH 06 - PPV SURVIVOR SEASON 1!) & 8-BIT GAME
+       ========================================================================= */
+    let currentChannel = 6; // Default load-in channel for Kel's room: CH 06 - PPV!
+    let channelStaticTimer = 0.0;
+    let channelOsdTimer = 3.2;
+    let chUpPressAnim = 0;
+    let chDownPressAnim = 0;
+
+    const CHANNEL_LIST = [1, 2, 3, 4, 5, 6];
+    const CHANNEL_OSD_LABELS = {
+      1: 'CH 01 INPUT',
+      2: 'CH 02 LIVE',
+      3: 'CH 03 SPORTS',
+      4: 'CH 04 OFF-AIR',
+      5: 'CH 05 TV-90S',
+      6: 'CH 06 - PPV'
+    };
+
+    function changeTVChannel(delta) {
+      const idx = CHANNEL_LIST.indexOf(currentChannel);
+      const nextIdx = (idx + delta + CHANNEL_LIST.length) % CHANNEL_LIST.length;
+      currentChannel = CHANNEL_LIST[nextIdx];
+      channelStaticTimer = 0.18;
+      channelOsdTimer = 2.8;
+      if (delta > 0) chUpPressAnim = 1.0;
+      else chDownPressAnim = 1.0;
+      AudioFX.channelClick(currentChannel);
+    }
+
+    function drawPoly(ctx, pts, fill, stroke = null) {
+      ctx.beginPath();
+      ctx.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+      ctx.closePath();
+      ctx.fillStyle = fill;
+      ctx.fill();
+      if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1; ctx.stroke(); }
+    }
+
+    // CH 06 - PPV: Survivor Season 1 (Borneo / Pulau Tiga) Immunity Challenges & Tribal Council!
+    function renderCh06PPVSurvivor(t) {
+      const W = 200, H = 150;
+      const scenePhase = Math.floor(t / 5.5) % 3;
+
+      if (scenePhase === 0) {
+        // SCENE 1: Season 1 Immunity Challenge — Balance Beam / Log Walk Over Tropical Lagoon
+        tvCtx.fillStyle = '#2980b9';
+        tvCtx.fillRect(0, 0, W, 62);
+        // Distant Volcanic Island Silhouette
+        drawPoly(tvCtx, [[20, 62], [68, 26], [116, 62]], '#1e5631');
+        drawPoly(tvCtx, [[96, 62], [148, 34], [194, 62]], '#276b3d');
+
+        // Turquoise South China Sea Lagoon
+        tvCtx.fillStyle = '#12AEA2';
+        tvCtx.fillRect(0, 62, W, 64);
+        tvCtx.fillStyle = '#48e8e0';
+        for (let wx = -((t * 18) % 24); wx < W; wx += 24) {
+          tvCtx.fillRect(wx, 74, 12, 2);
+          tvCtx.fillRect(wx + 8, 98, 10, 2);
+        }
+
+        // Wooden Balance Beam & Bamboo Platforms
+        tvCtx.fillStyle = '#6e4220';
+        tvCtx.fillRect(14, 80, 172, 7);
+        tvCtx.fillRect(16, 87, 8, 38);
+        tvCtx.fillRect(176, 87, 8, 38);
+
+        // Two Castaways (Tagi Orange Buff vs. Pagong Yellow Buff) Balancing Across!
+        const walkX = 34 + ((t * 14) % 116);
+        const wobble = Math.round(Math.sin(t * 9) * 2);
+        // Castaway 1 (Orange Buff)
+        tvCtx.fillStyle = '#e06824';
+        tvCtx.fillRect(walkX, 62 + wobble, 8, 10);
+        tvCtx.fillStyle = '#d99b6c';
+        tvCtx.fillRect(walkX + 1, 55 + wobble, 6, 6);
+        tvCtx.fillRect(walkX - 5, 63 - wobble, 18, 2); // Outstretched arms balancing!
+        tvCtx.fillRect(walkX + 1, 72 + wobble, 2, 8);
+        tvCtx.fillRect(walkX + 5, 72 + wobble, 2, 8);
+
+        // Castaway 2 (Yellow Buff)
+        const walkX2 = 152 - ((t * 11) % 105);
+        tvCtx.fillStyle = '#f6c65b';
+        tvCtx.fillRect(walkX2, 62 - wobble, 8, 10);
+        tvCtx.fillStyle = '#8c5332';
+        tvCtx.fillRect(walkX2 + 1, 55 - wobble, 6, 6);
+        tvCtx.fillRect(walkX2 - 5, 63 + wobble, 18, 2);
+        tvCtx.fillRect(walkX2 + 1, 72 - wobble, 2, 8);
+        tvCtx.fillRect(walkX2 + 5, 72 - wobble, 2, 8);
+      }
+      else if (scenePhase === 1) {
+        // SCENE 2: Season 1 "Eat the Grubs / Island Feast" Gross-Out Immunity Challenge!
+        tvCtx.fillStyle = '#1b4328';
+        tvCtx.fillRect(0, 0, W, 126);
+        // Bamboo Tiki Archway
+        tvCtx.fillStyle = '#8c5e32';
+        tvCtx.fillRect(18, 12, 10, 114);
+        tvCtx.fillRect(172, 12, 10, 114);
+        tvCtx.fillRect(12, 14, 176, 10);
+
+        // Host Jeff Probst in Khaki Shirt Holding Covered Wooden Platter
+        tvCtx.fillStyle = '#c2a878';
+        tvCtx.fillRect(46, 56, 18, 28);
+        tvCtx.fillStyle = '#d99b6c';
+        tvCtx.fillRect(49, 41, 12, 14);
+        tvCtx.fillStyle = '#3b2416';
+        tvCtx.fillRect(48, 37, 14, 6);
+
+        // Wooden Challenge Table & Wiggling Island Grub Bowl
+        tvCtx.fillStyle = '#5c361c';
+        tvCtx.fillRect(36, 84, 128, 42);
+        tvCtx.fillStyle = '#d8cfc2';
+        tvCtx.fillRect(88, 74, 24, 10);
+        const wiggle = Math.round(Math.sin(t * 18) * 2);
+        tvCtx.fillStyle = '#a3e635';
+        tvCtx.fillRect(94 + wiggle, 70, 10, 4);
+
+        // Contestant Grimacing Before Chowing Down
+        tvCtx.fillStyle = '#2458a8';
+        tvCtx.fillRect(132, 58, 18, 26);
+        tvCtx.fillStyle = '#f0be96';
+        tvCtx.fillRect(135, 43, 12, 14);
+        tvCtx.fillStyle = '#111';
+        tvCtx.fillRect(138, 52, 6, 3);
+      }
+      else {
+        // SCENE 3: Nighttime Tribal Council — Tiki Torches & "The Tribe Has Spoken"
+        tvCtx.fillStyle = '#090d14';
+        tvCtx.fillRect(0, 0, W, 126);
+
+        // Flickering Tiki Torches Flanking the Voting Urn
+        [32, 168].forEach((tx, idx) => {
+          tvCtx.fillStyle = '#5c381e';
+          tvCtx.fillRect(tx - 2, 54, 4, 72);
+          const fh = 10 + Math.round(Math.sin(t * 18 + idx * 3) * 3);
+          tvCtx.fillStyle = '#ff6b1c';
+          tvCtx.fillRect(tx - 5, 54 - fh, 10, fh);
+          tvCtx.fillStyle = '#ffe600';
+          tvCtx.fillRect(tx - 2, 56 - fh, 4, fh - 3);
+        });
+
+        // Carved Wooden Voting Urn & Snuffer
+        tvCtx.fillStyle = '#4a2b16';
+        tvCtx.fillRect(82, 72, 36, 54);
+        tvCtx.strokeStyle = '#e06824';
+        tvCtx.strokeRect(82, 72, 36, 54);
+        tvCtx.fillStyle = '#f7f1e3';
+        tvCtx.fillRect(92, 64, 16, 10); // Parchment ballot dropping in
+
+        tvCtx.fillStyle = '#f6c65b';
+        tvCtx.font = 'bold 9px "Courier New", monospace';
+        tvCtx.textAlign = 'center';
+        tvCtx.fillText('"THE TRIBE HAS SPOKEN"', 100, 34);
+        tvCtx.textAlign = 'left';
+      }
+
+      // PPV Pay-Per-View Top-Left Bug + Bottom Season 1 Ticker
+      tvCtx.fillStyle = 'rgba(184, 41, 47, 0.92)';
+      tvCtx.fillRect(8, 8, 72, 15);
+      tvCtx.fillStyle = '#ffffff';
+      tvCtx.font = 'bold 8px "Courier New", monospace';
+      tvCtx.fillText('PPV • LIVE', 13, 18);
+
+      tvCtx.fillStyle = 'rgba(10, 14, 18, 0.92)';
+      tvCtx.fillRect(0, 126, W, 24);
+      tvCtx.fillStyle = '#e06824';
+      tvCtx.fillRect(0, 125, W, 2);
+      tvCtx.fillStyle = '#f6c65b';
+      tvCtx.font = 'bold 8px "Courier New", monospace';
+      tvCtx.fillText('CH 06 - PPV • SURVIVOR S1 MARATHON', 6, 140);
+
+      tvGlowLight.color.setHex(0xffb86c);
+    }
+
+    // Standard Channels 01 - 05 (Retained from Base Room)
+    let retroConsoleOn = false;
+    const fgGame = {
+      phase: 'AIM', score: 0, yardLine: 25, aimPos: 0.5, aimDir: 1,
+      powerPos: 0.0, powerDir: 1, flightT: 0, ballStartX: 100, ballTargetX: 100,
+      ballPeakY: 36, isGood: false, resultMsg: '', resultTimer: 0
+    };
+
+    function resetFieldGoalAttempt(advanceYards = false) {
+      if (advanceYards) fgGame.yardLine = Math.min(55, fgGame.yardLine + 5);
+      fgGame.phase = 'AIM'; fgGame.aimPos = 0.5; fgGame.aimDir = 1;
+      fgGame.powerPos = 0.0; fgGame.powerDir = 1; fgGame.flightT = 0;
+    }
+
+    function toggleRetroConsolePower() {
+      retroConsoleOn = !retroConsoleOn;
+      AudioFX.consolePowerBeep(retroConsoleOn);
+      pwrSwitch.position.z = retroConsoleOn ? 0.10 : 0.08;
+      consolePowerLed.material.color.setHex(retroConsoleOn ? 0xff2424 : 0x451414);
+      if (retroConsoleOn) {
+        channelStaticTimer = 0.14;
+        fgGame.score = 0; fgGame.yardLine = 25;
+        resetFieldGoalAttempt(false);
+        zoomToTVWatch();
+      }
+    }
+
+    function handleFieldGoalTap() {
+      if (!retroConsoleOn || currentChannel !== 1) return;
+      if (fgGame.phase === 'AIM') {
+        fgGame.phase = 'POWER'; fgGame.powerPos = 0.05; fgGame.powerDir = 1;
+        AudioFX.bitKickSfx('LOCK');
+      } else if (fgGame.phase === 'POWER') {
+        fgGame.phase = 'FLIGHT'; fgGame.flightT = 0;
+        AudioFX.bitKickSfx('KICK');
+        fgGame.ballStartX = 100;
+        fgGame.ballTargetX = 48 + fgGame.aimPos * 104;
+        const minPowerNeeded = 0.34 + ((fgGame.yardLine - 25) / 30) * 0.24;
+        const withinUprights = (fgGame.ballTargetX >= 79 && fgGame.ballTargetX <= 121);
+        const enoughLeg = (fgGame.powerPos >= minPowerNeeded);
+        fgGame.isGood = withinUprights && enoughLeg;
+        fgGame.ballPeakY = Math.max(18, 92 - fgGame.powerPos * 68);
+        fgGame.resultMsg = !enoughLeg ? 'SHORT!' : (fgGame.ballTargetX < 79 ? 'WIDE LEFT!' : (fgGame.ballTargetX > 121 ? 'WIDE RIGHT!' : "IT'S GOOD! +3"));
+      } else if (fgGame.phase === 'RESULT') {
+        resetFieldGoalAttempt(fgGame.isGood);
+      }
+    }
+
+    function updateAndRender8BitFieldGoal(dt) {
+      const W = 200, H = 150;
+      const speedScale = 1 + (fgGame.yardLine - 25) * 0.025;
+      if (fgGame.phase === 'AIM') {
+        fgGame.aimPos += fgGame.aimDir * dt * 1.15 * speedScale;
+        if (fgGame.aimPos >= 1) { fgGame.aimPos = 1; fgGame.aimDir = -1; }
+        if (fgGame.aimPos <= 0) { fgGame.aimPos = 0; fgGame.aimDir = 1; }
+      } else if (fgGame.phase === 'POWER') {
+        fgGame.powerPos += fgGame.powerDir * dt * 1.55 * speedScale;
+        if (fgGame.powerPos >= 1) { fgGame.powerPos = 1; fgGame.powerDir = -1; }
+        if (fgGame.powerPos <= 0) { fgGame.powerPos = 0; fgGame.powerDir = 1; }
+      } else if (fgGame.phase === 'FLIGHT') {
+        fgGame.flightT += dt * 1.35;
+        if (fgGame.flightT >= 1.0) {
+          fgGame.flightT = 1.0; fgGame.phase = 'RESULT'; fgGame.resultTimer = 1.65;
+          if (fgGame.isGood) { fgGame.score += 3; AudioFX.bitKickSfx('GOOD'); }
+          else AudioFX.bitKickSfx('MISS');
+        }
+      } else if (fgGame.phase === 'RESULT') {
+        fgGame.resultTimer -= dt;
+        if (fgGame.resultTimer <= 0) resetFieldGoalAttempt(fgGame.isGood);
+      }
+
+      tvCtx.fillStyle = '#000000'; tvCtx.fillRect(0, 0, W, H);
+      tvCtx.fillStyle = '#ffffff'; tvCtx.fillRect(0, 0, W, 16);
+      tvCtx.fillStyle = '#000000'; tvCtx.font = 'bold 9px "Courier New", monospace';
+      tvCtx.fillText(`8-BIT FG  PTS:${fgGame.score}  ${fgGame.yardLine}YD`, 8, 11);
+
+      tvCtx.fillStyle = '#ffffff'; tvCtx.fillRect(0, 62, W, 2);
+      [74, 90, 110, 134].forEach((ly, idx) => {
+        for (let x = 6; x < W - 6; x += 6) tvCtx.fillRect(x, ly, 3, idx > 1 ? 2 : 1);
+      });
+      for (let y = 64; y < H; y += 2) {
+        const inset = Math.floor(((H - y) / (H - 64)) * 46);
+        tvCtx.fillRect(inset, y, 2, 2); tvCtx.fillRect(W - inset - 2, y, 2, 2);
+      }
+
+      tvCtx.fillRect(98, 52, 4, 12); tvCtx.fillRect(76, 50, 48, 3);
+      tvCtx.fillRect(76, 22, 3, 30); tvCtx.fillRect(121, 22, 3, 30);
+
+      const cursorX = Math.round(48 + fgGame.aimPos * 104);
+      tvCtx.fillRect(cursorX - 1, 24, 2, 24); tvCtx.fillRect(cursorX - 4, 35, 8, 2);
+
+      tvCtx.strokeStyle = '#ffffff'; tvCtx.lineWidth = 2; tvCtx.strokeRect(178, 34, 12, 84);
+      const reqFrac = 0.34 + ((fgGame.yardLine - 25) / 30) * 0.24;
+      tvCtx.fillRect(174, Math.round(116 - reqFrac * 80), 20, 2);
+      const fillH = Math.round(fgGame.powerPos * 80);
+      tvCtx.fillRect(180, 116 - fillH, 8, fillH);
+
+      let ballX = 100, ballY = 128, ballSize = 8;
+      if (fgGame.phase === 'AIM' || fgGame.phase === 'POWER') {
+        tvCtx.fillRect(82, 112, 6, 6); tvCtx.fillRect(80, 118, 10, 10);
+        tvCtx.fillRect(81, 128, 3, 8); tvCtx.fillRect(86, 128, 3, 8);
+      } else {
+        const ft = fgGame.flightT;
+        ballX = Math.round(fgGame.ballStartX + (fgGame.ballTargetX - fgGame.ballStartX) * ft);
+        const endY = fgGame.isGood ? 36 : (fgGame.resultMsg === 'SHORT!' ? 64 : 42);
+        ballY = Math.round((1 - ft) * (1 - ft) * 128 + 2 * (1 - ft) * ft * fgGame.ballPeakY + ft * ft * endY);
+        ballSize = Math.max(3, Math.round(8 - ft * 5));
+        tvCtx.fillRect(86, 110, 6, 6); tvCtx.fillRect(84, 116, 10, 10);
+        tvCtx.fillRect(85, 126, 3, 8); tvCtx.fillRect(91, 122, 6, 3);
+      }
+      tvCtx.fillRect(ballX - Math.floor(ballSize / 2), ballY - Math.floor(ballSize * 0.7), ballSize, Math.max(3, Math.round(ballSize * 1.4)));
+      if (fgGame.phase === 'RESULT') {
+        tvCtx.fillStyle = '#000000'; tvCtx.fillRect(34, 68, 132, 20);
+        tvCtx.strokeStyle = '#ffffff'; tvCtx.strokeRect(34, 68, 132, 20);
+        tvCtx.fillStyle = '#ffffff'; tvCtx.textAlign = 'center';
+        tvCtx.fillText(fgGame.resultMsg, 100, 81); tvCtx.textAlign = 'left';
+      }
+      tvGlowLight.color.setHex(0xd8d8d8);
+    }
+
+    function renderCh01InputStatic(t) {
+      const W = 200, H = 150;
+      const img = tvCtx.createImageData(W, H);
+      for (let i = 0; i < img.data.length; i += 4) {
+        const snow = Math.random() < 0.85 ? (Math.random() * 215) : 255;
+        img.data[i] = snow * 0.92; img.data[i + 1] = snow * 0.96; img.data[i + 2] = snow; img.data[i + 3] = 255;
+      }
+      tvCtx.putImageData(img, 0, 0);
+      const syncY = Math.floor((t * 70) % H);
+      tvCtx.fillStyle = 'rgba(10, 14, 18, 0.55)'; tvCtx.fillRect(0, syncY, W, 12);
+      tvCtx.fillStyle = 'rgba(0, 0, 0, 0.72)'; tvCtx.fillRect(10, 118, 152, 20);
+      tvCtx.fillStyle = '#39ff14'; tvCtx.font = 'bold 9px "Courier New", monospace';
+      tvCtx.fillText('CH 01 INPUT • PRESS POWER', 14, 131);
+      tvGlowLight.color.setHex(0xb8c8d8);
+    }
+
+    function renderCh02GrizdenParade(t) {
+      const W = 200, H = 150;
+      tvCtx.fillStyle = '#5a8fd6';
+      tvCtx.fillRect(0, 0, W, 72);
+      tvCtx.fillStyle = '#89b8f0';
+      tvCtx.fillRect(0, 44, W, 30);
+
+      // Downtown GrizDen Brick & Limestone Storefronts
+      const bldgs = [
+        { x: 0, w: 34, h: 48, c: '#6e5246', roof: '#4a352c' },
+        { x: 32, w: 40, h: 58, c: '#7a746e', roof: '#524e4a' },
+        { x: 70, w: 36, h: 44, c: '#8a4438', roof: '#592921' },
+        { x: 104, w: 46, h: 62, c: '#677482', roof: '#434d57' },
+        { x: 148, w: 54, h: 50, c: '#7d5f47', roof: '#523c2b' }
+      ];
+      bldgs.forEach(b => {
+        const topY = 74 - b.h;
+        tvCtx.fillStyle = b.c;
+        tvCtx.fillRect(b.x, topY, b.w, b.h);
+        drawPoly(tvCtx, [[b.x, topY], [b.x + 5, topY - 5], [b.x + b.w - 5, topY - 5], [b.x + b.w, topY]], b.roof);
+        tvCtx.fillStyle = '#f7e5a6';
+        for (let wy = topY + 7; wy < 68; wy += 10) {
+          for (let wx = b.x + 5; wx < b.x + b.w - 6; wx += 9) tvCtx.fillRect(wx, wy, 4, 5);
+        }
+      });
+
+      // Holiday Garland & Red Bows Across Street
+      tvCtx.strokeStyle = '#1d5e34';
+      tvCtx.lineWidth = 2;
+      tvCtx.beginPath();
+      tvCtx.moveTo(0, 56);
+      tvCtx.quadraticCurveTo(50, 65, 100, 56);
+      tvCtx.quadraticCurveTo(150, 65, 200, 56);
+      tvCtx.stroke();
+      [50, 150].forEach(rx => {
+        tvCtx.fillStyle = '#c82028';
+        tvCtx.fillRect(rx - 2, 59, 4, 4);
+      });
+
+      // Snow-Lined Sidewalk & Cheering Crowd
+      tvCtx.fillStyle = '#e8f0f8';
+      tvCtx.fillRect(0, 72, W, 14);
+      const crowdCols = ['#e06824', '#2258a8', '#247a42', '#d99b26', '#c82828'];
+      for (let cx = 4; cx < W; cx += 8) {
+        const wave = Math.round(Math.sin(t * 6 + cx) * 1.5);
+        tvCtx.fillStyle = crowdCols[(cx / 8) % crowdCols.length | 0];
+        tvCtx.fillRect(cx, 70 + wave, 5, 8);
+        tvCtx.fillStyle = '#f2c6a0';
+        tvCtx.fillRect(cx + 1, 67 + wave, 3, 3);
+      }
+
+      // Parade Avenue & Moving Stripes
+      tvCtx.fillStyle = '#383d45';
+      tvCtx.fillRect(0, 84, W, 48);
+      tvCtx.fillStyle = '#f6c65b';
+      for (let lx = -((t * 28) % 24); lx < W; lx += 24) tvCtx.fillRect(lx, 107, 12, 2);
+
+      const cycleW = 340;
+      const scroll = (t * 26) % cycleW;
+
+      // Giant Floating Grizzly Balloon & Tether Handlers
+      const balloonX = ((270 - scroll + cycleW) % cycleW) - 70;
+      const bob = Math.sin(t * 3.1) * 3.5;
+      const by = 36 + bob;
+
+      tvCtx.strokeStyle = 'rgba(255,255,255,0.75)';
+      tvCtx.lineWidth = 1;
+      [[-12, 12], [4, 14], [18, 10]].forEach(([ox, oy]) => {
+        tvCtx.beginPath();
+        tvCtx.moveTo(balloonX + ox, by + oy);
+        tvCtx.lineTo(balloonX + ox - 6, 98);
+        tvCtx.stroke();
+        tvCtx.fillStyle = '#e8ecf2';
+        tvCtx.fillRect(balloonX + ox - 8, 92, 4, 8);
+      });
+
+      drawPoly(tvCtx, [[balloonX - 24, by + 10], [balloonX - 8, by - 4], [balloonX + 16, by - 2], [balloonX + 22, by + 12], [balloonX - 10, by + 16]], '#e06824', '#7a3108');
+      drawPoly(tvCtx, [[balloonX - 10, by + 16], [balloonX + 22, by + 12], [balloonX + 14, by + 18], [balloonX - 4, by + 18]], '#f6c65b');
+      drawPoly(tvCtx, [[balloonX + 12, by - 2], [balloonX + 24, by - 14], [balloonX + 36, by - 8], [balloonX + 30, by + 2]], '#f27930', '#7a3108');
+      drawPoly(tvCtx, [[balloonX + 12, by - 1], [balloonX + 26, by + 1], [balloonX + 22, by + 7], [balloonX + 10, by + 5]], '#1f6e3c');
+      tvCtx.fillStyle = '#111';
+      tvCtx.fillRect(balloonX + 26, by - 10, 2, 2);
+
+      // GrizDen Marching Band
+      const bandX = ((145 - scroll + cycleW) % cycleW) - 70;
+      for (let m = 0; m < 4; m++) {
+        const mx = bandX + m * 14;
+        const step = Math.sin(t * 9 + m) > 0 ? 1 : -1;
+        tvCtx.fillStyle = '#1e2430';
+        tvCtx.fillRect(mx, 100, 2, 5 + step);
+        tvCtx.fillRect(mx + 3, 100, 2, 5 - step);
+        tvCtx.fillStyle = '#c82028';
+        tvCtx.fillRect(mx - 1, 93, 6, 7);
+        tvCtx.fillStyle = '#f6c65b';
+        tvCtx.fillRect(mx - 5, 94, 5, 3);
+        tvCtx.fillStyle = '#ffffff';
+        tvCtx.fillRect(mx, 87, 4, 4);
+      }
+
+      // Santa Sleigh Float
+      const floatX = ((35 - scroll + cycleW) % cycleW) - 70;
+      drawPoly(tvCtx, [[floatX - 28, 114], [floatX + 32, 114], [floatX + 36, 100], [floatX - 24, 100]], '#b8242a', '#f6c65b');
+      drawPoly(tvCtx, [[floatX - 22, 100], [floatX + 30, 100], [floatX + 26, 94], [floatX - 18, 94]], '#f5efe2');
+      drawPoly(tvCtx, [[floatX + 16, 76], [floatX + 8, 94], [floatX + 24, 94]], '#1b6338');
+      drawPoly(tvCtx, [[floatX - 16, 94], [floatX + 4, 94], [floatX + 8, 85], [floatX - 12, 85]], '#8c2020', '#f6c65b');
+      tvCtx.fillStyle = '#d92626';
+      tvCtx.fillRect(floatX - 6, 78, 7, 8);
+      tvCtx.fillStyle = '#ffffff';
+      tvCtx.fillRect(floatX - 6, 75, 6, 4);
+
+      // Falling Broadcast Snowflakes
+      tvCtx.fillStyle = '#ffffff';
+      for (let s = 0; s < 16; s++) {
+        const sx = ((s * 37 + t * 12) % W) | 0;
+        const sy = ((s * 29 + t * 22) % 126) | 0;
+        tvCtx.fillRect(sx, sy, 2, 2);
+      }
+
+      tvCtx.fillStyle = 'rgba(14, 24, 48, 0.92)';
+      tvCtx.fillRect(0, 128, W, 22);
+      tvCtx.fillStyle = '#c82028';
+      tvCtx.fillRect(0, 126, W, 3);
+      tvCtx.fillStyle = '#f6c65b';
+      tvCtx.font = 'bold 8px "Courier New", monospace';
+      tvCtx.fillText('CH 02 LIVE • GRIZDEN HOLIDAY PARADE', 6, 141);
+
+      tvGlowLight.color.setHex(0x9ec4ff);
+    }
+
+    function renderCh03SportsDesk(t) {
+      const W = 200, H = 150;
+      tvCtx.fillStyle = '#0d1930';
+      tvCtx.fillRect(0, 0, W, H);
+      for (let i = -60; i < W; i += 24) {
+        drawPoly(tvCtx, [[i, 0], [i + 10, 0], [i + 48, 96], [i + 38, 96]], '#15284a');
+      }
+
+      // Over-The-Shoulder Highlight Box (Alternates GDFFL Crest & Live Turf Play Action)
+      tvCtx.fillStyle = '#09101d';
+      tvCtx.fillRect(10, 12, 82, 66);
+      tvCtx.strokeStyle = '#e06824';
+      tvCtx.lineWidth = 2;
+      tvCtx.strokeRect(10, 12, 82, 66);
+
+      if (Math.floor(t / 3.5) % 2 === 0) {
+        tvCtx.drawImage(gdfflCrestSprite, 24, 15, 54, 52);
+        tvCtx.fillStyle = '#f6c65b';
+        tvCtx.font = 'bold 7px "Courier New", monospace';
+        tvCtx.fillText('PLAYOFF BLITZ', 18, 74);
+      } else {
+        tvCtx.fillStyle = '#1f6e32';
+        tvCtx.fillRect(12, 14, 78, 62);
+        tvCtx.fillStyle = 'rgba(255,255,255,0.45)';
+        for (let x = 20; x < 88; x += 16) tvCtx.fillRect(x, 14, 2, 62);
+        const runnerX = 22 + ((t * 28) % 54);
+        tvCtx.fillStyle = '#f26419';
+        tvCtx.fillRect(runnerX, 38, 7, 9);
+        tvCtx.fillStyle = '#ffffff';
+        tvCtx.fillRect(runnerX - 12, 42, 7, 9);
+        tvCtx.fillStyle = '#f6c65b';
+        tvCtx.font = 'bold 7px "Courier New", monospace';
+        tvCtx.fillText('GRIZ 28 - BAY 21', 15, 24);
+      }
+
+      // Anchor: GRIZZ HACKMAN (Thick Mustache, Headset Boom Mic, Animated Mouth & Striped Tie)
+      const ax = 142;
+      const headBob = Math.round(Math.sin(t * 7.5) * 1.2);
+      const mouthOpen = (Math.sin(t * 19) > 0.1) ? 3 : 1;
+
+      drawPoly(tvCtx, [[ax - 32, 98], [ax + 34, 98], [ax + 26, 66], [ax - 24, 66]], '#26354d', '#111824');
+      drawPoly(tvCtx, [[ax - 8, 66], [ax + 8, 66], [ax + 3, 96], [ax - 3, 96]], '#f2ede2');
+      drawPoly(tvCtx, [[ax - 3, 68], [ax + 3, 68], [ax + 4, 94], [ax - 4, 94]], '#e06824');
+
+      tvCtx.fillStyle = '#d99b6c';
+      tvCtx.fillRect(ax - 13, 36 + headBob, 26, 28);
+      tvCtx.fillStyle = '#5c381e';
+      tvCtx.fillRect(ax - 14, 31 + headBob, 28, 7); // Flat-top crewcut
+      tvCtx.fillRect(ax - 8, 52 + headBob, 16, 4);  // Thick 90s coach mustache
+      tvCtx.fillStyle = '#111';
+      tvCtx.fillRect(ax - 8, 44 + headBob, 4, 3);
+      tvCtx.fillRect(ax + 4, 44 + headBob, 4, 3);
+      tvCtx.fillStyle = '#4a1515';
+      tvCtx.fillRect(ax - 5, 56 + headBob, 10, mouthOpen);
+      tvCtx.fillStyle = '#181a1f';
+      tvCtx.fillRect(ax + 12, 42 + headBob, 4, 9);
+      tvCtx.fillRect(ax + 4, 56 + headBob, 11, 2);  // Headset boom mic
+
+      drawPoly(tvCtx, [[0, 96], [W, 96], [W, 126], [0, 126]], '#8c2323', '#f6c65b');
+      tvCtx.fillStyle = '#141c2b';
+      tvCtx.fillRect(14, 101, 172, 20);
+      tvCtx.fillStyle = '#e06824';
+      tvCtx.font = 'bold 9px "Courier New", monospace';
+      tvCtx.fillText('GRIZZ HACKMAN SPORTS DESK', 22, 114);
+
+      tvCtx.fillStyle = '#0a0e17';
+      tvCtx.fillRect(0, 126, W, 24);
+      tvCtx.fillStyle = '#f6c65b';
+      tvCtx.fillRect(0, 125, W, 2);
+
+      const tickerText = 'CH 03 LIVE • GRIZZ HACKMAN UPDATE: WHEN DA BREES ERTZ CLINCHES PLAYOFF SEED • TACKLE FOOTBALL KICKOFF AT NOON • ';
+      const tickOffset = Math.floor((t * 38) % (tickerText.length * 5.5));
+      tvCtx.fillStyle = '#ffffff';
+      tvCtx.font = 'bold 8px "Courier New", monospace';
+      tvCtx.fillText(tickerText + tickerText, 8 - tickOffset, 140);
+
+      tvGlowLight.color.setHex(0x6e9ef5);
+    }
+
+    function renderCh04SMPTEBars() {
+      const W = 200, H = 150;
+      const topH = 100, midH = 14, botH = 36;
+      const topCols = ['#c0c0c0', '#c0c000', '#00c0c0', '#00c000', '#c000c0', '#c00000', '#0000c0'];
+      const midCols = ['#0000c0', '#131313', '#c000c0', '#131313', '#00c0c0', '#131313', '#c0c0c0'];
+      const barW = W / 7;
+
+      for (let i = 0; i < 7; i++) {
+        const bx = Math.floor(i * barW);
+        const bw = Math.ceil(barW);
+        tvCtx.fillStyle = topCols[i];
+        tvCtx.fillRect(bx, 0, bw, topH);
+        tvCtx.fillStyle = midCols[i];
+        tvCtx.fillRect(bx, topH, bw, midH);
+      }
+
+      const botY = topH + midH;
+      tvCtx.fillStyle = '#00214c';
+      tvCtx.fillRect(0, botY, 36, botH);
+      tvCtx.fillStyle = '#ffffff';
+      tvCtx.fillRect(36, botY, 36, botH);
+      tvCtx.fillStyle = '#32006a';
+      tvCtx.fillRect(72, botY, 36, botH);
+      tvCtx.fillStyle = '#131313';
+      tvCtx.fillRect(108, botY, 92, botH);
+      tvCtx.fillStyle = '#090909';
+      tvCtx.fillRect(142, botY, 16, botH);
+      tvCtx.fillStyle = '#1d1d1d';
+      tvCtx.fillRect(158, botY, 16, botH);
+
+      tvCtx.fillStyle = 'rgba(10, 12, 16, 0.86)';
+      tvCtx.fillRect(30, 44, 140, 24);
+      tvCtx.strokeStyle = '#ffffff';
+      tvCtx.lineWidth = 1;
+      tvCtx.strokeRect(30, 44, 140, 24);
+      tvCtx.fillStyle = '#ffffff';
+      tvCtx.font = 'bold 9px "Courier New", monospace';
+      tvCtx.fillText('CH 04 OFF-AIR • WGRZ', 40, 59);
+
+      tvGlowLight.color.setHex(0xd4c8e8);
+    }
+
+    function renderCh05SitcomAndCommercials(t) {
+      const W = 200, H = 150;
+      const seg = Math.floor(t / 5.5) % 4;
+
+      if (seg === 0 || seg === 2) {
+        // Classic 90s New York Apartment Sitcom Set (Purple Door w/ Yellow Frame + Exposed Brick + Couch + Characters!)
+        tvCtx.fillStyle = '#7b68a6';
+        tvCtx.fillRect(0, 0, 128, 118);
+        tvCtx.fillStyle = '#7d382e';
+        tvCtx.fillRect(128, 0, 72, 118);
+
+        tvCtx.fillStyle = '#5e4b8b';
+        tvCtx.fillRect(22, 16, 44, 88);
+        tvCtx.strokeStyle = '#3f3063';
+        tvCtx.strokeRect(22, 16, 44, 88);
+        tvCtx.strokeStyle = '#f6c65b';
+        tvCtx.lineWidth = 2;
+        tvCtx.strokeRect(38, 32, 12, 15);
+
+        tvCtx.fillStyle = '#8c5832';
+        tvCtx.fillRect(0, 102, W, 48);
+
+        drawPoly(tvCtx, [[76, 78], [176, 78], [182, 112], [70, 112]], '#b85d28', '#6e3212');
+
+        // Two Sitcom Characters Gesturing & Delivering Punchlines
+        const gesture = Math.round(Math.sin(t * 8) * 3);
+        // Character 1 (Blue Denim Shirt & Poofy 90s Hair)
+        tvCtx.fillStyle = '#265999';
+        tvCtx.fillRect(92, 64, 18, 22);
+        tvCtx.fillStyle = '#f0be96';
+        tvCtx.fillRect(95, 49, 12, 14);
+        tvCtx.fillStyle = '#241a14';
+        tvCtx.fillRect(93, 44, 16, 7);
+        tvCtx.fillStyle = '#f0be96';
+        tvCtx.fillRect(110, 66 + gesture, 8, 4);
+
+        // Character 2 (Red Vest / Sweater)
+        tvCtx.fillStyle = '#b8292f';
+        tvCtx.fillRect(138, 66, 18, 20);
+        tvCtx.fillStyle = '#ebba94';
+        tvCtx.fillRect(141, 51, 12, 14);
+        tvCtx.fillStyle = '#3b2416';
+        tvCtx.fillRect(139, 46, 16, 8);
+
+        tvCtx.fillStyle = 'rgba(0, 0, 0, 0.82)';
+        tvCtx.fillRect(12, 122, 176, 20);
+        tvCtx.fillStyle = '#ffffff';
+        tvCtx.font = 'bold 8px "Courier New", monospace';
+        const line = seg === 0
+          ? '"EIGHT BALL IN THE CORNER POCKET!"'
+          : '"WHAT IS THE DEAL WITH TINSEL?!"';
+        tvCtx.fillText(line, 14, 135);
+
+        tvGlowLight.color.setHex(0xe8b89a);
+      } else if (seg === 1) {
+        // 1990s Commercial #1: Memphis-Style Teal/Purple "RADICAL BERRY BLAST" Soda Ad
+        tvCtx.fillStyle = '#f7f4f0';
+        tvCtx.fillRect(0, 0, W, H);
+
+        drawPoly(tvCtx, [[0, 52], [65, 34], [135, 62], [200, 38], [200, 78], [130, 96], [62, 72], [0, 88]], '#00b4b4');
+        drawPoly(tvCtx, [[0, 76], [70, 58], [138, 86], [200, 64], [200, 96], [132, 112], [65, 88], [0, 104]], '#7b2cbf');
+
+        const pulse = Math.round(Math.sin(t * 10) * 3);
+        tvCtx.save();
+        tvCtx.translate(100, 66);
+        tvCtx.rotate(-0.22);
+        tvCtx.fillStyle = '#12AEA2';
+        tvCtx.fillRect(-18 - pulse / 2, -28 - pulse, 36 + pulse, 56 + pulse * 2);
+        tvCtx.fillStyle = '#ff2a85';
+        tvCtx.fillRect(-18, -8, 36, 16);
+        tvCtx.fillStyle = '#ffffff';
+        tvCtx.font = 'bold 9px "Courier New", monospace';
+        tvCtx.fillText('XTREME', -16, 3);
+        tvCtx.restore();
+
+        tvCtx.fillStyle = '#111111';
+        tvCtx.font = 'bold 11px "Courier New", monospace';
+        tvCtx.fillText('RADICAL BERRY BLAST!', 22, 22);
+        tvCtx.fillStyle = '#ff2a85';
+        tvCtx.fillRect(24, 122, 152, 18);
+        tvCtx.fillStyle = '#ffffff';
+        tvCtx.font = 'bold 9px "Courier New", monospace';
+        tvCtx.fillText('UNLEASH THE FIZZ! 99¢', 36, 134);
+
+        tvGlowLight.color.setHex(0x7af5f5);
+      } else {
+        // 1990s Commercial #2: Blue-Screen "1-800 HOLIDAY HITS" Infomercial
+        tvCtx.fillStyle = '#1438a6';
+        tvCtx.fillRect(0, 0, W, H);
+        tvCtx.fillStyle = '#1e4ed8';
+        tvCtx.fillRect(8, 8, W - 16, 94);
+
+        tvCtx.fillStyle = '#ffe600';
+        tvCtx.font = 'bold 10px "Courier New", monospace';
+        tvCtx.fillText('NOW THATS 90S HOLIDAY!', 22, 24);
+
+        tvCtx.fillStyle = '#ffffff';
+        tvCtx.font = 'bold 8px "Courier New", monospace';
+        const scrollY = Math.floor((t * 16) % 28);
+        tvCtx.fillText('• JINGLE BELL ROCK JAM', 24, 48 - scrollY * 0.3);
+        tvCtx.fillText('• SYNTH SLEIGH RIDE 97', 24, 62 - scrollY * 0.3);
+        tvCtx.fillText('• ELECTRIC REINDEER MIX', 24, 76 - scrollY * 0.3);
+        tvCtx.fillText('• 2 CDs OR 2 CASSETTES!', 24, 92 - scrollY * 0.3);
+
+        tvCtx.fillStyle = '#d92027';
+        tvCtx.fillRect(0, 108, W, 42);
+        tvCtx.fillStyle = (Math.floor(t * 4) % 2 === 0) ? '#ffe600' : '#ffffff';
+        tvCtx.font = 'bold 11px "Courier New", monospace';
+        tvCtx.fillText('1-800-555-XMAS', 42, 125);
+        tvCtx.fillStyle = '#ffffff';
+        tvCtx.font = 'bold 8px "Courier New", monospace';
+        tvCtx.fillText('NO CODs • RUSH DELIVERY', 36, 139);
+
+        tvGlowLight.color.setHex(0x4c80ff);
+      }
+    }
+
+    function renderActiveCRTChannel(t, dt) {
+      const W = 200, H = 150;
+      tvCtx.imageSmoothingEnabled = false;
+
+      if (channelStaticTimer > 0) {
+        channelStaticTimer = Math.max(0, channelStaticTimer - dt);
+        const img = tvCtx.createImageData(W, H);
+        for (let i = 0; i < img.data.length; i += 4) {
+          const v = Math.random() * 255;
+          img.data[i] = v;
+          img.data[i + 1] = v;
+          img.data[i + 2] = v;
+          img.data[i + 3] = 255;
+        }
+        tvCtx.putImageData(img, 0, 0);
+      } else {
+        if (currentChannel === 1) {
+          if (retroConsoleOn) {
+            updateAndRender8BitFieldGoal(dt);
+          } else {
+            renderCh01InputStatic(t);
+          }
+        } else if (currentChannel === 2) {
+          renderCh02GrizdenParade(t);
+        } else if (currentChannel === 3) {
+          renderCh03SportsDesk(t);
+        } else if (currentChannel === 4) {
+          renderCh04SMPTEBars();
+        } else if (currentChannel === 5) {
+          renderCh05SitcomAndCommercials(t);
+        } else {
+          renderCh06PPVSurvivor(t);
+        }
+      }
+
+      if (channelOsdTimer > 0 && !(currentChannel === 1 && retroConsoleOn)) {
+        channelOsdTimer = Math.max(0, channelOsdTimer - dt);
+        tvCtx.fillStyle = 'rgba(0, 0, 0, 0.75)';
+        tvCtx.fillRect(102, 8, 90, 18);
+        tvCtx.fillStyle = '#39ff14';
+        tvCtx.font = 'bold 9px "Courier New", monospace';
+        tvCtx.fillText(CHANNEL_OSD_LABELS[currentChannel], 107, 20);
+      }
+
+      // Baked CRT Horizontal Scanlines Across All Channels
+      tvCtx.fillStyle = 'rgba(0, 0, 0, 0.25)';
+      for (let y = 0; y < H; y += 3) {
+        tvCtx.fillRect(0, y, W, 1);
+      }
+
+      tvScreenTex.needsUpdate = true;
+    }
+
+    /* =========================================================================
+       11. PARODY VHS SLEEVE CLOSE-UP ARTWORK RENDERER (EASTER EGG)
+       ========================================================================= */
+    const vhsModal = document.getElementById('vhs-modal');
+    const vhsArtCanvas = document.getElementById('vhs-art-canvas');
+    const vhsArtCtx = vhsArtCanvas.getContext('2d');
+
+    function drawParodyVHSSleeveArt(vhs) {
+      const W = 240, H = 160;
+      vhsArtCtx.imageSmoothingEnabled = false;
+      vhsArtCtx.fillStyle = vhs.spineColor;
+      vhsArtCtx.fillRect(0, 0, W, H);
+
+      // Gold/Accent Sleeve Border
+      vhsArtCtx.strokeStyle = vhs.accentColor;
+      vhsArtCtx.lineWidth = 4;
+      vhsArtCtx.strokeRect(4, 4, W - 8, H - 8);
+
+      if (vhs.artType === 'jurassic') {
+        // Sunset Amber Medallion & Roaring Grizzly Silhouette
+        vhsArtCtx.fillStyle = '#d92b2b';
+        vhsArtCtx.beginPath();
+        vhsArtCtx.arc(120, 78, 52, 0, Math.PI * 2);
+        vhsArtCtx.fill();
+        vhsArtCtx.strokeStyle = '#e6c229';
+        vhsArtCtx.lineWidth = 4;
+        vhsArtCtx.stroke();
+
+        vhsArtCtx.fillStyle = '#111111';
+        vhsArtCtx.fillRect(92, 62, 54, 42);
+        vhsArtCtx.fillRect(88, 54, 14, 14);
+        vhsArtCtx.fillRect(136, 54, 14, 14);
+        vhsArtCtx.fillRect(102, 76, 36, 20);
+        vhsArtCtx.fillStyle = '#ffffff';
+        vhsArtCtx.fillRect(108, 82, 4, 6);
+        vhsArtCtx.fillRect(128, 82, 4, 6);
+      } else if (vhs.artType === 'pulp') {
+        // Two Suited Grizzlies with Glowing Honey Briefcase
+        vhsArtCtx.fillStyle = '#f6c65b';
+        vhsArtCtx.fillRect(12, 12, W - 24, H - 24);
+        vhsArtCtx.fillStyle = '#141414';
+        vhsArtCtx.fillRect(46, 48, 48, 84);
+        vhsArtCtx.fillRect(146, 48, 48, 84);
+        vhsArtCtx.fillStyle = '#5c381e';
+        vhsArtCtx.fillRect(54, 26, 32, 26);
+        vhsArtCtx.fillRect(154, 26, 32, 26);
+        // Glowing Briefcase
+        vhsArtCtx.fillStyle = '#ffe600';
+        vhsArtCtx.fillRect(104, 96, 32, 22);
+      } else if (vhs.artType === 'king') {
+        // Pride Rock Sunset & Cub Held Aloft
+        vhsArtCtx.fillStyle = '#ff9f1c';
+        vhsArtCtx.fillRect(10, 10, W - 20, 96);
+        vhsArtCtx.fillStyle = '#fff3b0';
+        vhsArtCtx.beginPath();
+        vhsArtCtx.arc(120, 86, 36, Math.PI, 0);
+        vhsArtCtx.fill();
+        drawPoly(vhsArtCtx, [[10, 146], [10, 96], [116, 86], [142, 94], [92, 146]], '#3b2416');
+        vhsArtCtx.fillStyle = '#5c381e';
+        vhsArtCtx.fillRect(124, 62, 14, 14);
+      } else if (vhs.artType === 'hunting') {
+        // MIT Chalkboard Calculus & Grizzly Janitor
+        vhsArtCtx.fillStyle = '#1b4332';
+        vhsArtCtx.fillRect(14, 14, W - 28, H - 28);
+        vhsArtCtx.fillStyle = '#ffffff';
+        vhsArtCtx.font = 'bold 10px "Courier New", monospace';
+        vhsArtCtx.fillText('∫ (SALMON + HONEY) dx = ∞', 28, 46);
+        vhsArtCtx.fillText('E = mc² + HIBERNATE', 28, 68);
+        vhsArtCtx.fillStyle = '#6e4220';
+        vhsArtCtx.fillRect(164, 72, 34, 64);
+      } else {
+        // Cybernetic T-800 Grizzly with Glowing Red Eye
+        vhsArtCtx.fillStyle = '#161b22';
+        vhsArtCtx.fillRect(10, 10, W - 20, H - 20);
+        vhsArtCtx.fillStyle = '#5c381e';
+        vhsArtCtx.fillRect(74, 34, 46, 86);
+        vhsArtCtx.fillStyle = '#9aa5b4';
+        vhsArtCtx.fillRect(120, 34, 46, 86);
+        vhsArtCtx.fillStyle = '#111111';
+        vhsArtCtx.fillRect(82, 54, 34, 14);
+        vhsArtCtx.fillStyle = '#ff2424';
+        vhsArtCtx.fillRect(134, 57, 12, 8);
+      }
+
+      // Bottom Title Ribbon
+      vhsArtCtx.fillStyle = 'rgba(0, 0, 0, 0.85)';
+      vhsArtCtx.fillRect(10, 126, W - 20, 24);
+      vhsArtCtx.fillStyle = vhs.accentColor;
+      vhsArtCtx.font = 'bold 12px "Courier New", monospace';
+      vhsArtCtx.textAlign = 'center';
+      vhsArtCtx.fillText(vhs.title, 120, 142);
+      vhsArtCtx.textAlign = 'left';
+    }
+
+    function openParodyVHSModal(vhs) {
+      AudioFX.vhsPlasticSnap();
+      document.getElementById('vhs-modal-title').textContent = vhs.title;
+      document.getElementById('vhs-modal-tagline').textContent = vhs.tagline;
+      document.getElementById('vhs-modal-synopsis').textContent = vhs.synopsis;
+      document.getElementById('vhs-modal-rating').textContent = vhs.rating;
+      drawParodyVHSSleeveArt(vhs);
+      vhsModal.style.display = 'flex';
+    }
+
+    document.getElementById('btn-close-vhs').addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      AudioFX.vhsPlasticSnap();
+      vhsModal.style.display = 'none';
+    });
+
+    /* =========================================================================
+       12. STATE MACHINE & PURE TOUCH-DRAG INTERACTION
+       ========================================================================= */
+    let state = 'ROOM_OVERVIEW';
+
+    const CAM_POSES = {
+      room:    { pos: new THREE.Vector3(0.0, 1.56, 2.25),   look: new THREE.Vector3(0.0, 0.92, -1.55) },
+      tvWatch: { pos: new THREE.Vector3(-1.45, 1.12, -0.15), look: new THREE.Vector3(-2.35, 0.92, -1.75) },
+      pool:    { pos: new THREE.Vector3(-0.08, 1.88, 0.55),  look: new THREE.Vector3(-0.08, 0.78, -1.35) },
+      gift:    { pos: new THREE.Vector3(1.12, 1.08, 0.18),   look: new THREE.Vector3(1.48, 0.28, -0.92) },
+      reveal:  { pos: new THREE.Vector3(1.12, 0.96, 0.25),   look: new THREE.Vector3(1.42, 0.54, -0.68) },
+      crt:     { pos: new THREE.Vector3(-1.92, 1.24, -0.78), look: new THREE.Vector3(-2.35, 1.24, -1.75) }
+    };
+
+    const targetCamPos = CAM_POSES.room.pos.clone();
+    const targetLookAt = CAM_POSES.room.look.clone();
+    const currentLookAt = CAM_POSES.room.look.clone();
+    camera.position.copy(targetCamPos);
+
+    let yawLook = 0, pitchLook = 0;
+    let isTouching = false;
+    let totalDragDist = 0;
+    let dragAccum = 0;
+    let lastPt = { x: 0, y: 0 };
+
+    const raycaster = new THREE.Raycaster();
+    const pointerNDC = new THREE.Vector2();
+    const giftTagCard = document.getElementById('gift-tag-card');
+    const backRoomBtn = document.getElementById('back-room-btn');
+    const rerackBtn = document.getElementById('rerack-btn');
+
+    function detachWithPhysics(obj, velVec, spinVec) {
+      scene.attach(obj);
+      obj.userData.vel = velVec.clone();
+      obj.userData.spin = spinVec.clone();
+      obj.userData.life = 140;
+      flyingDebris.push(obj);
+    }
+
+    function zoomToTVWatch() {
+      state = 'TV_WATCH';
+      targetCamPos.copy(CAM_POSES.tvWatch.pos);
+      targetLookAt.copy(CAM_POSES.tvWatch.look);
+      yawLook = 0; pitchLook = 0;
+      giftTagCard.style.display = 'none';
+      rerackBtn.style.display = 'none';
+      backRoomBtn.style.display = 'inline-block';
+      channelOsdTimer = 2.6;
+    }
+
+    function zoomToPoolTable() {
+      state = 'POOL_VIEW';
+      targetCamPos.copy(CAM_POSES.pool.pos);
+      targetLookAt.copy(CAM_POSES.pool.look);
+      yawLook = 0; pitchLook = 0;
+      giftTagCard.style.display = 'none';
+      backRoomBtn.style.display = 'inline-block';
+      rerackBtn.style.display = 'inline-block';
+    }
+
+    function zoomToPresent() {
+      targetCamPos.copy(CAM_POSES.gift.pos);
+      targetLookAt.copy(CAM_POSES.gift.look);
+      yawLook = 0; pitchLook = 0;
+      rerackBtn.style.display = 'none';
+      backRoomBtn.style.display = 'inline-block';
+
+      if (!ribbonGroup.userData.removed) {
+        state = 'UNWRAP_RIBBON';
+        giftTagCard.style.display = 'block';
+      } else if (paperPanels.length > 0) {
+        state = 'UNWRAP_PAPER';
+        giftTagCard.style.display = 'block';
+      } else if (!tubeLid.userData.removed) {
+        state = 'UNWRAP_LID';
+        giftTagCard.style.display = 'none';
+      } else {
+        enterGameRevealState();
+      }
+    }
+
+    function enterGameRevealState() {
+      state = 'GAME_REVEALED';
+      giftTagCard.style.display = 'none';
+      rerackBtn.style.display = 'none';
+      targetCamPos.copy(CAM_POSES.reveal.pos);
+      targetLookAt.copy(CAM_POSES.reveal.look);
+      scene.attach(snesGameBox);
+    }
+
+    backRoomBtn.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      if (state === 'CRT_ZOOM_LAUNCH') return;
+      state = 'ROOM_OVERVIEW';
+      targetCamPos.copy(CAM_POSES.room.pos);
+      targetLookAt.copy(CAM_POSES.room.look);
+      yawLook = 0; pitchLook = 0;
+      giftTagCard.style.display = 'none';
+      backRoomBtn.style.display = 'none';
+      rerackBtn.style.display = 'none';
+    });
+
+    rerackBtn.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      rerackPoolBalls(false);
+    });
+
+    function triggerCRTLaunchSequence() {
+      if (state === 'CRT_ZOOM_LAUNCH') return;
+      state = 'CRT_ZOOM_LAUNCH';
+      retroConsoleOn = false;
+      document.getElementById('hud').style.display = 'none';
+
+      targetCamPos.copy(CAM_POSES.crt.pos);
+      targetLookAt.copy(CAM_POSES.crt.look);
+      yawLook = 0; pitchLook = 0;
+      AudioFX.crtStaticBurst();
+
+      setTimeout(() => {
+        const layer = document.getElementById('crt-transition-layer');
+        const sc = document.getElementById('static-canvas');
+        const sctx = sc.getContext('2d');
+        layer.style.display = 'block';
+
+        let frames = 0;
+        function drawStaticFrame() {
+          frames++;
+          const w = sc.width, h = sc.height;
+          const img = sctx.createImageData(w, h);
+          const buf = img.data;
+          const fade = frames > 32 ? Math.max(0, 1 - (frames - 32) / 14) : 1;
+          for (let i = 0; i < buf.length; i += 4) {
+            const v = (Math.random() * 255) * fade;
+            buf[i] = v; buf[i + 1] = v; buf[i + 2] = v; buf[i + 3] = 255;
+          }
+          sctx.putImageData(img, 0, 0);
+
+          const barY = (frames * 9) % h;
+          sctx.fillStyle = 'rgba(255,255,255,0.25)';
+          sctx.fillRect(0, barY, w, 8);
+
+          if (frames < 48) {
+            requestAnimationFrame(drawStaticFrame);
+          } else {
+            window.location.href = GIFT_CONFIG.targetGameUrl;
+          }
+        }
+        drawStaticFrame();
+      }, 680);
+    }
+
+    function updatePointerNDC(e) {
+      pointerNDC.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointerNDC.y = -(e.clientY / window.innerHeight) * 2 + 1;
+    }
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      if (vhsModal.style.display === 'flex') return;
+      e.preventDefault();
+      AudioFX.init();
+      isTouching = true;
+      totalDragDist = 0;
+      dragAccum = 0;
+      lastPt = { x: e.clientX, y: e.clientY };
+      updatePointerNDC(e);
+    }, { passive: false });
+
+    window.addEventListener('pointermove', (e) => {
+      if (!isTouching || vhsModal.style.display === 'flex') return;
+      e.preventDefault();
+
+      const dx = e.clientX - lastPt.x;
+      const dy = e.clientY - lastPt.y;
+      const stepDist = Math.hypot(dx, dy);
+      totalDragDist += stepDist;
+      dragAccum += stepDist;
+      lastPt = { x: e.clientX, y: e.clientY };
+
+      if (state === 'ROOM_OVERVIEW' || state === 'TV_WATCH' || state === 'POOL_VIEW') {
+        yawLook = THREE.MathUtils.clamp(yawLook - dx * 0.0025, -0.50, 0.50);
+        pitchLook = THREE.MathUtils.clamp(pitchLook - dy * 0.0018, -0.22, 0.25);
+      }
+      else if (state === 'UNWRAP_RIBBON') {
+        ribbonGroup.rotation.z = Math.sin(dragAccum * 0.15) * 0.08;
+        if (dragAccum > 48 && !ribbonGroup.userData.removed) {
+          ribbonGroup.userData.removed = true;
+          AudioFX.ribbonWhoosh();
+          detachWithPhysics(
+            ribbonGroup,
+            new THREE.Vector3((dx >= 0 ? 1 : -1) * 0.06, 0.13, -0.05),
+            new THREE.Vector3(0.08, 0.14, 0.09)
+          );
+          dragAccum = 0;
+          state = 'UNWRAP_PAPER';
+        }
+      }
+      else if (state === 'UNWRAP_PAPER') {
+        heroGiftRoot.rotation.y += dx * 0.005;
+        if (dragAccum > 42 && paperPanels.length > 0) {
+          dragAccum = 0;
+          const panel = paperPanels.shift();
+          AudioFX.paperRip();
+          detachWithPhysics(panel, panel.userData.burstVel, new THREE.Vector3(0.14, 0.09, 0.12));
+          if (paperPanels.length === 0) {
+            giftTagCard.style.display = 'none';
+            state = 'UNWRAP_LID';
+          }
+        }
+      }
+      else if (state === 'UNWRAP_LID') {
+        if ((dy < -6 && dragAccum > 32) || dragAccum > 60) {
+          if (!tubeLid.userData.removed) {
+            tubeLid.userData.removed = true;
+            AudioFX.lidPopFanfare();
+            detachWithPhysics(tubeLid, new THREE.Vector3(0.03, 0.15, -0.08), new THREE.Vector3(-0.10, 0.06, 0.08));
+            enterGameRevealState();
+          }
+        }
+      }
+      else if (state === 'GAME_REVEALED') {
+        snesGameBox.rotation.y += dx * 0.013;
+        snesGameBox.rotation.x += dy * 0.011;
+      }
+    }, { passive: false });
+
+    window.addEventListener('pointerup', (e) => {
+      if (!isTouching) return;
+      isTouching = false;
+      if (vhsModal.style.display === 'flex') return;
+      updatePointerNDC(e);
+
+      if (totalDragDist < 14 && state !== 'CRT_ZOOM_LAUNCH') {
+        raycaster.setFromCamera(pointerNDC, camera);
+
+        // 1. Check physical CRT Bezel Channel Up / Channel Down buttons first
+        if (raycaster.intersectObject(chUpHit, false).length > 0) {
+          changeTVChannel(1);
+          return;
+        }
+        if (raycaster.intersectObject(chDownHit, false).length > 0) {
+          changeTVChannel(-1);
+          return;
+        }
+
+        // 2. Check Parody VHS Shelf Tapes (Non-Watchable Easter Egg Sleeve Pop-up)
+        const vhsHits = raycaster.intersectObjects(vhsTapeMeshes, false);
+        if (vhsHits.length > 0) {
+          openParodyVHSModal(vhsHits[0].object.userData.vhsData);
+          return;
+        }
+
+        // 3. Check SNES Console / Cart click (Powers ON/OFF 8-bit Field Goal when on CH 01)
+        if (raycaster.intersectObjects([consoleHitBox, genericCart], false).length > 0) {
+          if (currentChannel === 1) {
+            toggleRetroConsolePower();
+          } else {
+            AudioFX.consolePowerBeep(false);
+            if (state === 'ROOM_OVERVIEW') zoomToTVWatch();
+          }
+          return;
+        }
+
+        // 4. When playing the 8-bit B&W Field Goal game on CH 01, tapping the CRT kicks
+        if (currentChannel === 1 && retroConsoleOn) {
+          if (raycaster.intersectObjects([crtGlassMesh, trinitronShell], false).length > 0) {
+            handleFieldGoalTap();
+            return;
+          }
+        }
+
+        // 5. Two-Tap Billiards Table Mechanic (Engage Aim -> Shoot Break)
+        if (raycaster.intersectObject(poolHitBox, false).length > 0) {
+          if (state !== 'POOL_VIEW') {
+            zoomToPoolTable();
+          }
+          if (poolState.mode === 'IDLE') {
+            engagePoolAim();
+          } else if (poolState.mode === 'AIMING') {
+            executePoolBreakShot();
+          }
+          return;
+        }
+
+        // 6. Room Overview & Unwrap Interactions
+        if (state === 'ROOM_OVERVIEW') {
+          if (raycaster.intersectObjects([crtGlassMesh, trinitronShell], false).length > 0) {
+            zoomToTVWatch();
+            return;
+          }
+          if (raycaster.intersectObject(giftHitBox, false).length > 0) {
+            AudioFX.ribbonWhoosh();
+            zoomToPresent();
+            return;
+          }
+        }
+        else if (state === 'UNWRAP_RIBBON' && !ribbonGroup.userData.removed) {
+          if (raycaster.intersectObject(giftHitBox, false).length > 0) {
+            ribbonGroup.userData.removed = true;
+            AudioFX.ribbonWhoosh();
+            detachWithPhysics(ribbonGroup, new THREE.Vector3(0.05, 0.13, -0.05), new THREE.Vector3(0.08, 0.14, 0.09));
+            state = 'UNWRAP_PAPER';
+          }
+        }
+        else if (state === 'UNWRAP_LID' && !tubeLid.userData.removed) {
+          if (raycaster.intersectObject(giftHitBox, false).length > 0) {
+            tubeLid.userData.removed = true;
+            AudioFX.lidPopFanfare();
+            detachWithPhysics(tubeLid, new THREE.Vector3(0.03, 0.15, -0.08), new THREE.Vector3(-0.10, 0.06, 0.08));
+            enterGameRevealState();
+          }
+        }
+        else if (state === 'GAME_REVEALED') {
+          if (raycaster.intersectObject(snesGameBox, false).length > 0) {
+            triggerCRTLaunchSequence();
+          }
+        }
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    /* =========================================================================
+       13. MAIN RENDER & ANIMATION LOOP
+       ========================================================================= */
+    const clock = new THREE.Clock();
+    let prevTime = 0;
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const t = clock.getElapsedTime();
+      const dt = Math.min(0.05, Math.max(0.001, t - prevTime));
+      prevTime = t;
+
+      // Tactile spring-back on CRT Bezel CH ▲ / CH ▼ buttons
+      if (chUpPressAnim > 0) {
+        chUpPressAnim = Math.max(0, chUpPressAnim - dt * 6);
+        chUpBtnMesh.position.z = 0.414 - Math.sin(chUpPressAnim * Math.PI) * 0.015;
+      }
+      if (chDownPressAnim > 0) {
+        chDownPressAnim = Math.max(0, chDownPressAnim - dt * 6);
+        chDownBtnMesh.position.z = 0.414 - Math.sin(chDownPressAnim * Math.PI) * 0.015;
+      }
+      if (chDownPressAnim > 0) {
+        chDownPressAnim = Math.max(0, chDownPressAnim - dt * 6);
+        chDownBtnMesh.position.z = 0.394 - Math.sin(chDownPressAnim * Math.PI) * 0.015;
+      }
+
+      // Twinkling Tacky Tree Bulbs & Foil Star
+      starTopper.rotation.y = t * 1.1;
+      fairyBulbs.forEach(b => {
+        b.scale.setScalar(0.68 + Math.sin(t * 4.5 + b.userData.phase) * 0.32);
+      });
+
+      // Update Interactive Billiards Table Physics
+      updatePoolPhysics(dt, t);
+
+      // Live CRT Broadcast (Defaults to CH 06 - PPV Survivor Season 1)
+      if (state !== 'CRT_ZOOM_LAUNCH') {
+        renderActiveCRTChannel(t, dt);
+      } else {
+        const w = tvScreenCanvas.width, h = tvScreenCanvas.height;
+        const img = tvCtx.createImageData(w, h);
+        for (let i = 0; i < img.data.length; i += 4) {
+          const v = Math.random() * 255;
+          img.data[i] = v; img.data[i + 1] = v; img.data[i + 2] = v; img.data[i + 3] = 255;
+        }
+        tvCtx.putImageData(img, 0, 0);
+        tvScreenTex.needsUpdate = true;
+      }
+
+      if (state === 'ROOM_OVERVIEW') {
+        heroGiftRoot.position.y = 0.01 + Math.abs(Math.sin(t * 2.2)) * 0.015;
+      }
+
+      // 3D Unwrapping Debris Physics
+      for (let i = flyingDebris.length - 1; i >= 0; i--) {
+        const d = flyingDebris[i];
+        d.position.add(d.userData.vel);
+        d.userData.vel.y -= 0.0048;
+        d.rotation.x += d.userData.spin.x;
+        d.rotation.y += d.userData.spin.y;
+        d.rotation.z += d.userData.spin.z;
+        d.userData.life--;
+        if (d.position.y < 0.04) {
+          d.position.y = 0.04;
+          d.userData.vel.multiplyScalar(0.4);
+          d.userData.spin.multiplyScalar(0.5);
+        }
+        if (d.userData.life <= 0) {
+          scene.remove(d);
+          flyingDebris.splice(i, 1);
+        }
+      }
+
+      // Floating Revealed SNES Game Box Presentation
+      if (state === 'GAME_REVEALED') {
+        const hoverPos = new THREE.Vector3(1.42, 0.58 + Math.sin(t * 2.5) * 0.02, -0.68);
+        snesGameBox.position.lerp(hoverPos, 0.10);
+        if (!isTouching) {
+          snesGameBox.rotation.x = THREE.MathUtils.lerp(snesGameBox.rotation.x, Math.PI * 0.42, 0.06);
+          snesGameBox.rotation.y += 0.005;
+        }
+      }
+
+      // Smooth N64 Camera Glide
+      const lerpSpeed = state === 'CRT_ZOOM_LAUNCH' ? 0.12 : 0.08;
+      camera.position.lerp(targetCamPos, lerpSpeed);
+      currentLookAt.lerp(targetLookAt, lerpSpeed);
+
+      const lookDir = new THREE.Vector3().subVectors(currentLookAt, camera.position).normalize();
+      lookDir.applyEuler(new THREE.Euler(pitchLook, yawLook, 0, 'YXZ'));
+      camera.lookAt(camera.position.clone().add(lookDir));
+
+      renderer.render(scene, camera);
+    }
+
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => {
+        const refreshedBH = generateBuffaloHydeLogoCanvas();
+        buffaloHydeSprite.getContext('2d').clearRect(0, 0, 360, 360);
+        buffaloHydeSprite.getContext('2d').drawImage(refreshedBH, 0, 0);
+        frontArtMat.map = makeSNESFrontBoxTexture();
+        backArtMat.map = makeSNESBackBoxTexture();
+        frontArtMat.needsUpdate = true;
+        backArtMat.needsUpdate = true;
+      });
+    }
+
+    animate();
+  </script>
+</body>
+</html>

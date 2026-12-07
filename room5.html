@@ -52,8 +52,33 @@
     }
     .hud-top {
       display: flex;
-      justify-content: flex-end;
+      justify-content: space-between;
       align-items: flex-start;
+      gap: 10px;
+    }
+    .street-back-sign {
+      pointer-events: auto;
+      background: #145338;
+      border: 2px solid #e8f0e8;
+      border-radius: 6px;
+      padding: 7px 11px;
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: bold;
+      letter-spacing: 0.5px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.65);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+    }
+    .street-back-sign:active {
+      transform: scale(0.96);
+    }
+    .street-back-sign .sub-team {
+      color: #f6c65b;
     }
     .sound-pill {
       pointer-events: auto;
@@ -66,6 +91,7 @@
       font-size: 11px;
       font-weight: bold;
       cursor: pointer;
+      flex-shrink: 0;
     }
 
     /* Clean Paper Gift Tag: Strictly TO: and FROM: */
@@ -157,9 +183,13 @@
 
   <div id="webgl-container"></div>
 
-  <!-- Minimal Touch HUD (No Unwrap Instructions, Tag Strictly TO: / FROM:) -->
+  <!-- Minimal Touch HUD (Top-Left Street Return Sign + Clean TO/FROM Tag) -->
   <div id="hud">
     <div class="hud-top">
+      <div class="street-back-sign" id="btn-street-return" role="button">
+        <span>◀ 05 GRIZDEN WAY</span>
+        <span class="sub-team">• TIME TO COOK</span>
+      </div>
       <div class="sound-pill" id="btn-sound" role="button">SOUND: ON</div>
     </div>
 
@@ -196,6 +226,12 @@
 
     document.getElementById('tag-to-val').textContent = GIFT_CONFIG.recipientName;
     document.getElementById('tag-from-val').textContent = GIFT_CONFIG.fromName;
+
+    // Top-Left "◀ 05 GRIZDEN WAY • TIME TO COOK" Street Plaque returns to index.html
+    document.getElementById('btn-street-return').addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      window.location.href = 'index.html';
+    });
 
     /* =========================================================================
        2. EMBEDDED 16-BIT SNES LOGO ENGINES (EXACT GDFFL CREST + BUFFALOHYDE SUB-BRAND)
@@ -932,7 +968,6 @@
       dogYawn() {
         if (!this.enabled || !this.ctx) return;
         const now = this.ctx.currentTime;
-        // Warm low-register St. Bernard yawn sweep + soft sigh
         const osc = this.ctx.createOscillator();
         const sub = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
@@ -963,7 +998,6 @@
       coalThud() {
         if (!this.enabled || !this.ctx) return;
         const now = this.ctx.currentTime;
-        // Heavy comedic low trombone/thud when revealing the lump of coal!
         [146.83, 138.59, 130.81, 98.00].forEach((f, idx) => {
           const o = this.ctx.createOscillator();
           const g = this.ctx.createGain();
@@ -1193,7 +1227,6 @@
       return tex;
     }
 
-    // Warm Buttercream-Matched Biscuit Plush Carpet
     const carpetTex = makeN64Texture((g, w, h) => {
       g.fillStyle = '#c4b48b'; g.fillRect(0, 0, w, h);
       for (let y = 0; y < h; y += 2) {
@@ -1206,7 +1239,6 @@
     });
     carpetTex.repeat.set(8, 8);
 
-    // #EAD69E Buttercream Yellow Striped Wallpaper + Warm Honey-Oak Wainscoting
     const wallTex = makeN64Texture((g, w, h) => {
       g.fillStyle = '#EAD69E'; g.fillRect(0, 0, w, h);
       g.fillStyle = '#dfc888';
@@ -1227,7 +1259,6 @@
     });
     brickTex.repeat.set(2, 2);
 
-    // Blue & Green Wrapping Paper Texture
     const wrapTex = makeN64Texture((g, w, h) => {
       g.fillStyle = GIFT_CONFIG.wrapPrimaryColor; g.fillRect(0, 0, w, h);
       g.fillStyle = GIFT_CONFIG.wrapStripeColor;
@@ -1274,7 +1305,6 @@
     floor.rotation.x = -Math.PI / 2;
     scene.add(floor);
 
-    // Warm Golden-Buttercream Oval Braided Rug
     const rug = new THREE.Mesh(new THREE.CylinderGeometry(1.85, 1.85, 0.02, 24), new THREE.MeshLambertMaterial({ color: 0x997936 }));
     rug.scale.set(1.35, 1, 0.9);
     rug.position.set(0.0, 0.01, -1.15);
@@ -1325,10 +1355,10 @@
 
     /* =========================================================================
        6. BRICK FIREPLACE, STOCKINGS (WITH PEEKING GIFT IN RIGHTMOST!) &
-          SLEEPING OL' YELLER ST. BERNARD DOG
+          OL' YELLER ST. BERNARD IN THE CORNER BETWEEN HEARTH AND TREE
        ========================================================================= */
     const fireplace = new THREE.Group();
-    fireplace.position.set(-3.85, 0, -1.35);
+    fireplace.position.set(-3.85, 0, -1.05);
     fireplace.rotation.y = Math.PI / 2;
     scene.add(fireplace);
 
@@ -1348,24 +1378,24 @@
     flameMesh.position.set(0, 0.38, 0.28);
     fireplace.add(flameMesh);
 
-    // 4 Stockings Hung on the Mantel — Rightmost Stocking (+0.72) holds the Real Wrapped Gift Peeking Out!
-    let rightmostStockingGroup = null;
+    // 4 Stockings Hung on the Mantel — Leftmost Stocking (local x = +0.72, world z = -1.77) holds the Real Wrapped Gift Peeking Out!
+    let leftmostStockingGroup = null;
     let peekingGiftGroup = null;
 
-    [-0.72, -0.24, 0.24, 0.72].forEach((sx, i) => {
+    [0.72, 0.24, -0.24, -0.72].forEach((sx, i) => {
       const stGrp = new THREE.Group();
       stGrp.position.set(sx, 1.62, 0.41);
       const cuff = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.12, 0.09), new THREE.MeshLambertMaterial({ color: 0xf7f1e3 }));
-      const col = i === 3 ? 0xb8292f : (i % 2 === 0 ? 0x1f5c3a : 0xd49b27);
+      const col = i === 0 ? 0xb8292f : (i % 2 === 0 ? 0x1f5c3a : 0xd49b27);
       const leg = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.34, 0.08), new THREE.MeshLambertMaterial({ color: col }));
       leg.position.y = -0.22;
       const toe = new THREE.Mesh(new THREE.BoxGeometry(0.27, 0.14, 0.08), new THREE.MeshLambertMaterial({ color: col }));
       toe.position.set(0.05, -0.34, 0);
       stGrp.add(cuff, leg, toe);
 
-      if (i === 3) {
-        rightmostStockingGroup = stGrp;
-        // Wrapped SNES-sized gift peeking out the top cuff of the rightmost stocking!
+      if (i === 0) {
+        leftmostStockingGroup = stGrp;
+        // Wrapped SNES-sized gift peeking out the top cuff of the leftmost stocking!
         peekingGiftGroup = new THREE.Group();
         peekingGiftGroup.position.set(0.01, 0.13, 0.01);
         peekingGiftGroup.rotation.set(0.15, 0.25, -0.18);
@@ -1394,21 +1424,20 @@
       fireplace.add(stGrp);
     });
 
-    // Generous Touch Hitbox on the Mantel / Rightmost Stocking
+    // Generous Touch Hitbox Centered on the Leftmost Stocking & Mantel
     const stockingHitBox = new THREE.Mesh(
-      new THREE.BoxGeometry(0.75, 0.85, 0.55),
+      new THREE.BoxGeometry(0.85, 0.95, 0.65),
       new THREE.MeshBasicMaterial({ visible: false })
     );
-    stockingHitBox.position.set(0.55, 1.55, 0.45);
+    stockingHitBox.position.set(0.62, 1.58, 0.45);
     fireplace.add(stockingHitBox);
 
-    // --- OL' YELLER ST. BERNARD DOG SLEEPING BY THE FIREPLACE ---
+    // --- OL' YELLER ST. BERNARD SLEEPING IN THE ROOM CORNER BETWEEN HEARTH & TREE ---
     const dogGroup = new THREE.Group();
-    dogGroup.position.set(-2.95, 0, -0.55);
-    dogGroup.rotation.y = 0.52;
+    dogGroup.position.set(-3.12, 0, -2.72);
+    dogGroup.rotation.y = -0.68;
     scene.add(dogGroup);
 
-    // Plush Round Dog Bed
     const dogBed = new THREE.Mesh(
       new THREE.CylinderGeometry(0.56, 0.60, 0.10, 14),
       new THREE.MeshLambertMaterial({ color: 0x5c3624 })
@@ -1425,11 +1454,10 @@
     dogBedCushion.position.y = 0.09;
     dogGroup.add(dogBedCushion);
 
-    const furYellowMat = new THREE.MeshLambertMaterial({ color: 0xd49b3b }); // Ol' Yeller golden-tan coat
-    const furBrownMat = new THREE.MeshLambertMaterial({ color: 0x4d2c18 });  // St. Bernard dark brown saddle & ears
-    const furWhiteMat = new THREE.MeshLambertMaterial({ color: 0xf5efe6 });  // St. Bernard white chest, blaze & paws
+    const furYellowMat = new THREE.MeshLambertMaterial({ color: 0xd49b3b });
+    const furBrownMat = new THREE.MeshLambertMaterial({ color: 0x4d2c18 });
+    const furWhiteMat = new THREE.MeshLambertMaterial({ color: 0xf5efe6 });
 
-    // Curled Sleeping St. Bernard Torso & Shoulder Flank
     const dogTorso = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.25, 0.34), furYellowMat);
     dogTorso.position.set(-0.04, 0.22, 0);
     dogGroup.add(dogTorso);
@@ -1442,13 +1470,11 @@
     dogChest.position.set(0.20, 0.21, 0.02);
     dogGroup.add(dogChest);
 
-    // Curled Fluffy Tail
     const dogTail = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.08, 0.09), furYellowMat);
     dogTail.position.set(-0.34, 0.16, 0.14);
     dogTail.rotation.y = 0.65;
     dogGroup.add(dogTail);
 
-    // Paws Resting on Dog Bed
     [
       [0.34, 0.13, -0.10],
       [0.36, 0.13, 0.10],
@@ -1459,7 +1485,6 @@
       dogGroup.add(paw);
     });
 
-    // Articulated St. Bernard Head Group (Animates Big Yawn & Stretch When Tapped!)
     const dogHeadPivot = new THREE.Group();
     dogHeadPivot.position.set(0.24, 0.26, 0.02);
     dogGroup.add(dogHeadPivot);
@@ -1472,7 +1497,6 @@
     whiteBlaze.position.set(0.082, 0.08, 0);
     dogHeadPivot.add(whiteBlaze);
 
-    // Upper Snout & Black Nose
     const upperSnout = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.08, 0.14), furWhiteMat);
     upperSnout.position.set(0.23, 0.01, 0);
     dogHeadPivot.add(upperSnout);
@@ -1481,7 +1505,6 @@
     dogNose.position.set(0.29, 0.03, 0);
     dogHeadPivot.add(dogNose);
 
-    // Articulated Lower Jaw (Drops Open During Yawn!)
     const dogLowerJaw = new THREE.Group();
     dogLowerJaw.position.set(0.16, -0.03, 0);
     dogHeadPivot.add(dogLowerJaw);
@@ -1494,7 +1517,6 @@
     tongueMesh.position.set(0.06, 0.012, 0);
     dogLowerJaw.add(tongueMesh);
 
-    // Floppy Dark Brown St. Bernard Ears
     const earL = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.15, 0.04), furBrownMat);
     earL.position.set(0.06, 0.01, -0.12);
     earL.rotation.x = 0.25;
@@ -1503,14 +1525,12 @@
     earR.rotation.x = -0.25;
     dogHeadPivot.add(earL, earR);
 
-    // Closed Peaceful Sleeping Eyelids
     [-0.07, 0.07].forEach(ez => {
       const eyeLine = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.015, 0.045), furBrownMat);
       eyeLine.position.set(0.195, 0.06, ez);
       dogHeadPivot.add(eyeLine);
     });
 
-    // Classic St. Bernard Red Collar & Mini Wooden Rescue Barrel
     const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.14, 0.05, 10), new THREE.MeshLambertMaterial({ color: 0xb8292f }));
     collar.rotation.z = Math.PI / 2;
     collar.position.set(0.20, 0.22, 0.01);
@@ -1521,7 +1541,6 @@
     barrel.position.set(0.24, 0.14, 0.08);
     dogGroup.add(barrel);
 
-    // Invisible Touch Hitbox Covering the Sleeping St. Bernard
     const dogHitBox = new THREE.Mesh(
       new THREE.BoxGeometry(1.15, 0.65, 0.95),
       new THREE.MeshBasicMaterial({ visible: false })
@@ -1542,12 +1561,10 @@
     treeSkirt.position.y = 0.02;
     treeGroup.add(treeSkirt);
 
-    // Folding Metal Cross-Stand & Tall Slender Trunk
     const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 0.70, 8), new THREE.MeshLambertMaterial({ color: 0x3b2818 }));
     trunk.position.y = 0.35;
     treeGroup.add(trunk);
 
-    // 8 Tall, Narrow Pencil-Pine Artificial Tiers
     const skinnyPineMat = new THREE.MeshLambertMaterial({ color: 0x225c3c, flatShading: true });
     const skinnyTiers = [
       { r: 0.64, h: 0.72, y: 0.78 },
@@ -2327,14 +2344,14 @@
     );
     giftHitBox.position.y = 0.25;
     heroGiftRoot.add(giftHitBox);
-
-    // --- SECOND GIFT: GDFFL TACKLE FOOTBALL SNES BOX (UNWRAPPED FROM RIGHTMOST STOCKING!) ---
+    // --- SECOND GIFT: GDFFL TACKLE FOOTBALL SNES BOX (UNWRAPPED FROM LEFTMOST STOCKING!) ---
     const frontArtMat = new THREE.MeshLambertMaterial({ map: makeSNESFrontBoxTexture() });
     const backArtMat = new THREE.MeshLambertMaterial({ map: makeSNESBackBoxTexture() });
     const boxEdgeMat = new THREE.MeshLambertMaterial({ color: 0x15171c });
+    // Front cover on +Z face, back cover on -Z face so upright orientation faces viewport cleanly!
     const snesGameBox = new THREE.Mesh(
-      new THREE.BoxGeometry(0.68, 0.11, 0.49),
-      [boxEdgeMat, boxEdgeMat, frontArtMat, backArtMat, boxEdgeMat, boxEdgeMat]
+      new THREE.BoxGeometry(0.68, 0.49, 0.11),
+      [boxEdgeMat, boxEdgeMat, boxEdgeMat, boxEdgeMat, frontArtMat, backArtMat]
     );
     snesGameBox.visible = false;
     scene.add(snesGameBox);
@@ -2345,13 +2362,15 @@
     let state = 'ROOM_OVERVIEW';
     let stockingGiftUnwrapped = false;
 
+    // Leftmost stocking world coordinates: fireplace at (-3.85, 0, -1.05), rotated +PI/2 around Y,
+    // leftmost stocking local (+0.72, 1.62, 0.41) -> world (-3.44, 1.62, -1.77)
     const CAM_POSES = {
       room:      { pos: new THREE.Vector3(0.05, 1.48, 1.95),   look: new THREE.Vector3(-0.05, 1.05, -1.95) },
       tvWatch:   { pos: new THREE.Vector3(0.92, 1.14, -0.45),  look: new THREE.Vector3(1.52, 0.98, -2.20) },
       gift:      { pos: new THREE.Vector3(-0.18, 0.98, -0.12), look: new THREE.Vector3(-0.22, 0.24, -1.15) },
       coalView:  { pos: new THREE.Vector3(-0.18, 0.86, -0.05), look: new THREE.Vector3(-0.22, 0.36, -0.95) },
-      mantel:    { pos: new THREE.Vector3(-2.15, 1.68, -0.35), look: new THREE.Vector3(-3.45, 1.62, -0.65) },
-      reveal:    { pos: new THREE.Vector3(-2.05, 1.62, -0.25), look: new THREE.Vector3(-2.85, 1.56, -0.58) },
+      mantel:    { pos: new THREE.Vector3(-2.05, 1.72, -1.77), look: new THREE.Vector3(-3.44, 1.66, -1.77) },
+      reveal:    { pos: new THREE.Vector3(-1.92, 1.88, -1.77), look: new THREE.Vector3(-3.44, 1.88, -1.77) },
       crt:       { pos: new THREE.Vector3(1.22, 1.33, -1.22),  look: new THREE.Vector3(1.55, 1.33, -2.25) }
     };
 
@@ -2417,9 +2436,9 @@
         );
       }
 
-      // Pop the real GDFFL Tackle Football SNES box out of the rightmost stocking!
-      snesGameBox.position.set(-3.35, 1.78, -0.63);
-      snesGameBox.rotation.set(Math.PI * 0.42, 0.85, 0);
+      // Pop the real GDFFL Tackle Football SNES box directly out above the leftmost stocking, facing the viewport!
+      snesGameBox.position.set(-3.36, 1.78, -1.77);
+      snesGameBox.rotation.set(0, Math.PI * 0.5, 0);
       snesGameBox.visible = true;
       enterGameRevealState();
     }
@@ -2456,6 +2475,8 @@
       state = 'GAME_REVEALED';
       giftTagCard.style.display = 'none';
       backRoomBtn.style.display = 'inline-block';
+      yawLook = 0;
+      pitchLook = 0;
       targetCamPos.copy(CAM_POSES.reveal.pos);
       targetLookAt.copy(CAM_POSES.reveal.look);
       snesGameBox.visible = true;
@@ -2546,7 +2567,6 @@
         yawLook = THREE.MathUtils.clamp(yawLook - dx * 0.0025, -0.45, 0.45);
         pitchLook = THREE.MathUtils.clamp(pitchLook - dy * 0.0018, -0.20, 0.25);
 
-        // Also allow upward/outward swipe on the stocking gift when zoomed into the mantel
         if (state === 'MANTEL_VIEW' && dragAccum > 38 && !stockingGiftUnwrapped) {
           pullAndUnwrapStockingGift();
         }
@@ -2635,7 +2655,7 @@
           }
         }
 
-        // 4. Tap Ol' Yeller St. Bernard sleeping by the fireplace -> Big yawn & back to sleep!
+        // 4. Tap Ol' Yeller St. Bernard sleeping in the corner between hearth & tree -> Big yawn & back to sleep!
         if (raycaster.intersectObject(dogHitBox, false).length > 0) {
           dogYawnTimer = 1.65;
           AudioFX.dogYawn();
@@ -2729,7 +2749,6 @@
 
       if (dogYawnTimer > 0) {
         dogYawnTimer = Math.max(0, dogYawnTimer - dt);
-        // Smooth bell curve (0 -> 1 -> 0) over 1.65s yawn cycle
         const phase = 1 - (dogYawnTimer / 1.65);
         const yawnCurve = Math.sin(phase * Math.PI);
         dogHeadPivot.rotation.z = yawnCurve * 0.34;
@@ -2810,13 +2829,13 @@
         coalGroup.position.lerp(coalHover, 0.10);
         if (!isTouching) coalGroup.rotation.y += 0.006;
       }
-
-      // Floating Revealed SNES Game Box Presentation (Second Gift from Rightmost Stocking)
+      // Floating Revealed SNES Game Box Presentation (Centered Above Leftmost Stocking, Cover Facing Viewport)
       if (state === 'GAME_REVEALED') {
-        const hoverPos = new THREE.Vector3(-2.68, 1.56 + Math.sin(t * 2.5) * 0.018, -0.54);
-        snesGameBox.position.lerp(hoverPos, 0.10);
+        const hoverPos = new THREE.Vector3(-3.36, 2.04 + Math.sin(t * 2.5) * 0.016, -1.77);
+        snesGameBox.position.lerp(hoverPos, 0.12);
         if (!isTouching) {
-          snesGameBox.rotation.x = THREE.MathUtils.lerp(snesGameBox.rotation.x, Math.PI * 0.42, 0.06);
+          snesGameBox.rotation.x = THREE.MathUtils.lerp(snesGameBox.rotation.x, 0, 0.08);
+          snesGameBox.rotation.z = THREE.MathUtils.lerp(snesGameBox.rotation.z, 0, 0.08);
           snesGameBox.rotation.y += 0.005;
         }
       }

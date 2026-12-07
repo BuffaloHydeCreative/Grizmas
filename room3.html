@@ -60,7 +60,7 @@
     .street-pill {
       pointer-events: auto;
       background: var(--panel);
-      border: 1px solid rgba(246, 198, 91, 0.35);
+      border: 1px solid rgba(246, 198, 91, 0.45);
       color: var(--gold);
       padding: 7px 11px;
       border-radius: 6px;
@@ -68,6 +68,17 @@
       font-size: 11px;
       font-weight: bold;
       text-decoration: none;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+      transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+    .street-pill:hover, .street-pill:active {
+      border-color: var(--gold);
+      background: rgba(24, 42, 33, 0.96);
+      transform: translateY(-1px);
     }
     .sound-pill {
       pointer-events: auto;
@@ -231,7 +242,7 @@
   <!-- Minimal Touch HUD -->
   <div id="hud">
     <div class="hud-top">
-      <a class="street-pill" href="index.html">◀ 03 GRIZDEN WAY</a>
+      <a class="street-pill" id="btn-street-return" href="index.html" role="button">◀ 03 GRIZDEN WAY • TEACH ME HOW TO RAJI</a>
       <div class="sound-pill" id="btn-sound" role="button">SOUND: ON</div>
     </div>
 
@@ -269,17 +280,39 @@
        ========================================================================= */
     const GIFT_CONFIG = {
       giftNumber: 3,
+      streetLabel: "03 GRIZDEN WAY • TEACH ME HOW TO RAJI",
       recipientName: "ROB — TEACH ME HOW TO RAJI",
       fromName: "BUFFALOHYDE CREATIVE",
       roomThemeHex: "#244736",
       wrapPrimaryColor: "#244736",
       wrapStripeColor: "#b8292f",
       ribbonColor: "#f6c65b",
+      streetMenuUrl: "index.html",
       targetGameUrl: "https://buffalohydecreative.github.io/TackleFootball/"
     };
 
     document.getElementById('tag-to-val').textContent = GIFT_CONFIG.recipientName;
     document.getElementById('tag-from-val').textContent = GIFT_CONFIG.fromName;
+
+    // Sandbox-safe navigation helper for returning to index.html or launching game
+    function navigateSafely(url) {
+      try {
+        window.location.assign(url);
+      } catch (err) {
+        window.location.href = url;
+      }
+    }
+
+    const streetReturnBtn = document.getElementById('btn-street-return');
+    streetReturnBtn.textContent = '◀ ' + GIFT_CONFIG.streetLabel;
+    streetReturnBtn.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+    });
+    streetReturnBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      navigateSafely(GIFT_CONFIG.streetMenuUrl);
+    });
 
     /* =========================================================================
        2. EMBEDDED 16-BIT SNES LOGO ENGINES (EXACT GDFFL CREST + BUFFALOHYDE SUB-BRAND)
@@ -1543,7 +1576,6 @@
     const shelfDarkOak = new THREE.MeshLambertMaterial({ color: 0x3b2313 });
     const shelfTrimOak = new THREE.MeshLambertMaterial({ color: 0x54341e });
 
-    // Bookcase Frame (2.15m wide x 2.35m tall x 0.44m deep)
     const bcBack = new THREE.Mesh(new THREE.BoxGeometry(2.15, 2.35, 0.06), shelfDarkOak);
     bcBack.position.set(0, 1.175, -0.19);
     bookshelfGroup.add(bcBack);
@@ -1554,7 +1586,6 @@
       bookshelfGroup.add(side);
     });
 
-    // Top Crown & 4 Horizontal Shelves
     const bcTop = new THREE.Mesh(new THREE.BoxGeometry(2.24, 0.10, 0.48), shelfTrimOak);
     bcTop.position.set(0, 2.36, 0.01);
     bookshelfGroup.add(bcTop);
@@ -1566,7 +1597,6 @@
       bookshelfGroup.add(plank);
     });
 
-    // Helper to paint vertical spine label + gold bands on each clickable 3D book
     function makeBookSpineTexture(book) {
       const bc = document.createElement('canvas');
       bc.width = 48; bc.height = 192;
@@ -1574,14 +1604,12 @@
       bg.fillStyle = book.color;
       bg.fillRect(0, 0, 48, 192);
 
-      // Gold foil library bands
       bg.fillStyle = '#f6c65b';
       bg.fillRect(4, 14, 40, 4);
       bg.fillRect(4, 22, 40, 2);
       bg.fillRect(4, 166, 40, 2);
       bg.fillRect(4, 172, 40, 4);
 
-      // Vertical Spine Title
       bg.save();
       bg.translate(25, 96);
       bg.rotate(-Math.PI / 2);
@@ -1602,9 +1630,8 @@
     const interactiveBooks = [];
     let pulledBookMesh = null;
 
-    // Populate the top 3 shelves with the 12 interactive football books + decorative bookends
     FOOTBALL_BOOKS.forEach((book, idx) => {
-      const row = Math.floor(idx / 4); // 0 = top shelf, 1 = middle, 2 = lower-mid
+      const row = Math.floor(idx / 4);
       const col = idx % 4;
       const shelfBaseY = shelfYLevels[2 - row] + 0.028;
 
@@ -1615,7 +1642,6 @@
       const coverMat = new THREE.MeshLambertMaterial({ color: book.color });
       const spineMat = new THREE.MeshLambertMaterial({ map: makeBookSpineTexture(book) });
 
-      // BoxGeometry faces: +x(cover), -x(cover), +y(pages), -y(pages), +z(SPINE facing room!), -z(pages)
       const bookMesh = new THREE.Mesh(
         new THREE.BoxGeometry(bWidth, bHeight, bDepth),
         [coverMat, coverMat, pageEdgeMat, pageEdgeMat, spineMat, pageEdgeMat]
@@ -1636,7 +1662,6 @@
       interactiveBooks.push(bookMesh);
     });
 
-    // Decorative Bronze Football Bookend & Mini Trophy on Bottom Shelf
     const trophyBase = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.08, 0.18), shelfDarkOak);
     trophyBase.position.set(-0.45, shelfYLevels[0] + 0.07, 0.04);
     bookshelfGroup.add(trophyBase);
@@ -2925,7 +2950,6 @@
       bowRecoilAnim = 1.0;
 
       if (bowTugs < BOW_TUGS_REQUIRED) {
-        // Knot loosens slightly and shifts with each tug, resisting until tug #4
         AudioFX.bowStrainTug(bowTugs);
         bowCluster.scale.set(
           1 + bowTugs * 0.07,
@@ -2935,7 +2959,6 @@
         bowCluster.rotation.y += dirSign * 0.42;
         heroGiftRoot.rotation.z = dirSign * 0.045;
       } else {
-        // 4th tap/tug finally pops the extra-tight bow & ribbons free!
         ribbonGroup.userData.removed = true;
         heroGiftRoot.rotation.z = 0;
         AudioFX.ribbonWhoosh();
@@ -3048,7 +3071,7 @@
           if (frames < 48) {
             requestAnimationFrame(drawStaticFrame);
           } else {
-            window.location.href = GIFT_CONFIG.targetGameUrl;
+            navigateSafely(GIFT_CONFIG.targetGameUrl);
           }
         }
         drawStaticFrame();

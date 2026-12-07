@@ -53,9 +53,31 @@
     }
     .hud-top {
       display: flex;
-      justify-content: flex-end;
+      justify-content: space-between;
       align-items: flex-start;
       gap: 8px;
+    }
+    .street-return-plaque {
+      pointer-events: auto;
+      background: #145338;
+      border: 2px solid #e8f0e8;
+      border-radius: 6px;
+      padding: 6px 11px;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: bold;
+      color: #ffffff;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65);
+      transition: transform 0.08s ease, border-color 0.12s ease;
+    }
+    .street-return-plaque:active {
+      transform: scale(0.96);
+      border-color: var(--gold);
+    }
+    .street-return-plaque span {
+      color: #a8e6cf;
     }
     .sound-pill {
       pointer-events: auto;
@@ -260,6 +282,7 @@
   <!-- Minimal Touch HUD -->
   <div id="hud">
     <div class="hud-top">
+      <div class="street-return-plaque" id="btn-return-street" role="button">◀ <span>09 GRIZDEN WAY</span> • WHEN DA BREES ERTZ</div>
       <div class="sound-pill" id="btn-sound" role="button">SOUND: ON</div>
     </div>
 
@@ -3237,6 +3260,11 @@
     rerackBtn.addEventListener('pointerdown', (e) => {
       e.stopPropagation();
       rerackPoolBalls(false);
+    });
+
+    document.getElementById('btn-return-street').addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      window.location.href = 'index.html';
     });
 
     function triggerCRTLaunchSequence() {

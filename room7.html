@@ -1,1 +1,3212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>07 GrizDen Way — December 25, 1997</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --sage: #8D947E;
+      --gold: #f6c65b;
+      --cream: #f7f1e3;
+      --berry: #b8292f;
+      --panel: rgba(24, 27, 22, 0.88);
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      touch-action: none;
+      background: #141712;
+      font-family: 'Courier New', Courier, monospace;
+      color: var(--cream);
+    }
+    #webgl-container {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      touch-action: none;
+    }
 
+    /* Minimal Diegetic HUD — Zero Unwrapping Instructions */
+    #hud {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(14px, env(safe-area-inset-top)) 16px max(18px, env(safe-area-inset-bottom)) 16px;
+    }
+    .hud-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .addr-pill {
+      background: var(--panel);
+      border: 1px solid rgba(246, 198, 91, 0.35);
+      color: var(--gold);
+      padding: 7px 11px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: bold;
+      letter-spacing: 0.6px;
+    }
+    .sound-pill {
+      pointer-events: auto;
+      background: var(--panel);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: var(--cream);
+      padding: 7px 11px;
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    /* Clean Paper Gift Tag: Strictly TO: and FROM: */
+    .hud-bottom {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+    }
+    #gift-tag-card {
+      background: rgba(247, 241, 227, 0.96);
+      color: #261c16;
+      border: 2px solid var(--berry);
+      border-radius: 5px;
+      padding: 9px 18px;
+      min-width: 220px;
+      max-width: 320px;
+      text-align: left;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
+      display: none;
+      position: relative;
+    }
+    #gift-tag-card::before {
+      content: "";
+      position: absolute;
+      left: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #261c16;
+      border: 1px solid var(--berry);
+    }
+    .tag-row {
+      padding-left: 10px;
+      font-size: 13px;
+      font-weight: bold;
+      letter-spacing: 0.4px;
+      line-height: 1.55;
+    }
+    .tag-label {
+      color: var(--berry);
+    }
+    #back-room-btn {
+      pointer-events: auto;
+      display: none;
+      background: rgba(24, 27, 22, 0.90);
+      color: #e6e2d6;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      padding: 6px 13px;
+      border-radius: 14px;
+      font-family: inherit;
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    /* Full-Viewport CRT Input-Switch Static Layer */
+    #crt-transition-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: none;
+      background: #000;
+      overflow: hidden;
+    }
+    #static-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      image-rendering: pixelated;
+    }
+    #osd-channel {
+      position: absolute;
+      top: max(26px, env(safe-area-inset-top));
+      left: 28px;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 22px;
+      font-weight: bold;
+      color: #39ff14;
+      text-shadow: 2px 2px 0 #000;
+      letter-spacing: 2px;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="webgl-container"></div>
+
+  <!-- Minimal Touch HUD -->
+  <div id="hud">
+    <div class="hud-top">
+      <div class="addr-pill">07 GRIZDEN WAY</div>
+      <div class="sound-pill" id="btn-sound" role="button">SOUND: ON</div>
+    </div>
+
+    <div class="hud-bottom">
+      <div id="gift-tag-card">
+        <div class="tag-row"><span class="tag-label">TO:</span> <span id="tag-to-val"></span></div>
+        <div class="tag-row"><span class="tag-label">FROM:</span> <span id="tag-from-val"></span></div>
+      </div>
+      <div id="back-room-btn" role="button">▼ BACK</div>
+    </div>
+  </div>
+
+  <!-- Full-Screen CRT Input-Switch Static Transition -->
+  <div id="crt-transition-layer">
+    <canvas id="static-canvas" width="240" height="180"></canvas>
+    <div id="osd-channel">VIDEO 1 • GAME INPUT</div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    /* =========================================================================
+       1. PERSONALIZED GIFT CONFIGURATION — ROOM 07 (LEAH — HE WAS A SK8EBO)
+       ========================================================================= */
+    const GIFT_CONFIG = {
+      giftNumber: 7,
+      address: "07 GrizDen Way",
+      recipientName: "LEAH — HE WAS A SK8EBO",
+      fromName: "BUFFALOHYDE CREATIVE",
+      roomColorHex: "#8D947E",                                 // Svelte Sage
+      wrapPrimaryColor: "#28666e",                               // Skater Teal-Slate Plaid
+      wrapStripeColor: "#c43b33",                                // Crimson Accent Stripe
+      ribbonColor: "#f6c65b",                                    // Warm Gold Satin Ribbon
+      targetGameUrl: "https://buffalohydecreative.github.io/TackleFootball/"
+    };
+
+    document.getElementById('tag-to-val').textContent = GIFT_CONFIG.recipientName;
+    document.getElementById('tag-from-val').textContent = GIFT_CONFIG.fromName;
+
+    /* =========================================================================
+       2. EMBEDDED 16-BIT SNES LOGO ENGINES (GDFFL CREST + BUFFALOHYDE SEAL)
+       ========================================================================= */
+    const BAYER_4X4 = [
+      [ 0,  8,  2, 10],
+      [12,  4, 14,  6],
+      [ 3, 11,  1,  9],
+      [15,  7, 13,  5]
+    ];
+
+    function q555(v) {
+      const clamped = v < 0 ? 0 : (v > 255 ? 255 : v);
+      const fiveBit = Math.round((clamped / 255) * 31);
+      return Math.round((fiveBit / 31) * 255);
+    }
+
+    function bayerThreshold(px, py) {
+      return (BAYER_4X4[py & 3][px & 3] / 16.0) - 0.5;
+    }
+
+    function samplePaletteRamp(ramp, t, px, py, ditherStrength = 0.65) {
+      const maxIdx = ramp.length - 1;
+      const scaled = Math.max(0, Math.min(maxIdx, t * maxIdx + bayerThreshold(px, py) * ditherStrength));
+      const idx = Math.max(0, Math.min(maxIdx, Math.round(scaled)));
+      return ramp[idx];
+    }
+
+    /* --- 2A. GDFFL 16-BIT SNES ISOLATED SHIELD CREST RASTERIZER --- */
+    function generateGDFFLCrestCanvas(W = 224, H = 214) {
+      const c = document.createElement('canvas');
+      c.width = W; c.height = H;
+      const ctx = c.getContext('2d');
+
+      const CANON_W = 384, CANON_H = 368, CX = 192, Y_TOP = 24, SH = 316, SW = 162;
+      const PALETTE = {
+        outline: [12, 14, 18],
+        chrome: [[68,74,82],[98,105,114],[136,143,152],[168,175,184],[204,210,218],[234,240,246],[252,254,255]],
+        pearl: [[164,170,178],[198,204,212],[226,231,236],[244,248,252]],
+        charcoal: [[18,20,24],[26,29,34],[34,38,45],[46,52,62]],
+        orange: [[132,44,10],[168,60,16],[198,78,22],[222,98,32],[240,120,44],[250,152,68]],
+        rayLight: [[198,204,210],[214,219,225],[228,232,237],[240,244,248]],
+        rayGrey: [[118,124,132],[134,140,148],[148,155,163],[164,170,178]],
+        fang: [[182,192,204],[224,232,240],[248,252,255]]
+      };
+
+      function sdPolygon(px, py, v) {
+        const n = v.length;
+        let d = (px - v[0][0]) ** 2 + (py - v[0][1]) ** 2;
+        let s = 1.0;
+        for (let i = 0, j = n - 1; i < n; j = i++) {
+          const ex = v[j][0] - v[i][0], ey = v[j][1] - v[i][1];
+          const wx = px - v[i][0], wy = py - v[i][1];
+          const denom = ex * ex + ey * ey;
+          const t = denom > 1e-6 ? Math.max(0, Math.min(1, (wx * ex + wy * ey) / denom)) : 0;
+          const bx = wx - ex * t, by = wy - ey * t;
+          const distSq = bx * bx + by * by;
+          if (distSq < d) d = distSq;
+          const c1 = py >= v[i][1], c2 = py < v[j][1], c3 = ex * wy > ey * wx;
+          if ((c1 && c2 && c3) || (!c1 && !c2 && !c3)) s = -s;
+        }
+        return s * Math.sqrt(d);
+      }
+      function sdBox(px, py, x0, y0, x1, y1) {
+        const cx = (x0 + x1) * 0.5, cy = (y0 + y1) * 0.5;
+        const hx = (x1 - x0) * 0.5, hy = (y1 - y0) * 0.5;
+        const dx = Math.abs(px - cx) - hx, dy = Math.abs(py - cy) - hy;
+        return Math.hypot(Math.max(dx, 0), Math.max(dy, 0)) + Math.min(Math.max(dx, dy), 0);
+      }
+      function sdCircle(px, py, cx, cy, r) { return Math.hypot(px - cx, py - cy) - r; }
+      function sdEllipseApprox(px, py, cx, cy, rx, ry, angle = 0) {
+        const dx = px - cx, dy = py - cy;
+        const cs = Math.cos(-angle), sn = Math.sin(-angle);
+        const lx = (dx * cs - dy * sn) / rx, ly = (dx * sn + dy * cs) / ry;
+        return (Math.hypot(lx, ly) - 1.0) * Math.min(rx, ry);
+      }
+      function sdTaperedCapsule(px, py, ax, ay, bx, by, ra, rb) {
+        const pax = px - ax, pay = py - ay, bax = bx - ax, bay = by - ay;
+        const denom = bax * bax + bay * bay;
+        const h = denom > 1e-6 ? Math.max(0, Math.min(1, (pax * bax + pay * bay) / denom)) : 0;
+        return Math.hypot(pax - bax * h, pay - bay * h) - (ra + (rb - ra) * h);
+      }
+      function smin(a, b, k) {
+        const h = Math.max(k - Math.abs(a - b), 0.0) / k;
+        return Math.min(a, b) - h * h * k * 0.25;
+      }
+
+      const shieldPoly = [];
+      for (let i = 0; i <= 22; i++) {
+        const u = -1 + (2 * i) / 22;
+        shieldPoly.push([u * 140, 21.0 * (u * u)]);
+      }
+      const waistY = 170;
+      shieldPoly.push([162, waistY]);
+      for (let i = 1; i <= 26; i++) {
+        const t = i / 26;
+        shieldPoly.push([SW * (1.0 - Math.pow(t, 1.33)), waistY + (SH - waistY) * t]);
+      }
+      for (let i = 25; i >= 0; i--) {
+        const t = i / 26;
+        shieldPoly.push([-SW * (1.0 - Math.pow(t, 1.33)), waistY + (SH - waistY) * t]);
+      }
+
+      const upperBannerPoly = [];
+      for (let i = 0; i <= 18; i++) {
+        const u = -1 + (2 * i) / 18;
+        upperBannerPoly.push([u * 118, 24.5 + 14.5 * (u * u)]);
+      }
+      for (let i = 18; i >= 0; i--) {
+        const u = -1 + (2 * i) / 18;
+        upperBannerPoly.push([u * 126, 76.5 + 14.5 * (u * u)]);
+      }
+
+      const lowerBasinPoly = [];
+      const lbStartY = 179.0, lbBotY = 294.0;
+      for (let i = 0; i <= 20; i++) {
+        const u = -1 + (2 * i) / 20;
+        lowerBasinPoly.push([u * 135.5, 155.0 + (lbStartY - 155.0) * (u * u)]);
+      }
+      for (let i = 1; i <= 22; i++) {
+        const t = i / 22;
+        lowerBasinPoly.push([135.5 * (1.0 - Math.pow(t, 1.29)), lbStartY + (lbBotY - lbStartY) * t]);
+      }
+      for (let i = 21; i >= 1; i--) {
+        const t = i / 22;
+        lowerBasinPoly.push([-135.5 * (1.0 - Math.pow(t, 1.29)), lbStartY + (lbBotY - lbStartY) * t]);
+      }
+
+      const bearFacePoly = [[0,12.5],[27,15.5],[39.5,31],[38.5,63],[0,92.5],[-38.5,63],[-39.5,31],[-27,15.5]];
+      const bearLeftEyePoly = [[-6.5,36.5],[-21.5,36.5],[-13.5,48.5]];
+      const bearRightEyePoly = [[6.5,36.5],[21.5,36.5],[13.5,48.5]];
+      const bearNoseOuterPoly = [[0,46.5],[12,51.5],[0,62.5],[-12,51.5]];
+      const bearNoseInnerPoly = [[0,49.0],[9.0,52.2],[0,59.8],[-9.0,52.2]];
+      const bearMouthOuterPoly = [[0,64.0],[13.5,73.5],[0,83.0],[-13.5,73.5]];
+      const bearMouthInnerPoly = [[0,66.4],[10.6,73.5],[0,80.6],[-10.6,73.5]];
+      const letterDOuter = [[-75.5,0],[-19.5,0],[-19.5,8.0],[-62.0,50.0],[-75.5,50.0]];
+      const letterDInner = [[-63.0,11.5],[-36.5,11.5],[-63.0,36.8]];
+      const letterGSpur = [[-108.0,20.5],[-84.0,20.5],[-84.0,31.5],[-114.5,31.5]];
+
+      const footballPoly = [];
+      const fbCos = Math.cos(-0.67), fbSin = Math.sin(-0.67);
+      for (let i = 0; i < 26; i++) {
+        const th = (i / 26) * Math.PI * 2;
+        const u = Math.cos(th), side = Math.sin(th) >= 0 ? 1 : -1;
+        const lx = u * 15.6;
+        const ly = side * Math.pow(Math.max(0, 1 - u * u), 0.72) * Math.abs(Math.sin(th)) * 8.8;
+        footballPoly.push([-53.0 + lx * fbCos - ly * fbSin, 176.0 + lx * fbSin + ly * fbCos]);
+      }
+      const qbTorsoPoly = [[-31,207],[-2,196],[33,201],[23,228],[19,248],[25,292],[-26,292],[-22,266],[-15,248],[-19,230]];
+
+      function evalBearHeadSDF(x, y) {
+        return Math.min(sdPolygon(x, y, bearFacePoly), sdCircle(x, y, -32.5, 19.0, 11.2), sdCircle(x, y, 32.5, 19.0, 11.2));
+      }
+      function evalBearPawSDF(x, y) {
+        const dx = Math.abs(x) - 76.5, dy = y - 60.5;
+        const cs = Math.cos(0.20), sn = Math.sin(0.20);
+        const lx = dx * cs - dy * sn, ly = dx * sn + dy * cs;
+        let dPalm = smin(sdEllipseApprox(lx, ly, 0.0, 5.8, 7.6, 5.0, 0), Math.min(sdCircle(lx, ly, -5.0, 6.8, 4.2), sdCircle(lx, ly, 5.0, 6.8, 4.2)), 2.5);
+        dPalm = Math.max(dPalm, -sdCircle(lx, ly, 0.0, 13.0, 4.8));
+        let dToes = 999;
+        [-0.62, -0.31, 0.0, 0.31, 0.62].forEach(fa => {
+          const sinA = Math.sin(fa), cosA = Math.cos(fa);
+          const tx = sinA * 11.2, ty = 5.5 - cosA * 9.8;
+          const dToe = sdEllipseApprox(lx, ly, tx, ty, 2.05, 3.0, fa * 0.85);
+          const dClaw = sdTaperedCapsule(lx, ly, tx + sinA * 2.8, ty - cosA * 2.8, tx + sinA * 8.2, ty - cosA * 8.0, 1.35, 0.25);
+          dToes = Math.min(dToes, dToe, dClaw);
+        });
+        return Math.min(dPalm, dToes);
+      }
+      function evalGDFFLWordmarkSDF(x, y) {
+        if (y < 90 || y > 174 || Math.abs(x) > 146) return 20;
+        const u = x / 136.0;
+        const yTopBand = 96.5 + 15.5 * (u * u), yBotBand = 142.0 + 25.0 * (u * u);
+        const bandH = yBotBand - yTopBand;
+        const ly = ((y - yTopBand) / bandH) * 50.0;
+        if (ly < -8 || ly > 58) return 15;
+        const lx = x / (1.0 + 0.045 * ((ly / 50.0) - 0.5));
+        let d = 999;
+        if (lx < -76) {
+          d = Math.min(d, sdBox(lx, ly, -135, 0, -122, 50), sdBox(lx, ly, -135, 0, -84, 11.5), sdBox(lx, ly, -135, 38.5, -84, 50), sdBox(lx, ly, -96.5, 20.5, -84, 50), sdPolygon(lx, ly, letterGSpur));
+        }
+        if (lx > -83 && lx < -12) {
+          d = Math.min(d, Math.max(sdPolygon(lx, ly, letterDOuter), -sdPolygon(lx, ly, letterDInner)));
+        }
+        if (lx > -23 && lx < 36) {
+          d = Math.min(d, sdBox(lx, ly, -15, 0, -2.2, 50), sdBox(lx, ly, -15, 0, 29, 11.5), sdBox(lx, ly, -15, 20, 21, 30.8));
+        }
+        if (lx > 28 && lx < 88) {
+          d = Math.min(d, sdBox(lx, ly, 36, 0, 48.8, 50), sdBox(lx, ly, 36, 0, 80, 11.5), sdBox(lx, ly, 36, 20, 72, 30.8));
+        }
+        if (lx > 79) {
+          d = Math.min(d, sdBox(lx, ly, 87, 0, 100, 50), sdBox(lx, ly, 87, 38.5, 135, 50));
+        }
+        return d * (bandH / 50.0);
+      }
+      function evalQuarterbackSDF(x, y) {
+        if (y < 154 || y > 296 || Math.abs(x) > 88) return { d: 20, isBall: false };
+        let dBody = smin(sdEllipseApprox(x, y, -2.0, 175.5, 11.4, 14.4, 0.08), sdTaperedCapsule(x, y, -2.0, 185.0, -2.5, 199.0, 7.0, 8.2), 3.0);
+        dBody = smin(dBody, sdPolygon(x, y, qbTorsoPoly) - 2.2, 4.0);
+        dBody = smin(dBody, sdTaperedCapsule(x, y, -4.0, 198.0, -35.0, 206.5, 9.5, 8.2), 4.5);
+        dBody = smin(dBody, sdTaperedCapsule(x, y, 3.0, 196.5, 37.0, 200.0, 10.2, 8.8), 4.5);
+        dBody = smin(dBody, sdTaperedCapsule(x, y, -16.0, 254.0, -23.0, 272.0, 4.5, 5.5), 3.0);
+        dBody = smin(dBody, sdTaperedCapsule(x, y, -35.0, 206.5, -64.0, 210.5, 8.0, 6.2), 3.2);
+        dBody = smin(dBody, sdTaperedCapsule(x, y, -64.0, 210.5, -57.0, 186.5, 6.0, 4.3), 2.2);
+        dBody = smin(dBody, sdTaperedCapsule(x, y, -57.0, 186.5, -50.5, 181.5, 4.5, 3.6), 2.0);
+        dBody = smin(dBody, sdTaperedCapsule(x, y, 37.0, 200.0, 71.5, 204.5, 8.6, 6.0), 3.2);
+        dBody = smin(dBody, sdTaperedCapsule(x, y, 71.5, 204.5, 45.0, 179.0, 5.8, 4.1), 2.2);
+        dBody = smin(dBody, sdCircle(x, y, 39.0, 175.5, 4.8), 2.5);
+        const dFingers = Math.min(
+          sdTaperedCapsule(x, y, 36.5, 177.5, 24.5, 181.0, 2.1, 1.15),
+          sdTaperedCapsule(x, y, 35.5, 173.5, 23.5, 169.0, 1.9, 1.05),
+          sdTaperedCapsule(x, y, 37.0, 171.5, 26.8, 163.0, 1.9, 1.05),
+          sdTaperedCapsule(x, y, 39.0, 170.8, 32.5, 161.5, 1.8, 1.0),
+          sdTaperedCapsule(x, y, 41.5, 171.8, 39.5, 163.5, 1.6, 0.95)
+        );
+        dBody = Math.min(dBody, dFingers);
+        const dBall = sdPolygon(x, y, footballPoly);
+        return { d: Math.min(dBody, dBall), isBall: dBall < dBody };
+      }
+
+      const imgData = ctx.createImageData(W, H);
+      const data = imgData.data;
+      const scaleX = CANON_W / W, scaleY = CANON_H / H, pxScale = (scaleX + scaleY) * 0.5;
+
+      for (let py = 0; py < H; py++) {
+        const y = (py + 0.5) * scaleY - Y_TOP;
+        for (let px = 0; px < W; px++) {
+          const x = (px + 0.5) * scaleX - CX;
+          const outIdx = (py * W + px) * 4;
+          const dShield = sdPolygon(x, y, shieldPoly);
+          const dBear = (y >= 4 && y <= 98 && Math.abs(x) <= 50) ? evalBearHeadSDF(x, y) : 50;
+          const dOuterEnvelope = Math.min(dShield, dBear - 3.6);
+          if (dOuterEnvelope >= 1.8 * pxScale) continue;
+
+          let rgb = PALETTE.outline;
+          if (dShield < 0 || dBear < 2.2) {
+            if (dShield >= -7.4) {
+              const dR = sdPolygon(x + 1.2, y, shieldPoly), dD = sdPolygon(x, y + 1.2, shieldPoly);
+              const nx = dR - dShield, ny = dD - dShield, nLen = Math.hypot(nx, ny) || 1;
+              const light = ((-nx * 0.55 - ny * 0.83) / nLen) * 0.5 + 0.5;
+              let rimT = light * 0.72 + (1.0 - y / SH) * 0.22;
+              if (dShield > -1.8) rimT += 0.16 * light;
+              if (dShield < -5.8) rimT -= 0.22;
+              rgb = samplePaletteRamp(PALETTE.chrome, rimT, px, py, 0.55);
+            } else if (dShield >= -9.2) {
+              rgb = PALETTE.outline;
+            } else {
+              rgb = samplePaletteRamp(PALETTE.charcoal, 0.28 + (1.0 - y / SH) * 0.22 - (Math.abs(x) / SW) * 0.12, px, py, 0.5);
+            }
+
+            if (y >= 18 && y <= 96 && Math.abs(x) <= 132) {
+              const dUB = sdPolygon(x, y, upperBannerPoly);
+              if (dUB < 1.3) {
+                if (dUB >= 0) rgb = PALETTE.outline;
+                else if (dUB >= -4.2) rgb = samplePaletteRamp(PALETTE.chrome, y < 52 ? 0.66 : 0.38, px, py, 0.45);
+                else if (dUB >= -8.2) rgb = samplePaletteRamp(PALETTE.pearl, y < 56 ? 0.88 : 0.58, px, py, 0.35);
+                else if (dUB >= -9.6) rgb = PALETTE.orange[0];
+                else {
+                  rgb = samplePaletteRamp(PALETTE.orange, 0.78 - ((y - 30) / 56.0) * 0.42, px, py, 0.65);
+                  if (Math.abs(x) > 44 && Math.abs(x) < 108) {
+                    const dPaw = evalBearPawSDF(x, y);
+                    if (dPaw < 0) {
+                      const dPawShift = evalBearPawSDF(x + 0.9, y + 0.9);
+                      rgb = samplePaletteRamp(PALETTE.charcoal, (dPaw > -1.4 && dPawShift < dPaw) ? 0.72 : 0.25, px, py, 0.35);
+                    } else if (dPaw < 1.2 && y > 56) rgb = PALETTE.orange[1];
+                  }
+                }
+              }
+            }
+
+            if (y >= 150 && y <= 298 && Math.abs(x) <= 142) {
+              const dLB = sdPolygon(x, y, lowerBasinPoly);
+              if (dLB < 1.4) {
+                if (dLB >= 0) rgb = PALETTE.outline;
+                else if (dLB >= -4.2) rgb = samplePaletteRamp(PALETTE.chrome, (y < 185 || x < 0) ? 0.58 : 0.35, px, py, 0.45);
+                else if (dLB >= -7.8) rgb = samplePaletteRamp(PALETTE.pearl, y < 195 ? 0.92 : 0.66, px, py, 0.35);
+                else {
+                  const dy = Math.max(0, y - 155.0);
+                  const spread = 1.0 + 0.0118 * dy + 0.000092 * dy * dy;
+                  const laneCoord = Math.abs(x) / spread;
+                  const isGreyRay = (laneCoord >= 21.5 && laneCoord <= 39.5) || (laneCoord >= 55.0 && laneCoord <= 78.5);
+                  const radialFade = 0.88 - (dy / 138.0) * 0.45;
+                  rgb = isGreyRay
+                    ? samplePaletteRamp(PALETTE.rayGrey, radialFade, px, py, 0.65)
+                    : samplePaletteRamp(PALETTE.rayLight, radialFade + 0.08, px, py, 0.6);
+                  if (dLB > -9.3 && y < 188) rgb = PALETTE.rayGrey[0];
+
+                  const qb = evalQuarterbackSDF(x, y);
+                  if (qb.d < 0.85 * pxScale) {
+                    if (qb.d >= -0.85 * pxScale) rgb = PALETTE.orange[0];
+                    else {
+                      const qbR = evalQuarterbackSDF(x + 1.4, y + 1.4).d;
+                      let qbShade = 0.62 - ((y - 165.0) / 125.0) * 0.26 - (x / 160.0) * 0.08 + ((qb.d > -3.2 && qbR > qb.d + 0.6) ? 0.26 : 0);
+                      if (qb.isBall && qb.d > -3.5 && y < 176) qbShade += 0.22;
+                      rgb = samplePaletteRamp(PALETTE.orange, qbShade, px, py, 0.55);
+                    }
+                  }
+                }
+              }
+            }
+
+            if (y >= 92 && y <= 172 && Math.abs(x) <= 145) {
+              const dTxt = evalGDFFLWordmarkSDF(x, y);
+              if (dTxt < 0) {
+                const dTxtR = evalGDFFLWordmarkSDF(x + 1.1, y), dTxtD = evalGDFFLWordmarkSDF(x, y + 1.1);
+                const tnx = dTxtR - dTxt, tny = dTxtD - dTxt, tnLen = Math.hypot(tnx, tny) || 1;
+                const bevelLight = ((-tnx * 0.52 - tny * 0.85) / tnLen) * 0.5 + 0.5;
+                const u = x / 136.0;
+                const yTopBand = 96.5 + 15.5 * (u * u), yBotBand = 142.0 + 25.0 * (u * u);
+                const vNorm = (y - yTopBand) / (yBotBand - yTopBand);
+                let chromeT = vNorm < 0.48 ? (0.82 - vNorm * 0.52) : (vNorm < 0.58 ? 0.28 : 0.36 + (vNorm - 0.58) * 0.62);
+                if (dTxt > -2.1) chromeT = bevelLight * 0.88 + 0.08;
+                rgb = samplePaletteRamp(PALETTE.chrome, chromeT, px, py, 0.48);
+              } else if (evalGDFFLWordmarkSDF(x - 1.8, y - 2.0) < 0 && dTxt < 2.8) {
+                rgb = PALETTE.outline;
+              }
+            }
+
+            if (dBear < 3.8) {
+              if (dBear >= 1.6) {
+                if (y < 36 || y > 74) rgb = samplePaletteRamp(PALETTE.chrome, y < 36 ? 0.68 : 0.42, px, py, 0.4);
+              } else if (dBear >= -2.5) {
+                rgb = PALETTE.charcoal[0];
+              } else {
+                const dEarInnerL = sdCircle(x, y, -32.5, 19.0, 6.2), dEarInnerR = sdCircle(x, y, 32.5, 19.0, 6.2);
+                const dFaceCore = sdPolygon(x, y, bearFacePoly);
+                const isLeft = x < 0;
+                const furShade = 0.76 - ((y - 14.0) / 78.0) * 0.36 + (Math.abs(x) / 42.0) * 0.08;
+                rgb = isLeft
+                  ? samplePaletteRamp(PALETTE.orange, furShade, px, py, 0.55)
+                  : samplePaletteRamp(PALETTE.charcoal, 0.25 + (1.0 - (y - 14.0) / 78.0) * 0.42 * (x > 26 ? 1.15 : 0.7), px, py, 0.55);
+
+                if (dEarInnerL < 0 && dFaceCore > -1.2) rgb = PALETTE.charcoal[1];
+                if (dEarInnerR < 0 && dFaceCore > -1.2) rgb = samplePaletteRamp(PALETTE.orange, 0.65, px, py, 0.4);
+
+                if (isLeft) {
+                  if (sdBox(x, y, -26.5, 33.2, -3.0, 37.8) < 0 || sdPolygon(x, y, bearLeftEyePoly) < 0) rgb = PALETTE.charcoal[1];
+                } else {
+                  if (sdBox(x, y, 2.5, 33.2, 26.5, 37.8) < 0 || sdBox(x, y, 0.0, 33.2, 5.2, 43.5) < 0 || sdPolygon(x, y, bearRightEyePoly) < 0) {
+                    rgb = samplePaletteRamp(PALETTE.orange, 0.68, px, py, 0.45);
+                  }
+                }
+
+                if (sdPolygon(x, y, bearNoseOuterPoly) < 0) {
+                  if (isLeft) rgb = PALETTE.charcoal[1];
+                  else rgb = sdPolygon(x, y, bearNoseInnerPoly) >= 0 ? samplePaletteRamp(PALETTE.orange, 0.65, px, py, 0.4) : PALETTE.charcoal[0];
+                }
+
+                if (sdPolygon(x, y, bearMouthOuterPoly) < 0) {
+                  if (sdPolygon(x, y, bearMouthInnerPoly) >= 0) {
+                    rgb = isLeft ? PALETTE.charcoal[0] : samplePaletteRamp(PALETTE.orange, 0.62, px, py, 0.35);
+                  } else {
+                    rgb = PALETTE.outline;
+                    const ax = Math.abs(x);
+                    const topToothY = 67.2 + ax * 0.55, botToothY = 79.8 - ax * 0.55;
+                    if ((ax < 7.2 && y >= topToothY - 1.6 && y <= topToothY + 1.9) || (ax < 7.2 && y >= botToothY - 1.9 && y <= botToothY + 1.6)) {
+                      rgb = samplePaletteRamp(PALETTE.fang, ax < 3.5 ? 0.95 : 0.55, px, py, 0.25);
+                    }
+                  }
+                }
+              }
+            }
+          }
+
+          data[outIdx] = q555(rgb[0]);
+          data[outIdx + 1] = q555(rgb[1]);
+          data[outIdx + 2] = q555(rgb[2]);
+          data[outIdx + 3] = 255;
+        }
+      }
+      ctx.putImageData(imgData, 0, 0);
+      return c;
+    }
+
+    /* --- 2B. BUFFALOHYDE CREATIVE 16-BIT SNES SUB-BRAND LOGO --- */
+    function generateBuffaloHydeLogoCanvas() {
+      const LOGICAL_W = 360, LOGICAL_H = 360;
+      const c = document.createElement('canvas');
+      c.width = LOGICAL_W; c.height = LOGICAL_H;
+      const baseCtx = c.getContext('2d', { willReadFrequently: true });
+      baseCtx.imageSmoothingEnabled = false;
+
+      function fillPoly(ctx, points, fillStyle, strokeStyle = null, lineWidth = 2) {
+        ctx.save(); ctx.beginPath(); ctx.moveTo(points[0][0], points[0][1]);
+        for (let i = 1; i < points.length; i++) ctx.lineTo(points[i][0], points[i][1]);
+        ctx.closePath();
+        if (fillStyle) { ctx.fillStyle = fillStyle; ctx.fill(); }
+        if (strokeStyle) { ctx.strokeStyle = strokeStyle; ctx.lineWidth = lineWidth; ctx.lineJoin = 'miter'; ctx.stroke(); }
+        ctx.restore();
+      }
+      function drawCircle(ctx, cx, cy, r, fill, stroke = null, lw = 2) {
+        ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+        if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+        ctx.restore();
+      }
+      function drawBeadworkPetal(ctx, cx, cy, angleRad, length, width, fill, stroke, lw = 2.2) {
+        ctx.save(); ctx.translate(cx, cy); ctx.rotate(angleRad); ctx.beginPath(); ctx.moveTo(0, 0);
+        ctx.bezierCurveTo(length * 0.35, -width, length * 0.85, -width * 0.85, length, 0);
+        ctx.bezierCurveTo(length * 0.85, width * 0.85, length * 0.35, width, 0, 0);
+        ctx.closePath();
+        if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+        if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+        ctx.restore();
+      }
+      function drawFeatheredStem(ctx, p0, p1, p2, barbCount, barbLen, color = '#F0ECE1') {
+        ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = 1.25; ctx.lineCap = 'square';
+        ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.quadraticCurveTo(p1[0], p1[1], p2[0], p2[1]); ctx.stroke();
+        for (let i = 1; i <= barbCount; i++) {
+          const t = i / (barbCount + 1), invT = 1 - t;
+          const bx = invT * invT * p0[0] + 2 * invT * t * p1[0] + t * t * p2[0];
+          const by = invT * invT * p0[1] + 2 * invT * t * p1[1] + t * t * p2[1];
+          const tx = 2 * invT * (p1[0] - p0[0]) + 2 * t * (p2[0] - p1[0]);
+          const ty = 2 * invT * (p1[1] - p0[1]) + 2 * t * (p2[1] - p1[1]);
+          const ang = Math.atan2(ty, tx), spread = 0.68;
+          ctx.beginPath();
+          ctx.moveTo(bx, by); ctx.lineTo(bx - Math.cos(ang - spread) * barbLen, by - Math.sin(ang - spread) * barbLen);
+          ctx.moveTo(bx, by); ctx.lineTo(bx - Math.cos(ang + spread) * barbLen, by - Math.sin(ang + spread) * barbLen);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      const sunX = 180, sunY = 126, sunR = 104;
+      drawCircle(baseCtx, sunX, sunY, sunR + 2, '#07090C');
+      baseCtx.save();
+      baseCtx.beginPath(); baseCtx.moveTo(sunX, sunY); baseCtx.arc(sunX, sunY, sunR, Math.PI * 0.5, Math.PI * 1.5, false); baseCtx.closePath();
+      baseCtx.fillStyle = '#00A8A8'; baseCtx.fill();
+      baseCtx.beginPath(); baseCtx.arc(sunX, sunY, sunR - 1.5, Math.PI * 0.55, Math.PI * 1.45, false);
+      baseCtx.strokeStyle = '#48E8E0'; baseCtx.lineWidth = 1.5; baseCtx.stroke();
+
+      baseCtx.beginPath(); baseCtx.moveTo(sunX, sunY); baseCtx.arc(sunX, sunY, sunR, -Math.PI * 0.5, Math.PI * 0.5, false); baseCtx.closePath();
+      baseCtx.fillStyle = '#B81D24'; baseCtx.fill();
+      baseCtx.beginPath(); baseCtx.arc(sunX, sunY, sunR - 1.5, -Math.PI * 0.45, Math.PI * 0.45, false);
+      baseCtx.strokeStyle = '#E63946'; baseCtx.lineWidth = 1.5; baseCtx.stroke();
+      baseCtx.restore();
+
+      const discR = sunR - 6;
+      const discGrad = baseCtx.createRadialGradient(sunX, sunY - 12, 10, sunX, sunY, discR);
+      discGrad.addColorStop(0, '#22262A'); discGrad.addColorStop(0.65, '#17191C'); discGrad.addColorStop(1, '#101214');
+      drawCircle(baseCtx, sunX, sunY, discR, discGrad, '#090A0C', 1.5);
+
+      baseCtx.save();
+      baseCtx.beginPath(); baseCtx.arc(sunX, sunY, discR - 1, 0, Math.PI * 2); baseCtx.clip();
+      drawFeatheredStem(baseCtx, [154, 42], [180, 34], [206, 42], 5, 4.5);
+      drawFeatheredStem(baseCtx, [145, 46], [126, 54], [112, 68], 4, 4.2);
+      drawFeatheredStem(baseCtx, [215, 46], [234, 54], [248, 68], 4, 4.2);
+      drawFeatheredStem(baseCtx, [156, 51], [156, 61], [161, 69], 2, 3.8);
+      drawFeatheredStem(baseCtx, [204, 51], [204, 61], [199, 69], 2, 3.8);
+      drawFeatheredStem(baseCtx, [104, 96], [100, 110], [101, 121], 3, 4.0);
+      drawFeatheredStem(baseCtx, [256, 96], [260, 110], [259, 121], 3, 4.0);
+      drawFeatheredStem(baseCtx, [125, 95], [138, 104], [150, 108], 3, 3.8);
+      drawFeatheredStem(baseCtx, [235, 95], [222, 104], [210, 108], 3, 3.8);
+
+      [{ x: 155, y: 42 }, { x: 205, y: 42 }].forEach(ros => {
+        drawCircle(baseCtx, ros.x, ros.y, 11, '#C82028', '#0D0F12', 1.2);
+        drawCircle(baseCtx, ros.x, ros.y, 6.5, '#00A8A8');
+        drawCircle(baseCtx, ros.x, ros.y + 1.5, 3.5, '#262B2E');
+        drawCircle(baseCtx, ros.x, ros.y - 0.5, 2.0, '#00A8A8');
+      });
+      [{ x: 102, y: 132, petals: 10, rOuter: 15, rInner: 4.8 }, { x: 258, y: 132, petals: 10, rOuter: 15, rInner: 4.8 }].forEach(d => {
+        for (let i = 0; i < d.petals; i++) drawBeadworkPetal(baseCtx, d.x, d.y, (i / d.petals) * Math.PI * 2, d.rOuter, 3.4, '#141618', '#C82028', 1.35);
+        drawCircle(baseCtx, d.x, d.y, d.rInner, '#141618', '#00A8A8', 1.3);
+      });
+      drawBeadworkPetal(baseCtx, 118, 86, -2.15, 24, 7.5, '#C82028', '#0D0F12', 1.2);
+      drawBeadworkPetal(baseCtx, 122, 88, -2.85, 26, 8.2, '#16191C', '#00A8A8', 2.1);
+      drawBeadworkPetal(baseCtx, 122, 88, -1.55, 27, 8.5, '#16191C', '#00A8A8', 2.1);
+      drawCircle(baseCtx, 122, 89, 7.2, '#343B3B', '#00A8A8', 1.8);
+
+      drawBeadworkPetal(baseCtx, 242, 86, -0.99, 24, 7.5, '#C82028', '#0D0F12', 1.2);
+      drawBeadworkPetal(baseCtx, 238, 88, -0.29, 26, 8.2, '#16191C', '#00A8A8', 2.1);
+      drawBeadworkPetal(baseCtx, 238, 88, -1.59, 27, 8.5, '#16191C', '#00A8A8', 2.1);
+      drawCircle(baseCtx, 238, 89, 7.2, '#343B3B', '#00A8A8', 1.8);
+
+      const cfX = 180, cfY = 88;
+      fillPoly(baseCtx, [[cfX, cfY + 12], [cfX - 42, cfY + 5], [cfX - 18, cfY + 28], [cfX - 2, cfY + 26]], '#0D0F12', '#C82028', 2.0);
+      fillPoly(baseCtx, [[cfX, cfY + 12], [cfX + 42, cfY + 5], [cfX + 18, cfY + 28], [cfX + 2, cfY + 26]], '#0D0F12', '#C82028', 2.0);
+      [[-11, -10], [11, -10], [-11, 10], [11, 10]].forEach(([ox, oy]) => drawCircle(baseCtx, cfX + ox, cfY + oy, 13.5, '#384040', '#00A8A8', 2.3));
+      drawCircle(baseCtx, cfX, cfY, 9.5, '#C82028', '#0D0F12', 2.0);
+      baseCtx.restore();
+
+      const bisonOuterPoly = [
+        [166,121],[184,108],[204,99],[225,99],[244,107],[260,121],[274,136],[292,148],[307,158],[315,169],
+        [315,185],[307,198],[293,203],[286,217],[281,210],[275,215],[269,211],[265,232],[261,253],[262,261],
+        [247,261],[235,244],[232,224],[228,229],[225,221],[194,212],[167,212],[184,241],[188,257],[172,257],
+        [162,247],[144,212],[116,228],[104,235],[113,255],[116,263],[97,263],[85,242],[81,208],[75,218],
+        [71,207],[78,183],[96,154],[111,136],[140,129]
+      ];
+      fillPoly(baseCtx, bisonOuterPoly, '#07090C', '#07090C', 6.5);
+      fillPoly(baseCtx, bisonOuterPoly, '#0C0E11', '#00A8A8', 4.2);
+
+      baseCtx.save();
+      baseCtx.beginPath(); baseCtx.moveTo(bisonOuterPoly[0][0], bisonOuterPoly[0][1]);
+      for (let i = 1; i < bisonOuterPoly.length; i++) baseCtx.lineTo(bisonOuterPoly[i][0], bisonOuterPoly[i][1]);
+      baseCtx.closePath(); baseCtx.clip();
+
+      const hindGrad = baseCtx.createLinearGradient(110, 120, 175, 240);
+      hindGrad.addColorStop(0, '#2B313A'); hindGrad.addColorStop(0.35, '#1B1F24'); hindGrad.addColorStop(1, '#101216');
+      baseCtx.fillStyle = hindGrad; baseCtx.fillRect(68, 96, 155, 174);
+
+      const headGrad = baseCtx.createRadialGradient(225, 128, 12, 248, 165, 108);
+      headGrad.addColorStop(0, '#1E232B'); headGrad.addColorStop(0.45, '#0D0F13'); headGrad.addColorStop(1, '#07080B');
+      fillPoly(baseCtx, [[184,96],[322,96],[322,268],[225,268],[226,208],[217,195],[225,182],[218,168],[228,154],[215,138],[209,120],[200,104]], headGrad);
+
+      baseCtx.strokeStyle = '#00A8A8'; baseCtx.lineWidth = 3.0; baseCtx.beginPath();
+      baseCtx.moveTo(196, 102); baseCtx.lineTo(209, 120); baseCtx.lineTo(215, 138); baseCtx.lineTo(228, 154);
+      baseCtx.lineTo(217, 168); baseCtx.lineTo(225, 182); baseCtx.lineTo(216, 196); baseCtx.lineTo(227, 211); baseCtx.lineTo(232, 224);
+      baseCtx.stroke();
+      fillPoly(baseCtx, [[232,241],[243,247],[252,244],[263,256],[263,263],[246,263]], '#B8F0F0', '#00A8A8', 2.2);
+      fillPoly(baseCtx, [[78,186],[82,199],[76,216],[72,206]], '#C7F1EF', '#00A8A8', 1.8);
+      baseCtx.restore();
+
+      fillPoly(baseCtx, [[284,148],[291,159],[292,169],[285,173],[278,170],[275,161],[279,154]], '#C7F1EF', '#00A8A8', 2.4);
+
+      baseCtx.save();
+      baseCtx.textAlign = 'center'; baseCtx.textBaseline = 'middle';
+      const mainText = 'BUFFALOHYDE', mainX = 180, mainY = 296;
+      baseCtx.font = 'bold 22px "Press Start 2P", "Courier New", monospace';
+      baseCtx.fillStyle = '#07090C';
+      for (let ox = -2; ox <= 2; ox++) for (let oy = -2; oy <= 3; oy++) baseCtx.fillText(mainText, mainX + ox, mainY + oy);
+      baseCtx.fillStyle = '#AD1C21'; baseCtx.fillText(mainText, mainX, mainY);
+
+      const subText = 'CREATIVE', subY = 325;
+      baseCtx.font = 'bold 13px "Press Start 2P", "Courier New", monospace';
+      baseCtx.fillStyle = '#07090C';
+      for (let ox = -2; ox <= 2; ox++) for (let oy = -2; oy <= 2; oy++) baseCtx.fillText(subText, mainX + ox, subY + oy);
+      baseCtx.fillStyle = '#E8F4F4'; baseCtx.fillText(subText, mainX, subY);
+      baseCtx.fillStyle = '#00A8A8'; baseCtx.fillRect(58, subY - 2, 34, 3);
+      baseCtx.fillStyle = '#AD1C21'; baseCtx.fillRect(268, subY - 2, 34, 3);
+      baseCtx.restore();
+
+      const raw = baseCtx.getImageData(0, 0, LOGICAL_W, LOGICAL_H);
+      const d = raw.data;
+      for (let y = 0; y < LOGICAL_H; y++) {
+        for (let x = 0; x < LOGICAL_W; x++) {
+          const i = (y * LOGICAL_W + x) * 4;
+          if (d[i + 3] < 128) { d[i + 3] = 0; continue; }
+          d[i + 3] = 255;
+          const thr = (BAYER_4X4[y & 3][x & 3] - 7.5) * 0.95;
+          d[i] = q555(d[i] + thr); d[i + 1] = q555(d[i + 1] + thr); d[i + 2] = q555(d[i + 2] + thr);
+        }
+      }
+      baseCtx.putImageData(raw, 0, 0);
+      return c;
+    }
+
+    const gdfflCrestSprite = generateGDFFLCrestCanvas(224, 214);
+    const buffaloHydeSprite = generateBuffaloHydeLogoCanvas();
+
+    function makeSNESFrontBoxTexture() {
+      const c = document.createElement('canvas');
+      c.width = 320; c.height = 232;
+      const g = c.getContext('2d');
+      g.imageSmoothingEnabled = false;
+
+      g.fillStyle = '#101216';
+      g.fillRect(0, 0, 320, 232);
+      g.strokeStyle = '#4c525e';
+      g.lineWidth = 2;
+      g.strokeRect(3, 3, 314, 226);
+
+      g.fillStyle = '#1b1e24';
+      g.fillRect(6, 6, 48, 220);
+      g.fillStyle = '#b8292f';
+      g.fillRect(8, 8, 42, 42);
+      g.fillStyle = '#f6c65b';
+      g.font = 'bold 9px "Courier New", monospace';
+      g.fillText('16-BIT', 11, 24);
+      g.fillStyle = '#ffffff';
+      g.fillText('PRO', 18, 38);
+
+      g.save();
+      g.translate(33, 198);
+      g.rotate(-Math.PI / 2);
+      g.fillStyle = '#d8dee9';
+      g.font = 'bold 11px "Courier New", monospace';
+      g.fillText('SUPER ENTERTAINMENT', 0, 0);
+      g.restore();
+
+      g.fillStyle = '#0a1428';
+      g.fillRect(56, 6, 258, 220);
+      g.fillStyle = '#16294d';
+      g.fillRect(56, 6, 258, 72);
+      [[82, 18], [286, 18]].forEach(([lx, ly]) => {
+        g.fillStyle = 'rgba(255, 246, 204, 0.20)';
+        g.fillRect(lx - 16, ly - 6, 32, 24);
+        g.fillStyle = '#fff5cc';
+        g.fillRect(lx - 6, ly, 12, 5);
+      });
+
+      g.fillStyle = '#185928';
+      g.fillRect(56, 168, 258, 58);
+      g.fillStyle = '#217336';
+      for (let y = 172; y < 224; y += 10) g.fillRect(56, y, 258, 5);
+      g.fillStyle = 'rgba(255,255,255,0.45)';
+      for (let x = 68; x < 310; x += 28) g.fillRect(x, 170, 2, 56);
+
+      g.drawImage(gdfflCrestSprite, 94, 8, 178, 170);
+
+      g.fillStyle = '#0d1015';
+      g.fillRect(88, 182, 190, 36);
+      g.strokeStyle = '#e06824';
+      g.lineWidth = 2;
+      g.strokeRect(89, 183, 188, 34);
+      g.fillStyle = '#ffffff';
+      g.font = 'bold 15px "Courier New", monospace';
+      g.textAlign = 'center';
+      g.fillText('TACKLE FOOTBALL', 183, 200);
+      g.fillStyle = '#f6c65b';
+      g.font = 'bold 9px "Courier New", monospace';
+      g.fillText('CHAMPIONSHIP EDITION', 183, 212);
+
+      g.fillStyle = '#07090c';
+      g.fillRect(244, 154, 66, 68);
+      g.strokeStyle = '#00A8A8';
+      g.lineWidth = 2;
+      g.strokeRect(245, 155, 64, 66);
+      g.drawImage(buffaloHydeSprite, 247, 157, 60, 60);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.magFilter = THREE.NearestFilter;
+      tex.minFilter = THREE.NearestFilter;
+      return tex;
+    }
+
+    function makeSNESBackBoxTexture() {
+      const c = document.createElement('canvas');
+      c.width = 320; c.height = 232;
+      const g = c.getContext('2d');
+      g.imageSmoothingEnabled = false;
+
+      g.fillStyle = '#12151c';
+      g.fillRect(0, 0, 320, 232);
+      g.strokeStyle = '#4c525e';
+      g.lineWidth = 2;
+      g.strokeRect(4, 4, 312, 224);
+
+      g.fillStyle = '#c84b18';
+      g.fillRect(10, 10, 300, 24);
+      g.fillStyle = '#ffffff';
+      g.font = 'bold 13px "Courier New", monospace';
+      g.fillText('GDFFL TACKLE FOOTBALL — 16-BIT', 18, 26);
+
+      g.fillStyle = '#1d6930';
+      g.fillRect(14, 44, 142, 96);
+      g.strokeStyle = '#ffffff';
+      g.strokeRect(14, 44, 142, 96);
+      for (let x = 26; x < 150; x += 20) {
+        g.fillStyle = 'rgba(255,255,255,0.5)';
+        g.fillRect(x, 46, 2, 92);
+      }
+      g.fillStyle = '#f26419';
+      g.fillRect(54, 82, 8, 10); g.fillRect(72, 74, 8, 10); g.fillRect(70, 96, 8, 10);
+      g.fillStyle = '#ffffff';
+      g.fillRect(96, 80, 8, 10); g.fillRect(112, 90, 8, 10);
+
+      g.fillStyle = '#07090c';
+      g.fillRect(172, 44, 134, 134);
+      g.strokeStyle = '#00A8A8';
+      g.lineWidth = 2;
+      g.strokeRect(172, 44, 134, 134);
+      g.drawImage(buffaloHydeSprite, 177, 49, 124, 124);
+
+      g.fillStyle = '#cfd6e0';
+      g.font = 'bold 10px "Courier New", monospace';
+      g.fillText('• FULL PLAYBOOK & HARD HITS', 14, 160);
+      g.fillText('• AUTHENTIC 16-BIT GRIDIRON', 14, 176);
+      g.fillStyle = '#00A8A8';
+      g.fillText('OFFICIAL BUFFALOHYDE SEAL', 14, 206);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.magFilter = THREE.NearestFilter;
+      tex.minFilter = THREE.NearestFilter;
+      return tex;
+    }
+
+    function makeVHSSleeveTexture(vhs) {
+      const c = document.createElement('canvas');
+      c.width = 96; c.height = 128;
+      const g = c.getContext('2d');
+      g.imageSmoothingEnabled = false;
+
+      g.fillStyle = vhs.bg;
+      g.fillRect(0, 0, 96, 128);
+      g.strokeStyle = vhs.accent;
+      g.lineWidth = 3;
+      g.strokeRect(2, 2, 92, 124);
+
+      g.fillStyle = '#111317';
+      g.fillRect(6, 6, 84, 14);
+      g.fillStyle = '#ffffff';
+      g.font = 'bold 8px "Courier New", monospace';
+      g.textAlign = 'center';
+      g.fillText('VHS HI-FI', 48, 16);
+
+      g.fillStyle = vhs.artBg;
+      g.fillRect(8, 24, 80, 56);
+
+      if (vhs.id === 'ELF') {
+        g.fillStyle = '#1b6e36';
+        g.fillRect(38, 42, 20, 32);
+        g.fillStyle = '#f5cba7';
+        g.fillRect(41, 32, 14, 11);
+        g.fillStyle = '#f6c65b';
+        g.fillRect(38, 56, 20, 4);
+      } else if (vhs.id === 'SANTA') {
+        g.fillStyle = '#fff5cc';
+        g.fillRect(58, 30, 16, 16);
+        g.fillStyle = '#d92626';
+        g.fillRect(22, 54, 24, 12);
+        g.fillStyle = '#f6c65b';
+        g.fillRect(20, 64, 28, 3);
+      } else {
+        g.fillStyle = '#3b4252';
+        g.fillRect(20, 46, 56, 28);
+        g.fillStyle = '#ffe600';
+        for (let lx = 24; lx < 72; lx += 8) {
+          g.fillRect(lx, 48, 4, 4);
+          g.fillRect(lx, 58, 4, 4);
+        }
+      }
+
+      g.fillStyle = '#111317';
+      g.fillRect(6, 84, 84, 38);
+      g.fillStyle = vhs.titleColor;
+      g.font = 'bold 9px "Courier New", monospace';
+      g.fillText(vhs.line1, 48, 99);
+      g.fillText(vhs.line2, 48, 112);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.magFilter = THREE.NearestFilter;
+      tex.minFilter = THREE.NearestFilter;
+      return tex;
+    }
+
+    /* =========================================================================
+       3. WEB AUDIO SYNTHESIZER (Holiday Chimes, VCR Load, Channel Click, 8-Bit Kick)
+       ========================================================================= */
+    const AudioFX = {
+      ctx: null,
+      enabled: true,
+      musicTimer: null,
+      noteIdx: 0,
+
+      init() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+        this.startMusicBox();
+      },
+
+      toggle() {
+        this.enabled = !this.enabled;
+        return this.enabled;
+      },
+
+      startMusicBox() {
+        if (this.musicTimer) return;
+        const melody = [
+          659.25, 659.25, 659.25, 0,
+          659.25, 659.25, 659.25, 0,
+          659.25, 783.99, 523.25, 587.33, 659.25, 0, 0, 0,
+          698.46, 698.46, 698.46, 698.46,
+          698.46, 659.25, 659.25, 659.25,
+          659.25, 587.33, 587.33, 659.25, 587.33, 0, 783.99, 0
+        ];
+        this.musicTimer = setInterval(() => {
+          if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+          if (retroConsoleOn || vcrState !== 'NONE') return;
+          const freq = melody[this.noteIdx % melody.length];
+          this.noteIdx++;
+          if (freq > 0) {
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now);
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(0.026, now + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.65);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.68);
+          }
+        }, 290);
+      },
+
+      consolePowerBeep(turningOn) {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const clack = this.ctx.createOscillator();
+        const cg = this.ctx.createGain();
+        clack.type = 'square';
+        clack.frequency.setValueAtTime(turningOn ? 180 : 120, now);
+        clack.frequency.exponentialRampToValueAtTime(55, now + 0.04);
+        cg.gain.setValueAtTime(0.14, now);
+        cg.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+        clack.connect(cg);
+        cg.connect(this.ctx.destination);
+        clack.start(now);
+        clack.stop(now + 0.05);
+
+        if (turningOn) {
+          [523.25, 1046.50].forEach((f, i) => {
+            const o = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            o.type = 'square';
+            o.frequency.setValueAtTime(f, now + 0.06 + i * 0.07);
+            g.gain.setValueAtTime(0.08, now + 0.06 + i * 0.07);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.06 + i * 0.07 + 0.16);
+            o.connect(g);
+            g.connect(this.ctx.destination);
+            o.start(now + 0.06 + i * 0.07);
+            o.stop(now + 0.06 + i * 0.07 + 0.17);
+          });
+        }
+      },
+
+      bitKickSfx(type) {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.type = 'square';
+        if (type === 'LOCK') {
+          o.frequency.setValueAtTime(660, now);
+          g.gain.setValueAtTime(0.07, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+          o.start(now); o.stop(now + 0.065);
+        } else if (type === 'KICK') {
+          o.frequency.setValueAtTime(220, now);
+          o.frequency.exponentialRampToValueAtTime(52, now + 0.12);
+          g.gain.setValueAtTime(0.14, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+          o.start(now); o.stop(now + 0.14);
+        } else if (type === 'GOOD') {
+          [523.25, 659.25, 783.99, 1046.50].forEach((f, idx) => {
+            const no = this.ctx.createOscillator();
+            const ng = this.ctx.createGain();
+            no.type = 'square';
+            no.frequency.setValueAtTime(f, now + idx * 0.07);
+            ng.gain.setValueAtTime(0.08, now + idx * 0.07);
+            ng.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.07 + 0.16);
+            no.connect(ng); ng.connect(this.ctx.destination);
+            no.start(now + idx * 0.07); no.stop(now + idx * 0.07 + 0.17);
+          });
+        } else if (type === 'MISS') {
+          o.frequency.setValueAtTime(160, now);
+          o.frequency.linearRampToValueAtTime(85, now + 0.25);
+          g.gain.setValueAtTime(0.09, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+          o.start(now); o.stop(now + 0.27);
+        }
+        o.connect(g);
+        g.connect(this.ctx.destination);
+      },
+
+      vcrLoadSound() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const clack1 = this.ctx.createOscillator();
+        const g1 = this.ctx.createGain();
+        clack1.type = 'triangle';
+        clack1.frequency.setValueAtTime(190, now);
+        clack1.frequency.exponentialRampToValueAtTime(55, now + 0.06);
+        g1.gain.setValueAtTime(0.14, now);
+        g1.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+        clack1.connect(g1); g1.connect(this.ctx.destination);
+        clack1.start(now); clack1.stop(now + 0.07);
+
+        const motor = this.ctx.createOscillator();
+        const gm = this.ctx.createGain();
+        motor.type = 'sawtooth';
+        motor.frequency.setValueAtTime(110, now + 0.12);
+        motor.frequency.linearRampToValueAtTime(165, now + 0.42);
+        motor.frequency.linearRampToValueAtTime(95, now + 0.65);
+        gm.gain.setValueAtTime(0.045, now + 0.12);
+        gm.gain.exponentialRampToValueAtTime(0.001, now + 0.68);
+        motor.connect(gm); gm.connect(this.ctx.destination);
+        motor.start(now + 0.12); motor.stop(now + 0.70);
+
+        const clack2 = this.ctx.createOscillator();
+        const g2 = this.ctx.createGain();
+        clack2.type = 'square';
+        clack2.frequency.setValueAtTime(140, now + 0.70);
+        clack2.frequency.exponentialRampToValueAtTime(48, now + 0.78);
+        g2.gain.setValueAtTime(0.12, now + 0.70);
+        g2.gain.exponentialRampToValueAtTime(0.001, now + 0.79);
+        clack2.connect(g2); g2.connect(this.ctx.destination);
+        clack2.start(now + 0.70); clack2.stop(now + 0.80);
+      },
+
+      channelClick(chNum) {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const clickOsc = this.ctx.createOscillator();
+        const clickGain = this.ctx.createGain();
+        clickOsc.type = 'square';
+        clickOsc.frequency.setValueAtTime(220, now);
+        clickOsc.frequency.exponentialRampToValueAtTime(68, now + 0.035);
+        clickGain.gain.setValueAtTime(0.12, now);
+        clickGain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+        clickOsc.connect(clickGain);
+        clickGain.connect(this.ctx.destination);
+        clickOsc.start(now);
+        clickOsc.stop(now + 0.045);
+
+        const dur = chNum === 1 ? 0.22 : 0.09;
+        const bufSize = Math.floor(this.ctx.sampleRate * dur);
+        const buf = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1);
+        const src = this.ctx.createBufferSource();
+        src.buffer = buf;
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.07, now + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.015 + dur);
+        src.connect(g);
+        g.connect(this.ctx.destination);
+        src.start(now + 0.015);
+      },
+
+      ribbonWhoosh() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(320, now);
+        osc.frequency.exponentialRampToValueAtTime(740, now + 0.18);
+        gain.gain.setValueAtTime(0.09, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.20);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.22);
+      },
+
+      paperRip() {
+        if (!this.enabled || !this.ctx) return;
+        const dur = 0.24;
+        const now = this.ctx.currentTime;
+        const bufSize = Math.floor(this.ctx.sampleRate * dur);
+        const buf = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / bufSize);
+        const src = this.ctx.createBufferSource();
+        src.buffer = buf;
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(1600, now);
+        filter.frequency.linearRampToValueAtTime(2800, now + dur);
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.16, now);
+        gain.gain.exponentialRampToValueAtTime(0.002, now + dur);
+        src.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        src.start(now);
+      },
+
+      lidPopFanfare() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        [523.25, 659.25, 783.99, 1046.50].forEach((f, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(f, now + idx * 0.09);
+          gain.gain.setValueAtTime(0.11, now + idx * 0.09);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + 0.55);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now + idx * 0.09);
+          osc.stop(now + idx * 0.09 + 0.58);
+        });
+      },
+
+      crtStaticBurst() {
+        if (!this.enabled || !this.ctx) return;
+        if (this.musicTimer) { clearInterval(this.musicTimer); this.musicTimer = null; }
+        const dur = 1.05;
+        const now = this.ctx.currentTime;
+        const bufSize = Math.floor(this.ctx.sampleRate * dur);
+        const buf = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buf;
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.setValueAtTime(0.14, now + 0.65);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        noise.connect(gain);
+        gain.connect(this.ctx.destination);
+        noise.start(now);
+      }
+    };
+
+    document.getElementById('btn-sound').addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      AudioFX.init();
+      const on = AudioFX.toggle();
+      e.currentTarget.textContent = on ? 'SOUND: ON' : 'SOUND: OFF';
+    });
+
+    /* =========================================================================
+       4. PROCEDURAL N64 SVELTE SAGE (#8D947E) DEN TEXTURES
+       ========================================================================= */
+    function makeN64Texture(drawFn, w = 128, h = 128) {
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      drawFn(c.getContext('2d'), w, h);
+      const tex = new THREE.CanvasTexture(c);
+      tex.magFilter = THREE.LinearFilter;
+      tex.minFilter = THREE.LinearFilter;
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    const carpetTex = makeN64Texture((g, w, h) => {
+      g.fillStyle = '#8b7e6a'; g.fillRect(0, 0, w, h);
+      for (let y = 0; y < h; y += 2) {
+        for (let x = 0; x < w; x += 2) {
+          const v = (x * 17 + y * 31) % 9;
+          g.fillStyle = v < 3 ? '#978a76' : (v > 6 ? '#7d705d' : '#8b7e6a');
+          g.fillRect(x, y, 2, 2);
+        }
+      }
+    });
+    carpetTex.repeat.set(8, 8);
+
+    // Svelte Sage (#8D947E) 90s Suburban Den Wallpaper + Oak Chair Rail
+    const wallTex = makeN64Texture((g, w, h) => {
+      g.fillStyle = GIFT_CONFIG.roomColorHex;
+      g.fillRect(0, 0, w, h);
+      g.fillStyle = '#828974';
+      for (let x = 0; x < w; x += 16) g.fillRect(x, 0, 5, h);
+      g.fillStyle = '#5c3b28'; g.fillRect(0, h - 42, w, 6);
+      g.fillStyle = '#472c1d'; g.fillRect(0, h - 36, w, 36);
+    });
+    wallTex.repeat.set(4, 1);
+
+    const brickTex = makeN64Texture((g, w, h) => {
+      g.fillStyle = '#6e2d26'; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#998f84';
+      for (let y = 0; y < h; y += 16) {
+        g.fillRect(0, y, w, 2);
+        const off = (y / 16) % 2 === 0 ? 0 : 16;
+        for (let x = off; x < w; x += 32) g.fillRect(x, y, 2, 16);
+      }
+    });
+    brickTex.repeat.set(2, 2);
+
+    const wrapTex = makeN64Texture((g, w, h) => {
+      g.fillStyle = GIFT_CONFIG.wrapPrimaryColor; g.fillRect(0, 0, w, h);
+      g.fillStyle = GIFT_CONFIG.wrapStripeColor;
+      for (let i = 0; i < w; i += 32) {
+        g.fillRect(i, 0, 10, h);
+        g.fillRect(0, i, w, 10);
+      }
+      g.fillStyle = 'rgba(246, 198, 91, 0.55)';
+      for (let i = 14; i < w; i += 32) {
+        g.fillRect(i, 0, 2, h);
+        g.fillRect(0, i, w, 2);
+      }
+    });
+
+    /* =========================================================================
+       5. THREE.JS 1997 SVELTE SAGE DEN SCENE
+       ========================================================================= */
+    const container = document.getElementById('webgl-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x161914);
+    scene.fog = new THREE.FogExp2(0x161914, 0.036);
+
+    const camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 0.08, 50);
+    const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
+    container.appendChild(renderer.domElement);
+
+    scene.add(new THREE.AmbientLight(0xf5f2e6, 0.62));
+
+    const treeWarmLight = new THREE.PointLight(0xffb85c, 1.05, 11);
+    treeWarmLight.position.set(2.05, 2.1, -2.0);
+    scene.add(treeWarmLight);
+
+    const hearthLight = new THREE.PointLight(0xff6b2b, 0.95, 9);
+    hearthLight.position.set(0.55, 0.95, -2.8);
+    scene.add(hearthLight);
+
+    const tvGlowLight = new THREE.PointLight(0x9ec4ff, 0.65, 6.5);
+    tvGlowLight.position.set(-1.35, 1.35, -1.75);
+    scene.add(tvGlowLight);
+
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(12, 12), new THREE.MeshLambertMaterial({ map: carpetTex }));
+    floor.rotation.x = -Math.PI / 2;
+    scene.add(floor);
+
+    // Cozy Oval Rug Anchoring the Middle of the Room
+    const rug = new THREE.Mesh(new THREE.CylinderGeometry(1.95, 1.95, 0.02, 24), new THREE.MeshLambertMaterial({ color: 0x6e2323 }));
+    rug.scale.set(1.38, 1, 0.92);
+    rug.position.set(0.15, 0.01, -1.10);
+    scene.add(rug);
+
+    const wallMat = new THREE.MeshLambertMaterial({ map: wallTex });
+    const backWall = new THREE.Mesh(new THREE.PlaneGeometry(12, 4.4), wallMat);
+    backWall.position.set(0, 2.2, -3.6);
+    scene.add(backWall);
+
+    const leftWall = new THREE.Mesh(new THREE.PlaneGeometry(12, 4.4), wallMat);
+    leftWall.rotation.y = Math.PI / 2;
+    leftWall.position.set(-4.2, 2.2, 0);
+    scene.add(leftWall);
+
+    const rightWall = new THREE.Mesh(new THREE.PlaneGeometry(12, 4.4), wallMat);
+    rightWall.rotation.y = -Math.PI / 2;
+    rightWall.position.set(4.2, 2.2, 0);
+    scene.add(rightWall);
+
+    const oakMat = new THREE.MeshLambertMaterial({ color: 0x5c381e });
+
+    // Snowy Evening Picture Window on Far-Left Wall
+    const windowGroup = new THREE.Group();
+    windowGroup.position.set(-4.16, 2.25, -1.35);
+    windowGroup.rotation.y = Math.PI / 2;
+    scene.add(windowGroup);
+
+    windowGroup.add(new THREE.Mesh(new THREE.PlaneGeometry(1.95, 1.48), new THREE.MeshBasicMaterial({ color: 0x0d1b33 })));
+    const snowBank = new THREE.Mesh(new THREE.PlaneGeometry(1.95, 0.38), new THREE.MeshBasicMaterial({ color: 0xdce8f2 }));
+    snowBank.position.set(0, -0.54, 0.01);
+    windowGroup.add(snowBank);
+
+    const snowFlakes = [];
+    const flakeGeo = new THREE.PlaneGeometry(0.035, 0.035);
+    const flakeMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    for (let i = 0; i < 24; i++) {
+      const f = new THREE.Mesh(flakeGeo, flakeMat);
+      f.position.set((Math.random() - 0.5) * 1.75, (Math.random() - 0.5) * 1.3, 0.02);
+      f.userData.spd = 0.004 + Math.random() * 0.006;
+      windowGroup.add(f);
+      snowFlakes.push(f);
+    }
+
+    [[-1.0, 0, 0.1, 1.58], [1.0, 0, 0.1, 1.58], [0, 0.76, 2.1, 0.1], [0, -0.76, 2.1, 0.1], [0, 0, 0.05, 1.48], [0, 0, 1.95, 0.05]].forEach(([x, y, w, h]) => {
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.08), oakMat);
+      bar.position.set(x, y, 0.03);
+      windowGroup.add(bar);
+    });
+
+    /* =========================================================================
+       6. OFF-CENTER RIGHT ZONE: WARM BRICK FIREPLACE & STOCKINGS
+       ========================================================================= */
+    const fireplace = new THREE.Group();
+    fireplace.position.set(0.58, 0, -3.28);
+    scene.add(fireplace);
+
+    const hearthBody = new THREE.Mesh(new THREE.BoxGeometry(2.15, 1.90, 0.65), new THREE.MeshLambertMaterial({ map: brickTex }));
+    hearthBody.position.y = 0.95;
+    fireplace.add(hearthBody);
+
+    const mantel = new THREE.Mesh(new THREE.BoxGeometry(2.38, 0.14, 0.78), oakMat);
+    mantel.position.y = 1.92;
+    fireplace.add(mantel);
+
+    const fireBox = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.86, 0.25), new THREE.MeshBasicMaterial({ color: 0x1a0d0a }));
+    fireBox.position.set(0, 0.48, 0.24);
+    fireplace.add(fireBox);
+
+    const flameMesh = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.50, 6), new THREE.MeshBasicMaterial({ color: 0xff7b1c }));
+    flameMesh.position.set(0, 0.38, 0.28);
+    fireplace.add(flameMesh);
+
+    const flameInner = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.34, 6), new THREE.MeshBasicMaterial({ color: 0xffe066 }));
+    flameInner.position.set(0, 0.34, 0.30);
+    fireplace.add(flameInner);
+
+    [-0.72, -0.24, 0.24, 0.72].forEach((sx, i) => {
+      const stGrp = new THREE.Group();
+      stGrp.position.set(sx, 1.66, 0.41);
+      const cuff = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.12, 0.08), new THREE.MeshLambertMaterial({ color: 0xf5efe6 }));
+      const col = i % 2 === 0 ? 0xb8292f : 0x1f5c3a;
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.34, 0.07), new THREE.MeshLambertMaterial({ color: col }));
+      leg.position.y = -0.22;
+      const toe = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.14, 0.07), new THREE.MeshLambertMaterial({ color: col }));
+      toe.position.set(0.05, -0.34, 0);
+      stGrp.add(cuff, leg, toe);
+      fireplace.add(stGrp);
+    });
+
+    /* =========================================================================
+       7. RIGHT ZONE (MAIN LUSH FIR TREE) & FAR-LEFT TINY CHARLIE BROWN TREE
+       ========================================================================= */
+    const treeGroup = new THREE.Group();
+    treeGroup.position.set(2.38, 0, -2.35);
+    scene.add(treeGroup);
+
+    const treeSkirt = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.05, 0.03, 16), new THREE.MeshLambertMaterial({ color: 0xb8292f }));
+    treeSkirt.position.y = 0.02;
+    treeGroup.add(treeSkirt);
+
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 0.65, 8), new THREE.MeshLambertMaterial({ color: 0x4a2e1b }));
+    trunk.position.y = 0.32;
+    treeGroup.add(trunk);
+
+    const pineMat = new THREE.MeshLambertMaterial({ color: 0x184d32, flatShading: true });
+    [
+      { r: 1.18, h: 0.95, y: 0.85 },
+      { r: 1.02, h: 0.90, y: 1.38 },
+      { r: 0.86, h: 0.82, y: 1.88 },
+      { r: 0.68, h: 0.74, y: 2.34 },
+      { r: 0.50, h: 0.65, y: 2.75 },
+      { r: 0.32, h: 0.55, y: 3.12 }
+    ].forEach((t, idx) => {
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(t.r, t.h, 9), pineMat);
+      cone.position.y = t.y;
+      cone.rotation.y = idx * 0.35;
+      treeGroup.add(cone);
+    });
+
+    const starTopper = new THREE.Mesh(new THREE.OctahedronGeometry(0.20, 0), new THREE.MeshBasicMaterial({ color: 0xffe478 }));
+    starTopper.position.y = 3.48;
+    treeGroup.add(starTopper);
+
+    const ornamentColors = [0xd92b2b, 0xf6c65b, 0x246bce, 0xe8e8e8, 0x18a88c];
+    const fairyBulbs = [];
+    for (let i = 0; i < 56; i++) {
+      const frac = i / 56;
+      const y = 0.55 + frac * 2.65;
+      const radius = (1 - frac * 0.78) * 1.02;
+      const angle = i * 0.85;
+      const ox = Math.cos(angle) * radius, oz = Math.sin(angle) * radius;
+      if (i % 2 === 0) {
+        const orn = new THREE.Mesh(new THREE.SphereGeometry(0.065, 7, 6), new THREE.MeshLambertMaterial({ color: ornamentColors[i % ornamentColors.length] }));
+        orn.position.set(ox, y, oz);
+        treeGroup.add(orn);
+      } else {
+        const bulbCols = [0xffea88, 0xff5252, 0x52ff7a, 0x52b8ff];
+        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.032, 6, 5), new THREE.MeshBasicMaterial({ color: bulbCols[i % bulbCols.length] }));
+        bulb.position.set(ox, y, oz);
+        bulb.userData.phase = i * 0.7;
+        treeGroup.add(bulb);
+        fairyBulbs.push(bulb);
+      }
+    }
+
+    // Secondary Decorative Presents around Main Tree
+    [
+      { x: 2.85, z: -1.65, w: 0.38, h: 0.26, d: 0.34, c: 0x24549c },
+      { x: 1.92, z: -1.78, w: 0.42, h: 0.24, d: 0.36, c: 0xd49b27 },
+      { x: 2.48, z: -1.42, w: 0.32, h: 0.22, d: 0.30, c: 0x8a2be2 }
+    ].forEach(g => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(g.w, g.h, g.d), new THREE.MeshLambertMaterial({ color: g.c }));
+      m.position.set(g.x, g.h / 2, g.z);
+      m.rotation.y = (g.x * 1.7) % 0.6;
+      scene.add(m);
+    });
+
+    // Tiny Charlie Brown Tree Perched on Top of the Fireplace Mantel (with Linus's Blue Blanket & 1 Red Bulb!)
+    const cbTreeGroup = new THREE.Group();
+    cbTreeGroup.position.set(0.84, 1.99, 0.08);
+    fireplace.add(cbTreeGroup);
+
+    const cbBlanket = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.18, 0.22, 0.04, 12),
+      new THREE.MeshLambertMaterial({ color: 0x3b82f6 })
+    );
+    cbBlanket.position.y = 0.02;
+    cbTreeGroup.add(cbBlanket);
+
+    const cbStem = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.013, 0.019, 0.48, 6),
+      new THREE.MeshLambertMaterial({ color: 0x5c381e })
+    );
+    cbStem.position.set(0.03, 0.24, 0);
+    cbStem.rotation.z = -0.28; // Drooping under the weight of the single red ornament!
+    cbTreeGroup.add(cbStem);
+
+    [
+      { y: 0.18, rotZ: 0.65 },
+      { y: 0.29, rotZ: -0.75 },
+      { y: 0.38, rotZ: 0.55 }
+    ].forEach(br => {
+      const twig = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.013, 0.013), pineMat);
+      twig.position.set(0.03, br.y, 0);
+      twig.rotation.z = br.rotZ;
+      cbTreeGroup.add(twig);
+    });
+
+    const cbRedOrnament = new THREE.Mesh(
+      new THREE.SphereGeometry(0.048, 8, 8),
+      new THREE.MeshLambertMaterial({ color: 0xd92626 })
+    );
+    cbRedOrnament.position.set(0.12, 0.41, 0.02);
+    cbTreeGroup.add(cbRedOrnament);
+
+    /* =========================================================================
+       8. OFF-CENTER LEFT ZONE: CHUNKY WOODEN TV STAND, SNES CONSOLE IN TOP BAY,
+          3 PLAYABLE VHS TAPES IN BOTTOM BAY & 32-INCH TV/VCR COMBO
+       ========================================================================= */
+    const entertainmentUnit = new THREE.Group();
+    entertainmentUnit.position.set(-1.55, 0, -2.35);
+    entertainmentUnit.rotation.y = 0.28;
+    scene.add(entertainmentUnit);
+
+    // Chunky Wooden TV Stand with Top Bay (SNES Console) & Bottom Bay (3 VHS Tapes)
+    const standLeft = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.74, 0.90), oakMat);
+    standLeft.position.set(-0.82, 0.37, 0);
+    entertainmentUnit.add(standLeft);
+
+    const standRight = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.74, 0.90), oakMat);
+    standRight.position.set(0.82, 0.37, 0);
+    entertainmentUnit.add(standRight);
+
+    const standBack = new THREE.Mesh(
+      new THREE.BoxGeometry(1.64, 0.74, 0.06),
+      new THREE.MeshLambertMaterial({ color: 0x3b2212 })
+    );
+    standBack.position.set(0, 0.37, -0.42);
+    entertainmentUnit.add(standBack);
+
+    const standBottom = new THREE.Mesh(new THREE.BoxGeometry(1.74, 0.06, 0.92), oakMat);
+    standBottom.position.set(0, 0.04, 0);
+    entertainmentUnit.add(standBottom);
+
+    const standMidShelf = new THREE.Mesh(new THREE.BoxGeometry(1.60, 0.05, 0.86), oakMat);
+    standMidShelf.position.set(0, 0.38, 0.01);
+    entertainmentUnit.add(standMidShelf);
+
+    const standTop = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.07, 0.96), oakMat);
+    standTop.position.set(0, 0.73, 0);
+    entertainmentUnit.add(standTop);
+
+    // --- SNES-STYLE VIDEO GAME SYSTEM IN TOP BAY ---
+    const snesConsoleGroup = new THREE.Group();
+    snesConsoleGroup.position.set(-0.22, 0.405, 0.14);
+    entertainmentUnit.add(snesConsoleGroup);
+
+    const snesBodyMat = new THREE.MeshLambertMaterial({ color: 0xc4c0cc });
+    const snesTrimMat = new THREE.MeshLambertMaterial({ color: 0x8f8a9c });
+    const snesPurpleMat = new THREE.MeshLambertMaterial({ color: 0x5c4b8a });
+
+    const snesBase = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.07, 0.48), snesTrimMat);
+    snesBase.position.y = 0.035;
+    snesConsoleGroup.add(snesBase);
+
+    const snesTopDeck = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.05, 0.44), snesBodyMat);
+    snesTopDeck.position.y = 0.095;
+    snesConsoleGroup.add(snesTopDeck);
+
+    const pwrSwitch = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.025, 0.06), snesPurpleMat);
+    pwrSwitch.position.set(-0.15, 0.125, 0.11);
+    snesConsoleGroup.add(pwrSwitch);
+
+    const rstSwitch = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.025, 0.06), snesPurpleMat);
+    rstSwitch.position.set(-0.04, 0.125, 0.11);
+    snesConsoleGroup.add(rstSwitch);
+
+    const consolePowerLed = new THREE.Mesh(
+      new THREE.BoxGeometry(0.022, 0.015, 0.015),
+      new THREE.MeshBasicMaterial({ color: 0x3b1212 })
+    );
+    consolePowerLed.position.set(-0.15, 0.122, 0.18);
+    snesConsoleGroup.add(consolePowerLed);
+
+    [-0.12, 0.12].forEach(px => {
+      const port = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.035, 0.03), new THREE.MeshLambertMaterial({ color: 0x26262a }));
+      port.position.set(px, 0.04, 0.242);
+      snesConsoleGroup.add(port);
+    });
+
+    function make8BitGenericCartLabel() {
+      const lc = document.createElement('canvas');
+      lc.width = 64; lc.height = 48;
+      const lg = lc.getContext('2d');
+      lg.imageSmoothingEnabled = false;
+
+      lg.fillStyle = '#0e1b33';
+      lg.fillRect(0, 0, 64, 48);
+      lg.fillStyle = '#e8ecf2';
+      lg.fillRect(3, 3, 58, 12);
+      lg.fillStyle = '#111111';
+      lg.font = 'bold 8px "Courier New", monospace';
+      lg.fillText('FOOTBALL', 8, 12);
+
+      lg.fillStyle = '#1f6e32';
+      lg.fillRect(3, 17, 58, 28);
+      lg.fillStyle = '#ffffff';
+      lg.fillRect(30, 19, 2, 12);
+      lg.fillRect(24, 24, 14, 2);
+      lg.fillRect(24, 18, 2, 7);
+      lg.fillRect(36, 18, 2, 7);
+
+      lg.fillStyle = '#8c4218';
+      lg.fillRect(26, 33, 10, 6);
+      lg.fillStyle = '#ffffff';
+      lg.fillRect(29, 35, 4, 2);
+
+      const tex = new THREE.CanvasTexture(lc);
+      tex.magFilter = THREE.NearestFilter;
+      tex.minFilter = THREE.NearestFilter;
+      return tex;
+    }
+
+    const cartShellMat = new THREE.MeshLambertMaterial({ color: 0x8a8796 });
+    const cartLabelMat = new THREE.MeshLambertMaterial({ map: make8BitGenericCartLabel() });
+    const genericFootballCart = new THREE.Mesh(
+      new THREE.BoxGeometry(0.28, 0.19, 0.045),
+      [cartShellMat, cartShellMat, cartShellMat, cartShellMat, cartLabelMat, cartShellMat]
+    );
+    genericFootballCart.position.set(0, 0.18, -0.04);
+    snesConsoleGroup.add(genericFootballCart);
+
+    // Wrapped Cord Controllers Leaning Beside the Console in Top Bay
+    const cordMat = new THREE.MeshLambertMaterial({ color: 0x16171a });
+    [
+      { x: 0.44, z: 0.16, rotY: -0.35, tiltZ: -0.22 },
+      { x: 0.62, z: 0.12, rotY: -0.52, tiltZ: -0.32 }
+    ].forEach(ctrl => {
+      const cGrp = new THREE.Group();
+      cGrp.position.set(ctrl.x, 0.41, ctrl.z);
+      cGrp.rotation.y = ctrl.rotY;
+      cGrp.rotation.z = ctrl.tiltZ;
+
+      const padBody = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.16, 0.28), snesBodyMat);
+      padBody.position.y = 0.09;
+      cGrp.add(padBody);
+
+      const dpadV = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.045, 0.016), cordMat);
+      dpadV.position.set(0.025, 0.10, 0.08);
+      const dpadH = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.016, 0.045), cordMat);
+      dpadH.position.set(0.025, 0.10, 0.08);
+      cGrp.add(dpadV, dpadH);
+
+      const btnCols = [0x5c4b8a, 0x9b89c7, 0x3b7a57, 0xc82828];
+      [[0.02, 0], [-0.02, 0], [0, 0.02], [0, -0.02]].forEach(([dy, dz], bi) => {
+        const b = new THREE.Mesh(
+          new THREE.BoxGeometry(0.012, 0.016, 0.016),
+          new THREE.MeshLambertMaterial({ color: btnCols[bi] })
+        );
+        b.position.set(0.025, 0.10 + dy, -0.08 + dz);
+        cGrp.add(b);
+      });
+
+      for (let w = 0; w < 3; w++) {
+        const wrapLoop = new THREE.Mesh(new THREE.TorusGeometry(0.088, 0.008, 6, 12), cordMat);
+        wrapLoop.rotation.y = Math.PI / 2;
+        wrapLoop.position.set(0, 0.09, -0.01 + w * 0.015);
+        cGrp.add(wrapLoop);
+      }
+
+      entertainmentUnit.add(cGrp);
+    });
+
+    const consoleHitBox = new THREE.Mesh(
+      new THREE.BoxGeometry(0.88, 0.34, 0.65),
+      new THREE.MeshBasicMaterial({ visible: false })
+    );
+    consoleHitBox.position.set(-0.08, 0.56, 0.18);
+    entertainmentUnit.add(consoleHitBox);
+
+    // --- 3 PLAYABLE VHS SLEEVES IN THE OPEN STORAGE BAY BELOW ---
+    const VHS_CATALOG = [
+      {
+        id: 'ELF',
+        title: 'ELF',
+        line1: 'ELF',
+        line2: 'HOLIDAY EDITION',
+        bg: '#1b5e36',
+        accent: '#f6c65b',
+        artBg: '#0d2618',
+        titleColor: '#f6c65b',
+        xPos: -0.44
+      },
+      {
+        id: 'SANTA',
+        title: 'THE SANTA CLAUSE',
+        line1: 'THE SANTA',
+        line2: 'CLAUSE',
+        bg: '#8f2428',
+        accent: '#ffffff',
+        artBg: '#101d36',
+        titleColor: '#ffe680',
+        xPos: 0.0
+      },
+      {
+        id: 'VACATION',
+        title: 'CHRISTMAS VACATION',
+        line1: 'CHRISTMAS',
+        line2: 'VACATION',
+        bg: '#1c3b6e',
+        accent: '#ff4d4d',
+        artBg: '#0c162b',
+        titleColor: '#ffea54',
+        xPos: 0.44
+      }
+    ];
+
+    const vhsMeshes = [];
+    const vhsHitBoxes = [];
+    const darkSleeveMat = new THREE.MeshLambertMaterial({ color: 0x191b20 });
+
+    VHS_CATALOG.forEach((vhs, idx) => {
+      const sleeveTex = makeVHSSleeveTexture(vhs);
+      const frontMat = new THREE.MeshLambertMaterial({ map: sleeveTex });
+      const mesh = new THREE.Mesh(
+        new THREE.BoxGeometry(0.24, 0.28, 0.065),
+        [darkSleeveMat, darkSleeveMat, darkSleeveMat, darkSleeveMat, frontMat, darkSleeveMat]
+      );
+      const homePos = new THREE.Vector3(vhs.xPos, 0.21, 0.22);
+      mesh.position.copy(homePos);
+      mesh.rotation.x = -0.14;
+      mesh.userData = { vhs, homePos };
+      entertainmentUnit.add(mesh);
+      vhsMeshes.push(mesh);
+
+      const hit = new THREE.Mesh(
+        new THREE.BoxGeometry(0.36, 0.32, 0.26),
+        new THREE.MeshBasicMaterial({ visible: false })
+      );
+      hit.position.set(vhs.xPos, 0.21, 0.24);
+      hit.userData = { vhsIndex: idx };
+      entertainmentUnit.add(hit);
+      vhsHitBoxes.push(hit);
+    });
+
+    // --- 32-INCH CRT TELEVISION WITH BUILT-IN VHS SLOT & CH ▼ / CH ▲ BUTTONS ---
+    const crtCabinet = new THREE.Mesh(
+      new THREE.BoxGeometry(1.48, 1.18, 0.92),
+      new THREE.MeshLambertMaterial({ color: 0x26272b })
+    );
+    crtCabinet.position.set(0, 1.35, 0);
+    entertainmentUnit.add(crtCabinet);
+
+    const bezelStrip = new THREE.Mesh(
+      new THREE.BoxGeometry(1.26, 0.12, 0.03),
+      new THREE.MeshLambertMaterial({ color: 0x191a1d })
+    );
+    bezelStrip.position.set(0, 0.84, 0.46);
+    entertainmentUnit.add(bezelStrip);
+
+    // Built-In VHS Tape Slot Door Directly on the Lower-Left TV Bezel (No Extra VCR Buttons)
+    const builtInVhsDoor = new THREE.Mesh(
+      new THREE.BoxGeometry(0.46, 0.062, 0.025),
+      new THREE.MeshLambertMaterial({ color: 0x0e1013 })
+    );
+    builtInVhsDoor.position.set(-0.28, 0.84, 0.472);
+    entertainmentUnit.add(builtInVhsDoor);
+
+    const builtInVhsLip = new THREE.Mesh(
+      new THREE.BoxGeometry(0.48, 0.012, 0.03),
+      new THREE.MeshLambertMaterial({ color: 0x3b3f47 })
+    );
+    builtInVhsLip.position.set(-0.28, 0.872, 0.472);
+    entertainmentUnit.add(builtInVhsLip);
+
+    function makeBezelBtnTex(label) {
+      const bc = document.createElement('canvas');
+      bc.width = 96; bc.height = 48;
+      const bg = bc.getContext('2d');
+      bg.fillStyle = '#383b42';
+      bg.fillRect(0, 0, 96, 48);
+      bg.strokeStyle = '#6c7380';
+      bg.lineWidth = 4;
+      bg.strokeRect(2, 2, 92, 44);
+      bg.fillStyle = '#f2ede2';
+      bg.font = 'bold 21px "Courier New", monospace';
+      bg.textAlign = 'center';
+      bg.textBaseline = 'middle';
+      bg.fillText(label, 48, 25);
+      const tex = new THREE.CanvasTexture(bc);
+      tex.magFilter = THREE.NearestFilter;
+      tex.minFilter = THREE.NearestFilter;
+      return tex;
+    }
+
+    const chDownBtnMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(0.145, 0.068, 0.035),
+      new THREE.MeshLambertMaterial({ map: makeBezelBtnTex('CH ▼') })
+    );
+    chDownBtnMesh.position.set(0.16, 0.84, 0.472);
+    entertainmentUnit.add(chDownBtnMesh);
+
+    const chUpBtnMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(0.145, 0.068, 0.035),
+      new THREE.MeshLambertMaterial({ map: makeBezelBtnTex('CH ▲') })
+    );
+    chUpBtnMesh.position.set(0.33, 0.84, 0.472);
+    entertainmentUnit.add(chUpBtnMesh);
+
+    const chDownHit = new THREE.Mesh(
+      new THREE.BoxGeometry(0.165, 0.16, 0.15),
+      new THREE.MeshBasicMaterial({ visible: false })
+    );
+    chDownHit.position.set(0.155, 0.84, 0.48);
+    entertainmentUnit.add(chDownHit);
+
+    const chUpHit = new THREE.Mesh(
+      new THREE.BoxGeometry(0.165, 0.16, 0.15),
+      new THREE.MeshBasicMaterial({ visible: false })
+    );
+    chUpHit.position.set(0.335, 0.84, 0.48);
+    entertainmentUnit.add(chUpHit);
+
+    const tvLed = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.025, 0.02), new THREE.MeshBasicMaterial({ color: 0x39ff14 }));
+    tvLed.position.set(0.51, 0.84, 0.475);
+    entertainmentUnit.add(tvLed);
+
+    const tvScreenCanvas = document.createElement('canvas');
+    tvScreenCanvas.width = 200;
+    tvScreenCanvas.height = 150;
+    const tvCtx = tvScreenCanvas.getContext('2d');
+    const tvScreenTex = new THREE.CanvasTexture(tvScreenCanvas);
+    tvScreenTex.magFilter = THREE.NearestFilter;
+    tvScreenTex.minFilter = THREE.NearestFilter;
+
+    const crtGlassMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.18, 0.84), new THREE.MeshBasicMaterial({ map: tvScreenTex }));
+    crtGlassMesh.position.set(0, 1.39, 0.465);
+    entertainmentUnit.add(crtGlassMesh);
+
+    /* =========================================================================
+       9. UNIFIED 5-CHANNEL CRT TUNER (CH 01 - CH 05) + BUILT-IN VCR VHS PLAYER
+          & CH 01 8-BIT TAP-TO-KICK FIELD GOAL MINI-GAME
+       ========================================================================= */
+    let currentChannel = 4;      // Boots onto CH 04 ON AIR Holiday Specials!
+    let channelStaticTimer = 0.0;
+    let channelOsdTimer = 2.8;
+    let chUpPressAnim = 0;
+    let chDownPressAnim = 0;
+
+    let activeVhsIndex = -1;     // -1 = no tape inserted; 0..2 = Elf / Santa Clause / Christmas Vacation
+    let vcrState = 'NONE';       // 'NONE' | 'LOADING' | 'PLAYING'
+    let vcrLoadTimer = 0;
+    let vcrPlayTimer = 0;
+
+    let retroConsoleOn = false;
+    const fgGame = {
+      phase: 'AIM',
+      score: 0,
+      yardLine: 25,
+      aimPos: 0.5,
+      aimDir: 1,
+      powerPos: 0.0,
+      powerDir: 1,
+      flightT: 0,
+      ballStartX: 100,
+      ballTargetX: 100,
+      ballPeakY: 36,
+      isGood: false,
+      resultMsg: '',
+      resultTimer: 0
+    };
+
+    const CHANNEL_OSD_LABELS = {
+      1: 'CH 01 INPUT',
+      2: 'CH 02 PARADE',
+      3: 'CH 03 SPORTS',
+      4: 'CH 04 ON AIR',
+      5: 'CH 05 TV-90S'
+    };
+
+    function ejectVhsIfLoaded() {
+      if (activeVhsIndex !== -1 || vcrState !== 'NONE') {
+        activeVhsIndex = -1;
+        vcrState = 'NONE';
+        vcrLoadTimer = 0;
+        vcrPlayTimer = 0;
+      }
+    }
+
+    function insertVHSTape(vhsIdx) {
+      AudioFX.vcrLoadSound();
+      activeVhsIndex = vhsIdx;
+      vcrState = 'LOADING';
+      vcrLoadTimer = 0;
+      vcrPlayTimer = 0;
+      if (state === 'ROOM_OVERVIEW') {
+        zoomToTVWatch();
+      }
+    }
+
+    function changeTVChannel(delta) {
+      ejectVhsIfLoaded();
+      currentChannel += delta;
+      if (currentChannel > 5) currentChannel = 1;
+      if (currentChannel < 1) currentChannel = 5;
+      channelStaticTimer = 0.18;
+      channelOsdTimer = 2.8;
+      if (delta > 0) chUpPressAnim = 1.0;
+      else chDownPressAnim = 1.0;
+      AudioFX.channelClick(currentChannel);
+    }
+
+    function resetFieldGoalAttempt(advanceYards = false) {
+      if (advanceYards) fgGame.yardLine = Math.min(55, fgGame.yardLine + 5);
+      fgGame.phase = 'AIM';
+      fgGame.aimPos = 0.5;
+      fgGame.aimDir = 1;
+      fgGame.powerPos = 0.0;
+      fgGame.powerDir = 1;
+      fgGame.flightT = 0;
+    }
+
+    function toggleRetroConsolePower() {
+      retroConsoleOn = !retroConsoleOn;
+      AudioFX.consolePowerBeep(retroConsoleOn);
+      pwrSwitch.position.z = retroConsoleOn ? 0.13 : 0.11;
+      consolePowerLed.material.color.setHex(retroConsoleOn ? 0xff2222 : 0x3b1212);
+
+      if (retroConsoleOn) {
+        ejectVhsIfLoaded();
+        channelStaticTimer = 0.14;
+        fgGame.score = 0;
+        fgGame.yardLine = 25;
+        resetFieldGoalAttempt(false);
+        zoomToTVWatch();
+      }
+    }
+
+    function handleFieldGoalTap() {
+      if (!retroConsoleOn || currentChannel !== 1 || vcrState !== 'NONE') return;
+
+      if (fgGame.phase === 'AIM') {
+        fgGame.phase = 'POWER';
+        fgGame.powerPos = 0.05;
+        fgGame.powerDir = 1;
+        AudioFX.bitKickSfx('LOCK');
+      } else if (fgGame.phase === 'POWER') {
+        fgGame.phase = 'FLIGHT';
+        fgGame.flightT = 0;
+        AudioFX.bitKickSfx('KICK');
+
+        fgGame.ballStartX = 100;
+        fgGame.ballTargetX = 48 + fgGame.aimPos * 104;
+
+        const minPowerNeeded = 0.34 + ((fgGame.yardLine - 25) / 30) * 0.24;
+        const withinUprights = (fgGame.ballTargetX >= 79 && fgGame.ballTargetX <= 121);
+        const enoughLeg = (fgGame.powerPos >= minPowerNeeded);
+
+        fgGame.isGood = withinUprights && enoughLeg;
+        fgGame.ballPeakY = Math.max(18, 92 - fgGame.powerPos * 68);
+
+        if (!enoughLeg) fgGame.resultMsg = 'SHORT!';
+        else if (fgGame.ballTargetX < 79) fgGame.resultMsg = 'WIDE LEFT!';
+        else if (fgGame.ballTargetX > 121) fgGame.resultMsg = 'WIDE RIGHT!';
+        else fgGame.resultMsg = "IT'S GOOD! +3";
+      } else if (fgGame.phase === 'RESULT') {
+        resetFieldGoalAttempt(fgGame.isGood);
+      }
+    }
+
+    function updateAndRender8BitFieldGoal(dt) {
+      const W = 200, H = 150;
+      const speedScale = 1 + (fgGame.yardLine - 25) * 0.025;
+
+      if (fgGame.phase === 'AIM') {
+        fgGame.aimPos += fgGame.aimDir * dt * 1.15 * speedScale;
+        if (fgGame.aimPos >= 1) { fgGame.aimPos = 1; fgGame.aimDir = -1; }
+        if (fgGame.aimPos <= 0) { fgGame.aimPos = 0; fgGame.aimDir = 1; }
+      } else if (fgGame.phase === 'POWER') {
+        fgGame.powerPos += fgGame.powerDir * dt * 1.55 * speedScale;
+        if (fgGame.powerPos >= 1) { fgGame.powerPos = 1; fgGame.powerDir = -1; }
+        if (fgGame.powerPos <= 0) { fgGame.powerPos = 0; fgGame.powerDir = 1; }
+      } else if (fgGame.phase === 'FLIGHT') {
+        fgGame.flightT += dt * 1.35;
+        if (fgGame.flightT >= 1.0) {
+          fgGame.flightT = 1.0;
+          fgGame.phase = 'RESULT';
+          fgGame.resultTimer = 1.65;
+          if (fgGame.isGood) {
+            fgGame.score += 3;
+            AudioFX.bitKickSfx('GOOD');
+          } else {
+            AudioFX.bitKickSfx('MISS');
+          }
+        }
+      } else if (fgGame.phase === 'RESULT') {
+        fgGame.resultTimer -= dt;
+        if (fgGame.resultTimer <= 0) resetFieldGoalAttempt(fgGame.isGood);
+      }
+
+      tvCtx.fillStyle = '#000000';
+      tvCtx.fillRect(0, 0, W, H);
+
+      tvCtx.fillStyle = '#ffffff';
+      tvCtx.fillRect(0, 0, W, 16);
+      tvCtx.fillStyle = '#000000';
+      tvCtx.font = 'bold 9px "Courier New", monospace';
+      tvCtx.fillText(`8-BIT FG  PTS:${fgGame.score}  ${fgGame.yardLine}YD`, 8, 11);
+
+      tvCtx.fillStyle = '#ffffff';
+      tvCtx.fillRect(0, 62, W, 2);
+      [74, 90, 110, 134].forEach((ly, idx) => {
+        for (let x = 6; x < W - 6; x += 6) tvCtx.fillRect(x, ly, 3, idx > 1 ? 2 : 1);
+      });
+      for (let y = 64; y < H; y += 2) {
+        const inset = Math.floor(((H - y) / (H - 64)) * 46);
+        tvCtx.fillRect(inset, y, 2, 2);
+        tvCtx.fillRect(W - inset - 2, y, 2, 2);
+      }
+
+      tvCtx.fillStyle = '#ffffff';
+      tvCtx.fillRect(98, 52, 4, 12);
+      tvCtx.fillRect(76, 50, 48, 3);
+      tvCtx.fillRect(76, 22, 3, 30);
+      tvCtx.fillRect(121, 22, 3, 30);
+
+      const cursorX = Math.round(48 + fgGame.aimPos * 104);
+      tvCtx.fillRect(cursorX - 1, 24, 2, 24);
+      tvCtx.fillRect(cursorX - 4, 35, 8, 2);
+
+      tvCtx.strokeStyle = '#ffffff';
+      tvCtx.lineWidth = 2;
+      tvCtx.strokeRect(178, 34, 12, 84);
+      const reqFrac = 0.34 + ((fgGame.yardLine - 25) / 30) * 0.24;
+      const tickY = Math.round(116 - reqFrac * 80);
+      tvCtx.fillRect(174, tickY, 20, 2);
+
+      const fillH = Math.round(fgGame.powerPos * 80);
+      tvCtx.fillRect(180, 116 - fillH, 8, fillH);
+
+      let ballX = 100, ballY = 128, ballSize = 8;
+      if (fgGame.phase === 'AIM' || fgGame.phase === 'POWER') {
+        tvCtx.fillRect(82, 112, 6, 6);
+        tvCtx.fillRect(80, 118, 10, 10);
+        tvCtx.fillRect(81, 128, 3, 8);
+        tvCtx.fillRect(86, 128, 3, 8);
+      } else {
+        const ft = fgGame.flightT;
+        ballX = Math.round(fgGame.ballStartX + (fgGame.ballTargetX - fgGame.ballStartX) * ft);
+        const endY = fgGame.isGood ? 36 : (fgGame.resultMsg === 'SHORT!' ? 64 : 42);
+        ballY = Math.round((1 - ft) * (1 - ft) * 128 + 2 * (1 - ft) * ft * fgGame.ballPeakY + ft * ft * endY);
+        ballSize = Math.max(3, Math.round(8 - ft * 5));
+
+        tvCtx.fillRect(86, 110, 6, 6);
+        tvCtx.fillRect(84, 116, 10, 10);
+        tvCtx.fillRect(85, 126, 3, 8);
+        tvCtx.fillRect(91, 122, 6, 3);
+      }
+
+      tvCtx.fillStyle = '#ffffff';
+      tvCtx.fillRect(ballX - Math.floor(ballSize / 2), ballY - Math.floor(ballSize * 0.7), ballSize, Math.max(3, Math.round(ballSize * 1.4)));
+      if (ballSize >= 6) {
+        tvCtx.fillStyle = '#000000';
+        tvCtx.fillRect(ballX - 1, ballY - 2, 2, 4);
+      }
+
+      tvCtx.fillStyle = '#000000';
+      tvCtx.fillRect(36, 134, 128, 14);
+      tvCtx.fillStyle = '#ffffff';
+      tvCtx.font = 'bold 9px "Courier New", monospace';
+      tvCtx.textAlign = 'center';
+      if (fgGame.phase === 'AIM') tvCtx.fillText('TAP TV: LOCK AIM', 100, 144);
+      else if (fgGame.phase === 'POWER') tvCtx.fillText('TAP TV: KICK!', 100, 144);
+      else if (fgGame.phase === 'RESULT') {
+        tvCtx.fillRect(34, 68, 132, 20);
+        tvCtx.strokeStyle = '#ffffff';
+        tvCtx.strokeRect(34, 68, 132, 20);
+        tvCtx.fillText(fgGame.resultMsg, 100, 81);
+      }
+      tvCtx.textAlign = 'left';
+
+      tvGlowLight.color.setHex(0xd8d8d8);
+    }
+
+    function drawPoly(ctx, pts, fill, stroke = null) {
+      ctx.beginPath();
+      ctx.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+      ctx.closePath();
+      ctx.fillStyle = fill;
+      ctx.fill();
+      if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1; ctx.stroke(); }
+    }
+
+    // CH 01: Input • <Static>
+    function renderCh01InputStatic(t) {
+      const W = 200, H = 150;
+      const img = tvCtx.createImageData(W, H);
+      const d = img.data;
+      for (let i = 0; i < d.length; i += 4) {
+        const snow = Math.random() < 0.85 ? (Math.random() * 215) : 255;
+        d[i] = snow * 0.92;
+        d[i + 1] = snow * 0.96;
+        d[i + 2] = snow;
+        d[i + 3] = 255;
+      }
+      tvCtx.putImageData(img, 0, 0);
+
+      const syncY = Math.floor((t * 70) % H);
+      tvCtx.fillStyle = 'rgba(10, 14, 18, 0.55)';
+      tvCtx.fillRect(0, syncY, W, 12);
+      tvCtx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+      tvCtx.fillRect(0, (syncY + 12) % H, W, 4);
+
+      tvCtx.fillStyle = 'rgba(0, 0, 0, 0.72)';
+      tvCtx.fillRect(10, 118, 152, 20);
+      tvCtx.fillStyle = '#39ff14';
+      tvCtx.font = 'bold 9px "Courier New", monospace';
+      tvCtx.fillText('CH 01 INPUT • PRESS POWER', 14, 131);
+
+      tvGlowLight.color.setHex(0xb8c8d8);
+    }
+
+    // CH 02: LIVE • GRIZDEN HOLIDAY PARADE
+    function renderCh02GrizdenParade(t) {
+      const W = 200, H = 150;
+      tvCtx.fillStyle = '#5a8fd6';
+      tvCtx.fillRect(0, 0, W, 72);
+      tvCtx.fillStyle = '#89b8f0';
+      tvCtx.fillRect(0, 44, W, 30);
+
+      const bldgs = [
+        { x: 0, w: 34, h: 48, c: '#6e5246', roof: '#4a352c' },
+        { x: 32, w: 40, h: 58, c: '#7a746e', roof: '#524e4a' },
+        { x: 70, w: 36, h: 44, c: '#8a4438', roof: '#592921' },
+        { x: 104, w: 46, h: 62, c: '#677482', roof: '#434d57' },
+        { x: 148, w: 54, h: 50, c: '#7d5f47', roof: '#523c2b' }
+      ];
+      bldgs.forEach(b => {
+        const topY = 74 - b.h;
+        tvCtx.fillStyle = b.c;
+        tvCtx.fillRect(b.x, topY, b.w, b.h);
+        drawPoly(tvCtx, [[b.x, topY], [b.x + 5, topY - 5], [b.x + b.w - 5, topY - 5], [b.x + b.w, topY]], b.roof);
+        tvCtx.fillStyle = '#f7e5a6';
+        for (let wy = topY + 7; wy < 68; wy += 10) {
+          for (let wx = b.x + 5; wx < b.x + b.w - 6; wx += 9) tvCtx.fillRect(wx, wy, 4, 5);
+        }
+      });
+
+      tvCtx.fillStyle = '#e8f0f8';
+      tvCtx.fillRect(0, 72, W, 14);
+      const crowdCols = ['#e06824', '#2258a8', '#247a42', '#d99b26', '#c82828'];
+      for (let cx = 4; cx < W; cx += 8) {
+        const wave = Math.round(Math.sin(t * 6 + cx) * 1.5);
+        tvCtx.fillStyle = crowdCols[(cx / 8) % crowdCols.length | 0];
+        tvCtx.fillRect(cx, 70 + wave, 5, 8);
+        tvCtx.fillStyle = '#f2c6a0';
+        tvCtx.fillRect(cx + 1, 67 + wave, 3, 3);
+      }
+
+      tvCtx.fillStyle = '#383d45';
+      tvCtx.fillRect(0, 84, W, 48);
+      tvCtx.fillStyle = '#f6c65b';
+      for (let lx = -((t * 28) % 24); lx < W; lx += 24) tvCtx.fillRect(lx, 107, 12, 2);
+
+      const cycleW = 340;
+      const scroll = (t * 26) % cycleW;
+
+      const balloonX = ((270 - scroll + cycleW) % cycleW) - 70;
+      const by = 36 + Math.sin(t * 3.1) * 3.5;
+      drawPoly(tvCtx, [[balloonX - 24, by + 10], [balloonX - 8, by - 4], [balloonX + 16, by - 2], [balloonX + 22, by + 12], [balloonX - 10, by + 16]], '#e06824', '#7a3108');
+      drawPoly(tvCtx, [[balloonX + 12, by - 2], [balloonX + 24, by - 14], [balloonX + 36, by - 8], [balloonX + 30, by + 2]], '#f27930', '#7a3108');
+
+      const bandX = ((145 - scroll + cycleW) % cycleW) - 70;
+      for (let m = 0; m < 4; m++) {
+        const mx = bandX + m * 14;
+        tvCtx.fillStyle = '#c82028';
+        tvCtx.fillRect(mx - 1, 93, 6, 7);
+        tvCtx.fillStyle = '#ffffff';
+        tvCtx.fillRect(mx, 87, 4, 4);
+      }
+
+      const floatX = ((35 - scroll + cycleW) % cycleW) - 70;
+      drawPoly(tvCtx, [[floatX - 28, 114], [floatX + 32, 114], [floatX + 36, 100], [floatX - 24, 100]], '#b8242a', '#f6c65b');
+      tvCtx.fillStyle = '#d92626';
+      tvCtx.fillRect(floatX - 6, 78, 7, 8);
+
+      tvCtx.fillStyle = 'rgba(14, 24, 48, 0.92)';
+      tvCtx.fillRect(0, 128, W, 22);
+      tvCtx.fillStyle = '#c82028';
+      tvCtx.fillRect(0, 126, W, 3);
+      tvCtx.fillStyle = '#f6c65b';
+      tvCtx.font = 'bold 8px "Courier New", monospace';
+      tvCtx.fillText('CH 02 LIVE • GRIZDEN HOLIDAY PARADE', 6, 141);
+
+      tvGlowLight.color.setHex(0x9ec4ff);
+    }
+
+    // CH 03: LIVE • Grizz Hacksaw Sports Desk Update
+    function renderCh03SportsDesk(t) {
+      const W = 200, H = 150;
+      tvCtx.fillStyle = '#0d1930';
+      tvCtx.fillRect(0, 0, W, H);
+      for (let i = -60; i < W; i += 24) {
+        drawPoly(tvCtx, [[i, 0], [i + 10, 0], [i + 48, 96], [i + 38, 96]], '#15284a');
+      }
+
+      tvCtx.fillStyle = '#09101d';
+      tvCtx.fillRect(10, 12, 82, 66);
+      tvCtx.strokeStyle = '#e06824';
+      tvCtx.lineWidth = 2;
+      tvCtx.strokeRect(10, 12, 82, 66);
+
+      if (Math.floor(t / 3.5) % 2 === 0) {
+        tvCtx.drawImage(gdfflCrestSprite, 24, 15, 54, 52);
+        tvCtx.fillStyle = '#f6c65b';
+        tvCtx.font = 'bold 7px "Courier New", monospace';
+        tvCtx.fillText('PLAYOFF BLITZ', 18, 74);
+      } else {
+        tvCtx.fillStyle = '#1f6e32';
+        tvCtx.fillRect(12, 14, 78, 62);
+        const runnerX = 22 + ((t * 28) % 54);
+        tvCtx.fillStyle = '#f26419';
+        tvCtx.fillRect(runnerX, 38, 7, 9);
+        tvCtx.fillStyle = '#ffffff';
+        tvCtx.fillRect(runnerX - 12, 42, 7, 9);
+        tvCtx.fillStyle = '#f6c65b';
+        tvCtx.font = 'bold 7px "Courier New", monospace';
+        tvCtx.fillText('GRIZ 28 - BAY 21', 15, 24);
+      }
+
+      const ax = 142;
+      const headBob = Math.round(Math.sin(t * 7.5) * 1.2);
+      const mouthOpen = (Math.sin(t * 19) > 0.1) ? 3 : 1;
+
+      drawPoly(tvCtx, [[ax - 32, 98], [ax + 34, 98], [ax + 26, 66], [ax - 24, 66]], '#26354d', '#111824');
+      drawPoly(tvCtx, [[ax - 8, 66], [ax + 8, 66], [ax + 3, 96], [ax - 3, 96]], '#f2ede2');
+      drawPoly(tvCtx, [[ax - 3, 68], [ax + 3, 68], [ax + 4, 94], [ax - 4, 94]], '#e06824');
+
+      tvCtx.fillStyle = '#d99b6c';
+      tvCtx.fillRect(ax - 13, 36 + headBob, 26, 28);
+      tvCtx.fillStyle = '#5c381e';
+      tvCtx.fillRect(ax - 14, 31 + headBob, 28, 7);
+      tvCtx.fillRect(ax - 8, 52 + headBob, 16, 4);
+      tvCtx.fillStyle = '#111';
+      tvCtx.fillRect(ax - 8, 44 + headBob, 4, 3);
+      tvCtx.fillRect(ax + 4, 44 + headBob, 4, 3);
+      tvCtx.fillStyle = '#4a1515';
+      tvCtx.fillRect(ax - 5, 56 + headBob, 10, mouthOpen);
+
+      drawPoly(tvCtx, [[0, 96], [W, 96], [W, 126], [0, 126]], '#8c2323', '#f6c65b');
+      tvCtx.fillStyle = '#141c2b';
+      tvCtx.fillRect(14, 101, 172, 20);
+      tvCtx.fillStyle = '#e06824';
+      tvCtx.font = 'bold 9px "Courier New", monospace';
+      tvCtx.fillText('GRIZZ HACKSAW SPORTS DESK', 22, 114);
+
+      tvCtx.fillStyle = '#0a0e17';
+      tvCtx.fillRect(0, 126, W, 24);
+      tvCtx.fillStyle = '#f6c65b';
+      tvCtx.fillRect(0, 125, W, 2);
+
+      const tickerText = 'CH 03 LIVE • GRIZZ HACKSAW UPDATE: LEAH SK8EBO CLINCHES PLAYOFF SEED • TACKLE FOOTBALL KICKOFF AT NOON • ';
+      const tickOffset = Math.floor((t * 38) % (tickerText.length * 5.5));
+      tvCtx.fillStyle = '#ffffff';
+      tvCtx.font = 'bold 8px "Courier New", monospace';
+      tvCtx.fillText(tickerText + tickerText, 8 - tickOffset, 140);
+
+      tvGlowLight.color.setHex(0x6e9ef5);
+    }
+
+    // CH 04: LIVE ON AIR • 3 Rotating Holiday Specials (Charlie Brown, Rudolph, Frosty)
+    function renderCh04HolidaySpecials(t) {
+      const subSpecial = Math.floor(t / 7.5) % 3;
+      if (subSpecial === 0) {
+        renderSpecialCharlieBrown(t);
+        tvGlowLight.color.setHex(0xf6c65b);
+      } else if (subSpecial === 1) {
+        renderSpecialRudolph(t);
+        tvGlowLight.color.setHex(0x88b4ff);
+      } else {
+        renderSpecialFrosty(t);
+        tvGlowLight.color.setHex(0x9ce8ff);
+      }
+    }
+
+    function renderSpecialCharlieBrown(t) {
+      const W = 200, H = 150;
+      tvCtx.fillStyle = '#203864';
+      tvCtx.fillRect(0, 0, W, 94);
+      tvCtx.fillStyle = '#c48f56';
+      tvCtx.fillRect(0, 94, W, 56);
+      tvCtx.fillStyle = '#9c6c39';
+      for (let y = 102; y < H; y += 10) tvCtx.fillRect(0, y, W, 2);
+
+      tvCtx.fillStyle = '#14161a';
+      tvCtx.fillRect(14, 72, 34, 24);
+      tvCtx.fillRect(18, 96, 4, 14);
+      tvCtx.fillRect(40, 96, 4, 14);
+      tvCtx.fillStyle = '#ffffff';
+      tvCtx.fillRect(42, 76, 6, 4);
+
+      const dancers = [
+        { x: 68, shirt: '#f6c65b', stripe: true,  hair: '#3b2416' },
+        { x: 102, shirt: '#2b6cb0', stripe: false, hair: '#1a1412' },
+        { x: 136, shirt: '#c82828', stripe: true,  hair: '#2b1e16' },
+        { x: 168, shirt: '#2f855a', stripe: false, hair: '#d9a441' }
+      ];
+      dancers.forEach((d, i) => {
+        const bounce = Math.abs(Math.sin(t * 6.5 + i * 1.3)) * 5;
+        const sway = Math.round(Math.sin(t * 4.5 + i) * 3);
+        const py = Math.round(78 - bounce);
+        tvCtx.fillStyle = '#f5cba7';
+        tvCtx.fillRect(d.x - 8 + sway, py - 16, 16, 15);
+        tvCtx.fillStyle = d.hair;
+        tvCtx.fillRect(d.x - 8 + sway, py - 18, 16, 4);
+        tvCtx.fillStyle = d.shirt;
+        tvCtx.fillRect(d.x - 7 + sway, py, 14, 15);
+        if (d.stripe) {
+          tvCtx.fillStyle = '#111';
+          tvCtx.fillRect(d.x - 7 + sway, py + 6, 14, 3);
+        }
+        tvCtx.fillStyle = '#111';
+        tvCtx.fillRect(d.x - 6 + sway, py + 15, 5, 4);
+        tvCtx.fillRect(d.x + 2 + sway, py + 15, 5, 4);
+      });
+
+      tvCtx.fillStyle = 'rgba(12, 18, 32, 0.88)';
+      tvCtx.fillRect(0, 130, W, 20);
+      tvCtx.fillStyle = '#f6c65b';
+      tvCtx.font = 'bold 8px "Courier New", monospace';
+      tvCtx.fillText('CH 04 ON AIR • CHARLIE BROWN XMAS', 8, 143);
+    }
+
+    function renderSpecialRudolph(t) {
+      const W = 200, H = 150;
+      tvCtx.fillStyle = '#173866';
+      tvCtx.fillRect(0, 0, W, 86);
+      tvCtx.fillStyle = '#eef5fc';
+      tvCtx.fillRect(0, 82, W, 68);
+
+      [26, 168].forEach(tx => {
+        drawPoly(tvCtx, [[tx, 46], [tx - 16, 86], [tx + 16, 86]], '#1c5e36');
+        drawPoly(tvCtx, [[tx, 34], [tx - 12, 64], [tx + 12, 64]], '#267546');
+      });
+
+      const stepT = Math.floor(t * 8) / 8;
+      const hop = Math.abs(Math.sin(stepT * 5)) * 4;
+
+      const rx = 74, ry = Math.round(78 - hop);
+      tvCtx.fillStyle = '#8c5327';
+      tvCtx.fillRect(rx - 14, ry, 24, 14);
+      tvCtx.fillRect(rx + 6, ry - 12, 11, 13);
+      tvCtx.fillRect(rx - 12, ry + 14, 4, 10);
+      tvCtx.fillRect(rx + 4, ry + 14, 4, 10);
+      tvCtx.fillStyle = '#d9b382';
+      tvCtx.fillRect(rx + 8, ry - 19, 2, 7);
+      tvCtx.fillRect(rx + 12, ry - 18, 2, 6);
+      const noseGlow = (Math.floor(t * 5) % 2 === 0);
+      tvCtx.fillStyle = noseGlow ? '#ff2a2a' : '#b81414';
+      tvCtx.fillRect(rx + 17, ry - 8, 5, 5);
+
+      const bx = 132, by = Math.round(62 + Math.sin(stepT * 4) * 2);
+      tvCtx.fillStyle = '#dce6f2';
+      tvCtx.fillRect(bx - 14, by, 28, 32);
+      tvCtx.fillStyle = '#89b8f0';
+      tvCtx.fillRect(bx - 8, by + 4, 16, 11);
+      tvCtx.fillStyle = '#ffffff';
+      tvCtx.fillRect(bx - 6, by + 11, 12, 3);
+
+      tvCtx.fillStyle = 'rgba(12, 18, 32, 0.88)';
+      tvCtx.fillRect(0, 130, W, 20);
+      tvCtx.fillStyle = '#ff6b6b';
+      tvCtx.font = 'bold 8px "Courier New", monospace';
+      tvCtx.fillText('CH 04 ON AIR • RUDOLPH CLAYMATION', 8, 143);
+    }
+
+    function renderSpecialFrosty(t) {
+      const W = 200, H = 150;
+      tvCtx.fillStyle = '#3b6ea5';
+      tvCtx.fillRect(0, 0, W, 92);
+      tvCtx.fillStyle = '#f2f7fc';
+      tvCtx.fillRect(0, 90, W, 60);
+
+      const fx = 68 + Math.round(Math.sin(t * 1.8) * 36);
+      const bounce = Math.abs(Math.sin(t * 6)) * 5;
+      const fy = Math.round(88 - bounce);
+
+      tvCtx.fillStyle = '#ffffff';
+      tvCtx.fillRect(fx - 15, fy - 14, 30, 22);
+      tvCtx.fillRect(fx - 11, fy - 30, 22, 17);
+      tvCtx.fillRect(fx - 8, fy - 43, 16, 14);
+
+      tvCtx.fillStyle = '#d92626';
+      tvCtx.fillRect(fx - 9, fy - 30, 18, 4);
+      tvCtx.fillRect(fx - 15, fy - 28, 7, 10);
+
+      tvCtx.fillStyle = '#14161a';
+      tvCtx.fillRect(fx - 11, fy - 46, 22, 3);
+      tvCtx.fillRect(fx - 7, fy - 57, 14, 11);
+      tvCtx.fillStyle = '#ff69b4';
+      tvCtx.fillRect(fx + 5, fy - 50, 4, 4);
+
+      tvCtx.fillStyle = '#111';
+      tvCtx.fillRect(fx - 4, fy - 39, 2, 2);
+      tvCtx.fillRect(fx + 2, fy - 39, 2, 2);
+      tvCtx.fillStyle = '#c47d3b';
+      tvCtx.fillRect(fx + 6, fy - 35, 8, 3);
+
+      tvCtx.fillStyle = 'rgba(12, 18, 32, 0.88)';
+      tvCtx.fillRect(0, 130, W, 20);
+      tvCtx.fillStyle = '#7af5f5';
+      tvCtx.font = 'bold 8px "Courier New", monospace';
+      tvCtx.fillText('CH 04 ON AIR • FROSTY THE SNOWMAN', 8, 143);
+    }
+
+    // CH 05: LIVE • Seinfeld/Friends-esque Sitcom Re-Runs & 90s Aesthetic Commercials
+    function renderCh05SitcomAndCommercials(t) {
+      const W = 200, H = 150;
+      const seg = Math.floor(t / 5.5) % 4;
+
+      if (seg === 0 || seg === 2) {
+        tvCtx.fillStyle = '#7b68a6';
+        tvCtx.fillRect(0, 0, 128, 118);
+        tvCtx.fillStyle = '#7d382e';
+        tvCtx.fillRect(128, 0, 72, 118);
+
+        tvCtx.fillStyle = '#5e4b8b';
+        tvCtx.fillRect(22, 16, 44, 88);
+        tvCtx.strokeStyle = '#3f3063';
+        tvCtx.strokeRect(22, 16, 44, 88);
+        tvCtx.strokeStyle = '#f6c65b';
+        tvCtx.lineWidth = 2;
+        tvCtx.strokeRect(38, 32, 12, 15);
+
+        tvCtx.fillStyle = '#8c5832';
+        tvCtx.fillRect(0, 102, W, 48);
+
+        drawPoly(tvCtx, [[76, 78], [176, 78], [182, 112], [70, 112]], '#b85d28', '#6e3212');
+
+        const gesture = Math.round(Math.sin(t * 8) * 3);
+        tvCtx.fillStyle = '#265999';
+        tvCtx.fillRect(92, 64, 18, 22);
+        tvCtx.fillStyle = '#f0be96';
+        tvCtx.fillRect(95, 49, 12, 14);
+        tvCtx.fillStyle = '#241a14';
+        tvCtx.fillRect(93, 44, 16, 7);
+        tvCtx.fillStyle = '#f0be96';
+        tvCtx.fillRect(110, 66 + gesture, 8, 4);
+
+        tvCtx.fillStyle = '#b8292f';
+        tvCtx.fillRect(138, 66, 18, 20);
+        tvCtx.fillStyle = '#ebba94';
+        tvCtx.fillRect(141, 51, 12, 14);
+        tvCtx.fillStyle = '#3b2416';
+        tvCtx.fillRect(139, 46, 16, 8);
+
+        tvCtx.fillStyle = 'rgba(0, 0, 0, 0.82)';
+        tvCtx.fillRect(12, 122, 176, 20);
+        tvCtx.fillStyle = '#ffffff';
+        tvCtx.font = 'bold 8px "Courier New", monospace';
+        const line = seg === 0
+          ? '"WHAT IS THE DEAL WITH TINSEL?!"'
+          : '"COULD THIS TREE BE ANY TALLER?!"';
+        tvCtx.fillText(line, 18, 135);
+
+        tvGlowLight.color.setHex(0xe8b89a);
+      } else if (seg === 1) {
+        tvCtx.fillStyle = '#f7f4f0';
+        tvCtx.fillRect(0, 0, W, H);
+
+        drawPoly(tvCtx, [[0, 52], [65, 34], [135, 62], [200, 38], [200, 78], [130, 96], [62, 72], [0, 88]], '#00b4b4');
+        drawPoly(tvCtx, [[0, 76], [70, 58], [138, 86], [200, 64], [200, 96], [132, 112], [65, 88], [0, 104]], '#7b2cbf');
+
+        const pulse = Math.round(Math.sin(t * 10) * 3);
+        tvCtx.save();
+        tvCtx.translate(100, 66);
+        tvCtx.rotate(-0.22);
+        tvCtx.fillStyle = '#12AEA2';
+        tvCtx.fillRect(-18 - pulse / 2, -28 - pulse, 36 + pulse, 56 + pulse * 2);
+        tvCtx.fillStyle = '#ff2a85';
+        tvCtx.fillRect(-18, -8, 36, 16);
+        tvCtx.fillStyle = '#ffffff';
+        tvCtx.font = 'bold 9px "Courier New", monospace';
+        tvCtx.fillText('XTREME', -16, 3);
+        tvCtx.restore();
+
+        tvCtx.fillStyle = '#111111';
+        tvCtx.font = 'bold 11px "Courier New", monospace';
+        tvCtx.fillText('RADICAL BERRY BLAST!', 22, 22);
+        tvCtx.fillStyle = '#ff2a85';
+        tvCtx.fillRect(24, 122, 152, 18);
+        tvCtx.fillStyle = '#ffffff';
+        tvCtx.font = 'bold 9px "Courier New", monospace';
+        tvCtx.fillText('UNLEASH THE FIZZ! 99¢', 36, 134);
+
+        tvGlowLight.color.setHex(0x7af5f5);
+      } else {
+        tvCtx.fillStyle = '#1438a6';
+        tvCtx.fillRect(0, 0, W, H);
+        tvCtx.fillStyle = '#1e4ed8';
+        tvCtx.fillRect(8, 8, W - 16, 94);
+
+        tvCtx.fillStyle = '#ffe600';
+        tvCtx.font = 'bold 10px "Courier New", monospace';
+        tvCtx.fillText('NOW THATS 90S HOLIDAY!', 22, 24);
+
+        tvCtx.fillStyle = '#ffffff';
+        tvCtx.font = 'bold 8px "Courier New", monospace';
+        const scrollY = Math.floor((t * 16) % 28);
+        tvCtx.fillText('• JINGLE BELL ROCK JAM', 24, 48 - scrollY * 0.3);
+        tvCtx.fillText('• SYNTH SLEIGH RIDE 97', 24, 62 - scrollY * 0.3);
+        tvCtx.fillText('• ELECTRIC REINDEER MIX', 24, 76 - scrollY * 0.3);
+        tvCtx.fillText('• 2 CDs OR 2 CASSETTES!', 24, 92 - scrollY * 0.3);
+
+        tvCtx.fillStyle = '#d92027';
+        tvCtx.fillRect(0, 108, W, 42);
+        tvCtx.fillStyle = (Math.floor(t * 4) % 2 === 0) ? '#ffe600' : '#ffffff';
+        tvCtx.font = 'bold 11px "Courier New", monospace';
+        tvCtx.fillText('1-800-555-XMAS', 42, 125);
+        tvCtx.fillStyle = '#ffffff';
+        tvCtx.font = 'bold 8px "Courier New", monospace';
+        tvCtx.fillText('NO CODs • RUSH DELIVERY', 36, 139);
+
+        tvGlowLight.color.setHex(0x4c80ff);
+      }
+    }
+
+    // --- PLAYABLE VHS MOVIE LOOPS (ELF, THE SANTA CLAUSE, CHRISTMAS VACATION) ---
+    function renderVHSMovieLoop(vhsId, t) {
+      const W = 200, H = 150;
+
+      if (vhsId === 'ELF') {
+        tvCtx.fillStyle = '#5c2626';
+        tvCtx.fillRect(0, 0, W, 98);
+        tvCtx.fillStyle = '#c49a6c';
+        tvCtx.fillRect(0, 96, W, 54);
+
+        tvCtx.fillStyle = '#1f5c3a';
+        tvCtx.fillRect(46, 82, 108, 22);
+
+        const jump = (Math.sin(t * 7) > 0.55) ? 6 : 0;
+        const bx = 66, by = 52 - jump;
+        tvCtx.fillStyle = '#1b6e36';
+        tvCtx.fillRect(bx - 10, by, 20, 32);
+        tvCtx.fillStyle = '#f5cba7';
+        tvCtx.fillRect(bx - 7, by - 14, 14, 14);
+        drawPoly(tvCtx, [[bx - 9, by - 14], [bx + 9, by - 14], [bx, by - 28]], '#1b6e36');
+        tvCtx.fillStyle = '#d92626';
+        tvCtx.fillRect(bx + 6, by - 22, 3, 7);
+
+        const pop = Math.sin(t * 7) > 0.4;
+        tvCtx.fillStyle = '#d92626';
+        tvCtx.fillRect(114, 66, 18, 16);
+        tvCtx.fillStyle = '#f6c65b';
+        tvCtx.fillRect(116, 70, 14, 8);
+        if (pop) {
+          tvCtx.fillStyle = '#cccccc';
+          tvCtx.fillRect(121, 52, 4, 14);
+          tvCtx.fillStyle = '#ffea00';
+          tvCtx.fillRect(117, 42, 12, 11);
+          tvCtx.fillStyle = '#ff2a2a';
+          tvCtx.fillRect(122, 46, 3, 3);
+        }
+
+        tvCtx.fillStyle = 'rgba(0,0,0,0.75)';
+        tvCtx.fillRect(0, 132, W, 18);
+        tvCtx.fillStyle = '#f6c65b';
+        tvCtx.font = 'bold 8px "Courier New", monospace';
+        tvCtx.fillText('VHS • ELF (GIMBELS TOYLAND)', 10, 144);
+      }
+      else if (vhsId === 'SANTA') {
+        tvCtx.fillStyle = '#0b162e';
+        tvCtx.fillRect(0, 0, W, H);
+        tvCtx.fillStyle = '#fff5cc';
+        tvCtx.beginPath();
+        tvCtx.arc(146, 44, 24, 0, Math.PI * 2);
+        tvCtx.fill();
+
+        tvCtx.fillStyle = '#1e293b';
+        tvCtx.fillRect(0, 108, W, 42);
+        drawPoly(tvCtx, [[10, 108], [46, 86], [82, 108]], '#dce8f2');
+        drawPoly(tvCtx, [[104, 108], [148, 82], [192, 108]], '#dce8f2');
+
+        const sx = ((t * 42) % 260) - 50;
+        const sy = 44 + Math.round(Math.sin(t * 3.5) * 5);
+        drawPoly(tvCtx, [[sx - 18, sy + 6], [sx + 4, sy + 6], [sx + 8, sy - 4], [sx - 14, sy - 4]], '#c82028', '#f6c65b');
+        tvCtx.fillStyle = '#d92626';
+        tvCtx.fillRect(sx - 10, sy - 10, 7, 7);
+        tvCtx.fillStyle = '#8c5327';
+        tvCtx.fillRect(sx + 16, sy - 2, 10, 6);
+        tvCtx.fillRect(sx + 32, sy - 4, 10, 6);
+        tvCtx.fillStyle = '#ff3333';
+        tvCtx.fillRect(sx + 42, sy - 4, 3, 3);
+
+        tvCtx.fillStyle = 'rgba(0,0,0,0.75)';
+        tvCtx.fillRect(0, 132, W, 18);
+        tvCtx.fillStyle = '#ffe680';
+        tvCtx.font = 'bold 8px "Courier New", monospace';
+        tvCtx.fillText('VHS • THE SANTA CLAUSE', 10, 144);
+      }
+      else {
+        const lightsBlinding = (Math.floor(t * 1.4) % 2 === 1);
+        tvCtx.fillStyle = lightsBlinding ? '#e8f4ff' : '#0c1426';
+        tvCtx.fillRect(0, 0, W, 114);
+        tvCtx.fillStyle = '#dce8f2';
+        tvCtx.fillRect(0, 110, W, 40);
+
+        tvCtx.fillStyle = lightsBlinding ? '#ffffff' : '#3a322d';
+        tvCtx.fillRect(48, 60, 104, 52);
+        drawPoly(tvCtx, [[42, 60], [100, 30], [158, 60]], lightsBlinding ? '#fff9c4' : '#22262e');
+
+        if (lightsBlinding) {
+          tvCtx.fillStyle = 'rgba(255, 250, 170, 0.78)';
+          tvCtx.fillRect(22, 20, 156, 94);
+          const cols = ['#ff2a2a', '#39ff14', '#ffe600', '#00f0ff'];
+          for (let lx = 50; lx < 150; lx += 8) {
+            for (let ly = 58; ly < 108; ly += 10) {
+              tvCtx.fillStyle = cols[((lx + ly) / 8) % cols.length | 0];
+              tvCtx.fillRect(lx, ly, 4, 4);
+            }
+          }
+        }
+
+        tvCtx.fillStyle = '#1f5c3a';
+        tvCtx.fillRect(24, 92, 10, 18);
+        tvCtx.fillStyle = '#f5cba7';
+        tvCtx.fillRect(26, 84, 6, 8);
+
+        tvCtx.fillStyle = 'rgba(0,0,0,0.82)';
+        tvCtx.fillRect(0, 132, W, 18);
+        tvCtx.fillStyle = '#ffea54';
+        tvCtx.font = 'bold 8px "Courier New", monospace';
+        tvCtx.fillText('VHS • CHRISTMAS VACATION', 10, 144);
+      }
+    }
+
+    function renderCRTTelevision(t, dt) {
+      const W = 200, H = 150;
+      tvCtx.imageSmoothingEnabled = false;
+
+      if (vcrState === 'LOADING') {
+        vcrLoadTimer += dt;
+        const img = tvCtx.createImageData(W, H);
+        for (let i = 0; i < img.data.length; i += 4) {
+          const v = Math.random() * 235;
+          img.data[i] = v; img.data[i + 1] = v; img.data[i + 2] = v; img.data[i + 3] = 255;
+        }
+        tvCtx.putImageData(img, 0, 0);
+
+        const barY = Math.floor((vcrLoadTimer * 120) % H);
+        tvCtx.fillStyle = 'rgba(255,255,255,0.45)';
+        tvCtx.fillRect(0, barY, W, 10);
+
+        tvCtx.fillStyle = '#39ff14';
+        tvCtx.font = 'bold 11px "Courier New", monospace';
+        tvCtx.fillText('VCR LOAD...', 12, 20);
+
+        if (vcrLoadTimer >= 1.25) {
+          vcrState = 'PLAYING';
+        }
+      }
+      else if (vcrState === 'PLAYING') {
+        vcrPlayTimer += dt;
+        const vhs = VHS_CATALOG[activeVhsIndex] || VHS_CATALOG[0];
+        renderVHSMovieLoop(vhs.id, vcrPlayTimer);
+
+        if (Math.floor(vcrPlayTimer * 2.5) % 2 === 0 || vcrPlayTimer < 3.0) {
+          tvCtx.fillStyle = '#39ff14';
+          tvCtx.font = 'bold 11px "Courier New", monospace';
+          tvCtx.fillText('PLAY ►', 10, 18);
+        }
+        tvGlowLight.color.setHex(0x88f5b8);
+      }
+      else if (channelStaticTimer > 0) {
+        channelStaticTimer = Math.max(0, channelStaticTimer - dt);
+        const img = tvCtx.createImageData(W, H);
+        for (let i = 0; i < img.data.length; i += 4) {
+          const v = Math.random() * 255;
+          img.data[i] = v; img.data[i + 1] = v; img.data[i + 2] = v; img.data[i + 3] = 255;
+        }
+        tvCtx.putImageData(img, 0, 0);
+      }
+      else {
+        if (currentChannel === 1) {
+          if (retroConsoleOn) updateAndRender8BitFieldGoal(dt);
+          else renderCh01InputStatic(t);
+        }
+        else if (currentChannel === 2) renderCh02GrizdenParade(t);
+        else if (currentChannel === 3) renderCh03SportsDesk(t);
+        else if (currentChannel === 4) renderCh04HolidaySpecials(t);
+        else renderCh05SitcomAndCommercials(t);
+
+        if (channelOsdTimer > 0 && !(currentChannel === 1 && retroConsoleOn)) {
+          channelOsdTimer = Math.max(0, channelOsdTimer - dt);
+          tvCtx.fillStyle = 'rgba(0, 0, 0, 0.72)';
+          tvCtx.fillRect(108, 8, 84, 18);
+          tvCtx.fillStyle = '#39ff14';
+          tvCtx.font = 'bold 9px "Courier New", monospace';
+          tvCtx.fillText(CHANNEL_OSD_LABELS[currentChannel], 113, 20);
+        }
+      }
+
+      tvCtx.fillStyle = 'rgba(0, 0, 0, 0.25)';
+      for (let y = 0; y < H; y += 3) {
+        tvCtx.fillRect(0, y, W, 1);
+      }
+      tvScreenTex.needsUpdate = true;
+    }
+
+    /* =========================================================================
+       10. THE MAIN PROMINENT INTERACTIVE PRESENT (3D UNWRAP PHYSICS)
+       ========================================================================= */
+    const heroGiftRoot = new THREE.Group();
+    heroGiftRoot.position.set(1.58, 0.02, -1.12);
+    heroGiftRoot.rotation.y = -0.26;
+    scene.add(heroGiftRoot);
+
+    const BOX_W = 0.82, BOX_H = 0.34, BOX_D = 0.62;
+    const flyingDebris = [];
+
+    const innerTray = new THREE.Mesh(
+      new THREE.BoxGeometry(BOX_W - 0.03, BOX_H - 0.04, BOX_D - 0.03),
+      new THREE.MeshLambertMaterial({ color: 0xe6dfd3 })
+    );
+    innerTray.position.y = (BOX_H - 0.04) / 2;
+    heroGiftRoot.add(innerTray);
+
+    const frontArtMat = new THREE.MeshLambertMaterial({ map: makeSNESFrontBoxTexture() });
+    const backArtMat = new THREE.MeshLambertMaterial({ map: makeSNESBackBoxTexture() });
+    const boxEdgeMat = new THREE.MeshLambertMaterial({ color: 0x15171c });
+    const snesGameBox = new THREE.Mesh(
+      new THREE.BoxGeometry(0.68, 0.11, 0.49),
+      [boxEdgeMat, boxEdgeMat, frontArtMat, backArtMat, boxEdgeMat, boxEdgeMat]
+    );
+    snesGameBox.position.set(0, 0.12, 0);
+    heroGiftRoot.add(snesGameBox);
+
+    const boxLid = new THREE.Mesh(
+      new THREE.BoxGeometry(BOX_W, 0.09, BOX_D),
+      new THREE.MeshLambertMaterial({ color: 0xf2ece1 })
+    );
+    boxLid.position.y = BOX_H - 0.02;
+    heroGiftRoot.add(boxLid);
+
+    const wrapMat = new THREE.MeshLambertMaterial({ map: wrapTex, side: THREE.DoubleSide });
+    const paperPanels = [];
+    [
+      { w: BOX_W + 0.02, h: BOX_D + 0.02, pos: [0, BOX_H + 0.032, 0], rot: [-Math.PI / 2, 0, 0], vel: [0.02, 0.11, -0.06] },
+      { w: BOX_W + 0.02, h: BOX_H + 0.03, pos: [0, BOX_H / 2, BOX_D / 2 + 0.012], rot: [0, 0, 0], vel: [0, 0.07, 0.11] },
+      { w: BOX_D + 0.02, h: BOX_H + 0.03, pos: [-BOX_W / 2 - 0.012, BOX_H / 2, 0], rot: [0, -Math.PI / 2, 0], vel: [-0.11, 0.07, 0] },
+      { w: BOX_D + 0.02, h: BOX_H + 0.03, pos: [BOX_W / 2 + 0.012, BOX_H / 2, 0], rot: [0, Math.PI / 2, 0], vel: [0.11, 0.07, 0] }
+    ].forEach(pd => {
+      const pMesh = new THREE.Mesh(new THREE.PlaneGeometry(pd.w, pd.h), wrapMat);
+      pMesh.position.set(...pd.pos);
+      pMesh.rotation.set(...pd.rot);
+      pMesh.userData.burstVel = new THREE.Vector3(...pd.vel);
+      heroGiftRoot.add(pMesh);
+      paperPanels.push(pMesh);
+    });
+
+    const ribbonGroup = new THREE.Group();
+    const ribbonMat = new THREE.MeshLambertMaterial({ color: GIFT_CONFIG.ribbonColor });
+    const ribBandX = new THREE.Mesh(new THREE.BoxGeometry(BOX_W + 0.035, BOX_H + 0.075, 0.09), ribbonMat);
+    ribBandX.position.y = BOX_H / 2 + 0.005;
+    ribbonGroup.add(ribBandX);
+
+    const ribBandZ = new THREE.Mesh(new THREE.BoxGeometry(0.09, BOX_H + 0.08, BOX_D + 0.035), ribbonMat);
+    ribBandZ.position.y = BOX_H / 2 + 0.005;
+    ribbonGroup.add(ribBandZ);
+
+    for (let b = 0; b < 4; b++) {
+      const loop = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.028, 6, 12), ribbonMat);
+      loop.position.set(Math.cos(b * Math.PI / 2) * 0.08, BOX_H + 0.09, Math.sin(b * Math.PI / 2) * 0.08);
+      loop.rotation.y = b * Math.PI / 2;
+      loop.rotation.x = 0.55;
+      ribbonGroup.add(loop);
+    }
+    heroGiftRoot.add(ribbonGroup);
+
+    const tagMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.18, 0.10),
+      new THREE.MeshLambertMaterial({ color: 0xf7f1e3 })
+    );
+    tagMesh.rotation.x = -Math.PI / 2;
+    tagMesh.rotation.z = -0.25;
+    tagMesh.position.set(0.22, BOX_H + 0.046, 0.16);
+    ribbonGroup.add(tagMesh);
+
+    const giftHitBox = new THREE.Mesh(
+      new THREE.BoxGeometry(1.08, 0.72, 0.90),
+      new THREE.MeshBasicMaterial({ visible: false })
+    );
+    giftHitBox.position.y = 0.25;
+    heroGiftRoot.add(giftHitBox);
+
+    /* =========================================================================
+       11. STATE MACHINE & PURE TOUCH-DRAG INTERACTION
+       ========================================================================= */
+    let state = 'ROOM_OVERVIEW';
+
+    const CAM_POSES = {
+      room:    { pos: new THREE.Vector3(0.05, 1.52, 2.15),  look: new THREE.Vector3(0.15, 1.05, -2.05) },
+      tvWatch: { pos: new THREE.Vector3(-0.98, 1.15, -0.55), look: new THREE.Vector3(-1.55, 0.98, -2.35) },
+      gift:    { pos: new THREE.Vector3(1.38, 0.98, -0.08),  look: new THREE.Vector3(1.58, 0.24, -1.12) },
+      reveal:  { pos: new THREE.Vector3(1.38, 0.88, -0.02),  look: new THREE.Vector3(1.58, 0.52, -0.85) },
+      crt:     { pos: new THREE.Vector3(-1.24, 1.38, -1.32), look: new THREE.Vector3(-1.55, 1.38, -2.35) }
+    };
+
+    const targetCamPos = CAM_POSES.room.pos.clone();
+    const targetLookAt = CAM_POSES.room.look.clone();
+    const currentLookAt = CAM_POSES.room.look.clone();
+    camera.position.copy(targetCamPos);
+
+    let yawLook = 0, pitchLook = 0;
+    let isTouching = false;
+    let totalDragDist = 0;
+    let dragAccum = 0;
+    let lastPt = { x: 0, y: 0 };
+
+    const raycaster = new THREE.Raycaster();
+    const pointerNDC = new THREE.Vector2();
+    const giftTagCard = document.getElementById('gift-tag-card');
+    const backRoomBtn = document.getElementById('back-room-btn');
+
+    function detachWithPhysics(obj, velVec, spinVec) {
+      scene.attach(obj);
+      obj.userData.vel = velVec.clone();
+      obj.userData.spin = spinVec.clone();
+      obj.userData.life = 140;
+      flyingDebris.push(obj);
+    }
+
+    function zoomToTVWatch() {
+      state = 'TV_WATCH';
+      targetCamPos.copy(CAM_POSES.tvWatch.pos);
+      targetLookAt.copy(CAM_POSES.tvWatch.look);
+      yawLook = 0; pitchLook = 0;
+      giftTagCard.style.display = 'none';
+      backRoomBtn.style.display = 'inline-block';
+    }
+
+    function zoomToPresent() {
+      targetCamPos.copy(CAM_POSES.gift.pos);
+      targetLookAt.copy(CAM_POSES.gift.look);
+      yawLook = 0; pitchLook = 0;
+      backRoomBtn.style.display = 'inline-block';
+
+      if (!ribbonGroup.userData.removed) {
+        state = 'UNWRAP_RIBBON';
+        giftTagCard.style.display = 'block';
+      } else if (paperPanels.length > 0) {
+        state = 'UNWRAP_PAPER';
+        giftTagCard.style.display = 'block';
+      } else if (!boxLid.userData.removed) {
+        state = 'UNWRAP_LID';
+        giftTagCard.style.display = 'none';
+      } else {
+        enterGameRevealState();
+      }
+    }
+
+    function enterGameRevealState() {
+      state = 'GAME_REVEALED';
+      giftTagCard.style.display = 'none';
+      targetCamPos.copy(CAM_POSES.reveal.pos);
+      targetLookAt.copy(CAM_POSES.reveal.look);
+      scene.attach(snesGameBox);
+    }
+
+    backRoomBtn.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      if (state === 'CRT_ZOOM_LAUNCH') return;
+      state = 'ROOM_OVERVIEW';
+      targetCamPos.copy(CAM_POSES.room.pos);
+      targetLookAt.copy(CAM_POSES.room.look);
+      yawLook = 0; pitchLook = 0;
+      giftTagCard.style.display = 'none';
+      backRoomBtn.style.display = 'none';
+    });
+
+    function triggerCRTLaunchSequence() {
+      if (state === 'CRT_ZOOM_LAUNCH') return;
+      state = 'CRT_ZOOM_LAUNCH';
+      document.getElementById('hud').style.display = 'none';
+
+      targetCamPos.copy(CAM_POSES.crt.pos);
+      targetLookAt.copy(CAM_POSES.crt.look);
+      yawLook = 0; pitchLook = 0;
+      AudioFX.crtStaticBurst();
+
+      setTimeout(() => {
+        const layer = document.getElementById('crt-transition-layer');
+        const sc = document.getElementById('static-canvas');
+        const sctx = sc.getContext('2d');
+        layer.style.display = 'block';
+
+        let frames = 0;
+        function drawStaticFrame() {
+          frames++;
+          const w = sc.width, h = sc.height;
+          const img = sctx.createImageData(w, h);
+          const buf = img.data;
+          const fade = frames > 32 ? Math.max(0, 1 - (frames - 32) / 14) : 1;
+          for (let i = 0; i < buf.length; i += 4) {
+            const v = (Math.random() * 255) * fade;
+            buf[i] = v; buf[i + 1] = v; buf[i + 2] = v; buf[i + 3] = 255;
+          }
+          sctx.putImageData(img, 0, 0);
+
+          const barY = (frames * 9) % h;
+          sctx.fillStyle = 'rgba(255,255,255,0.25)';
+          sctx.fillRect(0, barY, w, 8);
+
+          if (frames < 48) {
+            requestAnimationFrame(drawStaticFrame);
+          } else {
+            window.location.href = GIFT_CONFIG.targetGameUrl;
+          }
+        }
+        drawStaticFrame();
+      }, 680);
+    }
+
+    function updatePointerNDC(e) {
+      pointerNDC.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointerNDC.y = -(e.clientY / window.innerHeight) * 2 + 1;
+    }
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      AudioFX.init();
+      isTouching = true;
+      totalDragDist = 0;
+      dragAccum = 0;
+      lastPt = { x: e.clientX, y: e.clientY };
+      updatePointerNDC(e);
+    }, { passive: false });
+
+    window.addEventListener('pointermove', (e) => {
+      if (!isTouching) return;
+      e.preventDefault();
+
+      const dx = e.clientX - lastPt.x;
+      const dy = e.clientY - lastPt.y;
+      const stepDist = Math.hypot(dx, dy);
+      totalDragDist += stepDist;
+      dragAccum += stepDist;
+      lastPt = { x: e.clientX, y: e.clientY };
+
+      if (state === 'ROOM_OVERVIEW' || state === 'TV_WATCH') {
+        yawLook = THREE.MathUtils.clamp(yawLook - dx * 0.0025, -0.55, 0.55);
+        pitchLook = THREE.MathUtils.clamp(pitchLook - dy * 0.0018, -0.20, 0.25);
+      }
+      else if (state === 'UNWRAP_RIBBON') {
+        ribbonGroup.rotation.z = Math.sin(dragAccum * 0.15) * 0.08;
+        if (dragAccum > 48 && !ribbonGroup.userData.removed) {
+          ribbonGroup.userData.removed = true;
+          AudioFX.ribbonWhoosh();
+          detachWithPhysics(
+            ribbonGroup,
+            new THREE.Vector3((dx >= 0 ? 1 : -1) * 0.06, 0.13, -0.05),
+            new THREE.Vector3(0.08, 0.14, 0.09)
+          );
+          dragAccum = 0;
+          state = 'UNWRAP_PAPER';
+        }
+      }
+      else if (state === 'UNWRAP_PAPER') {
+        heroGiftRoot.rotation.y += dx * 0.004;
+        if (dragAccum > 40 && paperPanels.length > 0) {
+          dragAccum = 0;
+          const panel = paperPanels.shift();
+          AudioFX.paperRip();
+          detachWithPhysics(panel, panel.userData.burstVel, new THREE.Vector3(0.14, 0.09, 0.12));
+          if (paperPanels.length === 0) {
+            giftTagCard.style.display = 'none';
+            state = 'UNWRAP_LID';
+          }
+        }
+      }
+      else if (state === 'UNWRAP_LID') {
+        if ((dy < -6 && dragAccum > 32) || dragAccum > 60) {
+          if (!boxLid.userData.removed) {
+            boxLid.userData.removed = true;
+            AudioFX.lidPopFanfare();
+            detachWithPhysics(boxLid, new THREE.Vector3(0.03, 0.15, -0.08), new THREE.Vector3(-0.10, 0.06, 0.08));
+            enterGameRevealState();
+          }
+        }
+      }
+      else if (state === 'GAME_REVEALED') {
+        snesGameBox.rotation.y += dx * 0.013;
+        snesGameBox.rotation.x += dy * 0.011;
+      }
+    }, { passive: false });
+
+    window.addEventListener('pointerup', (e) => {
+      if (!isTouching) return;
+      isTouching = false;
+      updatePointerNDC(e);
+
+      if (totalDragDist < 14 && state !== 'CRT_ZOOM_LAUNCH') {
+        raycaster.setFromCamera(pointerNDC, camera);
+
+        // 1. Check physical CRT Bezel CH ▲ / CH ▼ buttons (also ejects any active VHS back to broadcast)
+        if (raycaster.intersectObject(chUpHit, false).length > 0) {
+          changeTVChannel(1);
+          return;
+        }
+        if (raycaster.intersectObject(chDownHit, false).length > 0) {
+          changeTVChannel(-1);
+          return;
+        }
+
+        // 2. Check SNES Console / Generic Football Cart click in top bay (Powers ON/OFF when on CH 01)
+        if (raycaster.intersectObjects([consoleHitBox, genericFootballCart], false).length > 0) {
+          if (currentChannel === 1) {
+            toggleRetroConsolePower();
+          } else {
+            AudioFX.consolePowerBeep(false);
+            if (state === 'ROOM_OVERVIEW') zoomToTVWatch();
+          }
+          return;
+        }
+
+        // 3. Check Playable VHS Tapes in Bottom TV Stand Storage Bay
+        const vhsHits = raycaster.intersectObjects(vhsHitBoxes, false);
+        if (vhsHits.length > 0) {
+          const idx = vhsHits[0].object.userData.vhsIndex;
+          insertVHSTape(idx);
+          return;
+        }
+
+        // 4. When playing the 8-bit B&W Field Goal game on CH 01, tapping the CRT kicks!
+        if (currentChannel === 1 && retroConsoleOn && vcrState === 'NONE') {
+          if (raycaster.intersectObjects([crtGlassMesh, crtCabinet], false).length > 0) {
+            handleFieldGoalTap();
+            return;
+          }
+        }
+
+        // 5. Room Overview Interactions (Zoom to TV/Console/VHS or Zoom to Present)
+        if (state === 'ROOM_OVERVIEW') {
+          if (raycaster.intersectObjects([crtGlassMesh, crtCabinet], false).length > 0) {
+            zoomToTVWatch();
+            return;
+          }
+          if (raycaster.intersectObject(giftHitBox, false).length > 0) {
+            AudioFX.ribbonWhoosh();
+            zoomToPresent();
+            return;
+          }
+        }
+        else if (state === 'UNWRAP_RIBBON' && !ribbonGroup.userData.removed) {
+          if (raycaster.intersectObject(giftHitBox, false).length > 0) {
+            ribbonGroup.userData.removed = true;
+            AudioFX.ribbonWhoosh();
+            detachWithPhysics(ribbonGroup, new THREE.Vector3(0.05, 0.13, -0.05), new THREE.Vector3(0.08, 0.14, 0.09));
+            state = 'UNWRAP_PAPER';
+          }
+        }
+        else if (state === 'UNWRAP_LID' && !boxLid.userData.removed) {
+          if (raycaster.intersectObject(giftHitBox, false).length > 0) {
+            boxLid.userData.removed = true;
+            AudioFX.lidPopFanfare();
+            detachWithPhysics(boxLid, new THREE.Vector3(0.03, 0.15, -0.08), new THREE.Vector3(-0.10, 0.06, 0.08));
+            enterGameRevealState();
+          }
+        }
+        else if (state === 'GAME_REVEALED') {
+          if (raycaster.intersectObject(snesGameBox, false).length > 0) {
+            triggerCRTLaunchSequence();
+          }
+        }
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    /* =========================================================================
+       12. MAIN RENDER & ANIMATION LOOP
+       ========================================================================= */
+    const clock = new THREE.Clock();
+    let prevTime = 0;
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const t = clock.getElapsedTime();
+      const dt = Math.min(0.05, Math.max(0.001, t - prevTime));
+      prevTime = t;
+
+      // Tactile Spring-Back on TV/VCR & CH 04 Bezel Buttons
+      // Tactile Spring-Back on CH ▼ / CH ▲ Bezel Buttons
+      if (chDownPressAnim > 0) {
+        chDownPressAnim = Math.max(0, chDownPressAnim - dt * 6);
+        chDownBtnMesh.position.z = 0.472 - Math.sin(chDownPressAnim * Math.PI) * 0.016;
+      }
+      if (chUpPressAnim > 0) {
+        chUpPressAnim = Math.max(0, chUpPressAnim - dt * 6);
+        chUpBtnMesh.position.z = 0.472 - Math.sin(chUpPressAnim * Math.PI) * 0.016;
+      }
+
+      // Realistic Mechanical VHS Tape Slide-In into the TV's Built-In Bezel Slot
+      vhsMeshes.forEach((mesh, idx) => {
+        if (idx === activeVhsIndex && (vcrState === 'LOADING' || vcrState === 'PLAYING')) {
+          const tvSlotTarget = new THREE.Vector3(-0.28, 0.84, 0.34);
+          mesh.position.lerp(tvSlotTarget, 0.14);
+          mesh.rotation.x = THREE.MathUtils.lerp(mesh.rotation.x, -Math.PI / 2, 0.14);
+          mesh.scale.lerp(new THREE.Vector3(0.75, 0.75, 0.75), 0.14);
+        } else {
+          mesh.position.lerp(mesh.userData.homePos, 0.14);
+          mesh.rotation.x = THREE.MathUtils.lerp(mesh.rotation.x, -0.14, 0.14);
+          mesh.scale.lerp(new THREE.Vector3(1, 1, 1), 0.14);
+        }
+      });
+
+      // Twinkling Main Fir Tree Lights & Star
+      starTopper.rotation.y = t * 0.9;
+      fairyBulbs.forEach(b => {
+        b.scale.setScalar(0.65 + Math.sin(t * 4.2 + b.userData.phase) * 0.35);
+      });
+
+      // Fireplace Flicker & Outdoor Snowfall
+      hearthLight.intensity = 0.88 + Math.sin(t * 17) * 0.10 + Math.cos(t * 29) * 0.06;
+      flameMesh.scale.y = 0.9 + Math.sin(t * 19) * 0.14;
+      flameInner.scale.y = 0.85 + Math.cos(t * 23) * 0.16;
+
+      snowFlakes.forEach(f => {
+        f.position.y -= f.userData.spd;
+        f.position.x += Math.sin(t + f.position.y * 4) * 0.0015;
+        if (f.position.y < -0.65) f.position.y = 0.68;
+      });
+
+      // CRT Television Broadcast & VCR Playback Engine
+      if (state !== 'CRT_ZOOM_LAUNCH') {
+        renderCRTTelevision(t, dt);
+      } else {
+        const w = tvScreenCanvas.width, h = tvScreenCanvas.height;
+        const img = tvCtx.createImageData(w, h);
+        for (let i = 0; i < img.data.length; i += 4) {
+          const v = Math.random() * 255;
+          img.data[i] = v; img.data[i + 1] = v; img.data[i + 2] = v; img.data[i + 3] = 255;
+        }
+        tvCtx.putImageData(img, 0, 0);
+        tvScreenTex.needsUpdate = true;
+      }
+
+      if (state === 'ROOM_OVERVIEW') {
+        heroGiftRoot.position.y = 0.02 + Math.abs(Math.sin(t * 2.2)) * 0.016;
+      }
+
+      // 3D Unwrapping Debris Physics
+      for (let i = flyingDebris.length - 1; i >= 0; i--) {
+        const d = flyingDebris[i];
+        d.position.add(d.userData.vel);
+        d.userData.vel.y -= 0.0048;
+        d.rotation.x += d.userData.spin.x;
+        d.rotation.y += d.userData.spin.y;
+        d.rotation.z += d.userData.spin.z;
+        d.userData.life--;
+        if (d.position.y < 0.04) {
+          d.position.y = 0.04;
+          d.userData.vel.multiplyScalar(0.4);
+          d.userData.spin.multiplyScalar(0.5);
+        }
+        if (d.userData.life <= 0) {
+          scene.remove(d);
+          flyingDebris.splice(i, 1);
+        }
+      }
+
+      // Floating Revealed SNES Game Box Presentation
+      if (state === 'GAME_REVEALED') {
+        const hoverPos = new THREE.Vector3(1.52, 0.56 + Math.sin(t * 2.5) * 0.02, -0.75);
+        snesGameBox.position.lerp(hoverPos, 0.10);
+        if (!isTouching) {
+          snesGameBox.rotation.x = THREE.MathUtils.lerp(snesGameBox.rotation.x, Math.PI * 0.42, 0.06);
+          snesGameBox.rotation.y += 0.005;
+        }
+      }
+
+      // Smooth N64 Camera Glide
+      const lerpSpeed = state === 'CRT_ZOOM_LAUNCH' ? 0.12 : 0.075;
+      camera.position.lerp(targetCamPos, lerpSpeed);
+      currentLookAt.lerp(targetLookAt, lerpSpeed);
+
+      const lookDir = new THREE.Vector3().subVectors(currentLookAt, camera.position).normalize();
+      lookDir.applyEuler(new THREE.Euler(pitchLook, yawLook, 0, 'YXZ'));
+      camera.lookAt(camera.position.clone().add(lookDir));
+
+      renderer.render(scene, camera);
+    }
+
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => {
+        const refreshedBH = generateBuffaloHydeLogoCanvas();
+        buffaloHydeSprite.getContext('2d').clearRect(0, 0, 360, 360);
+        buffaloHydeSprite.getContext('2d').drawImage(refreshedBH, 0, 0);
+        frontArtMat.map = makeSNESFrontBoxTexture();
+        backArtMat.map = makeSNESBackBoxTexture();
+        frontArtMat.needsUpdate = true;
+        backArtMat.needsUpdate = true;
+      });
+    }
+
+    animate();
+  </script>
+</body>
+</html>

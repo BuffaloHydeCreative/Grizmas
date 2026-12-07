@@ -10,7 +10,7 @@
       --cream: #f7f1e3;
       --berry: #b8292f;
       --teal: #12AEA2;
-      --panel: rgba(18, 16, 20, 0.88);
+      --panel: rgba(18, 16, 20, 0.90);
     }
     * {
       box-sizing: border-box;
@@ -56,7 +56,7 @@
       gap: 10px;
     }
 
-    /* Street Sign & Current House Address Plate */
+    /* Street Sign & Current Lot Address Plate */
     .street-sign-box {
       background: #145338;
       border: 2px solid #e8f0e8;
@@ -78,12 +78,19 @@
       letter-spacing: 0.6px;
     }
 
+    .top-actions {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+    }
+
     .sound-pill {
       pointer-events: auto;
       background: var(--panel);
       border: 1px solid rgba(255, 255, 255, 0.24);
       color: var(--cream);
-      padding: 8px 12px;
+      padding: 7px 11px;
       border-radius: 6px;
       font-family: inherit;
       font-size: 11px;
@@ -91,12 +98,29 @@
       cursor: pointer;
     }
 
-    /* Bottom Mailbox Plate & Left/Right Side-Pan Controls */
+    .cross-pill {
+      pointer-events: auto;
+      background: rgba(24, 34, 52, 0.90);
+      border: 1px solid rgba(246, 198, 91, 0.55);
+      color: var(--gold);
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 10px;
+      font-weight: bold;
+      cursor: pointer;
+      letter-spacing: 0.5px;
+    }
+    .cross-pill:active {
+      transform: scale(0.95);
+    }
+
+    /* Bottom Plate & Left/Right Side-Pan Controls */
     .hud-bottom {
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
       width: 100%;
     }
 
@@ -106,7 +130,7 @@
       justify-content: center;
       gap: 12px;
       width: 100%;
-      max-width: 440px;
+      max-width: 450px;
     }
 
     .side-arrow {
@@ -126,26 +150,41 @@
       cursor: pointer;
       box-shadow: 0 8px 20px rgba(0, 0, 0, 0.7);
       transition: transform 0.08s ease, background 0.12s ease;
+      flex-shrink: 0;
     }
     .side-arrow:active {
       transform: scale(0.92);
       background: #2b221e;
     }
 
-    /* Tactile Mailbox Nameplate / Enter Door Button */
+    /* HUD Label Card */
     .mailbox-card {
       pointer-events: auto;
       flex: 1;
-      background: rgba(20, 18, 22, 0.92);
+      min-height: 64px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: rgba(20, 18, 22, 0.94);
       border: 2px solid #e06824;
       border-radius: 10px;
       padding: 10px 14px;
       text-align: center;
       cursor: pointer;
       box-shadow: 0 10px 26px rgba(0, 0, 0, 0.75);
-      transition: transform 0.1s ease, border-color 0.15s ease;
+      transition: transform 0.1s ease, border-color 0.15s ease, opacity 0.2s ease;
     }
-    .mailbox-card:active {
+    .mailbox-card.hidden-card {
+      visibility: hidden;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .mailbox-card.non-enterable {
+      cursor: default;
+      border-color: #4f5969;
+    }
+    .mailbox-card:not(.non-enterable):active {
       transform: scale(0.97);
       border-color: var(--gold);
     }
@@ -154,48 +193,57 @@
       color: var(--gold);
       letter-spacing: 1.2px;
       font-weight: bold;
+      margin-bottom: 2px;
     }
     .mb-manager {
       font-size: 17px;
       font-weight: bold;
       color: #ffffff;
-      margin-top: 2px;
     }
     .mb-team {
       font-size: 11px;
       color: #f28b50;
       font-weight: bold;
-      margin-top: 2px;
+      margin-top: 3px;
     }
     .mb-enter {
       display: inline-block;
-      margin-top: 6px;
+      margin-top: 7px;
       background: var(--teal);
       color: #071413;
       font-size: 10px;
       font-weight: bold;
-      padding: 3px 10px;
+      padding: 3px 11px;
       border-radius: 4px;
       letter-spacing: 0.8px;
     }
 
-    /* Block Index Dots */
-    .block-dots {
+    /* 20-Slot Block Indicator Dots (Two 10-dot rows mirroring North & South Sides) */
+    .block-dots-wrap {
       display: flex;
-      gap: 6px;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
       pointer-events: auto;
     }
+    .block-dots-row {
+      display: flex;
+      gap: 6px;
+    }
     .dot {
-      width: 8px;
-      height: 8px;
+      width: 7px;
+      height: 7px;
       border-radius: 50%;
-      background: rgba(255, 255, 255, 0.25);
+      background: rgba(255, 255, 255, 0.24);
       cursor: pointer;
       transition: transform 0.15s, background 0.15s;
     }
+    .dot.venue-dot {
+      background: rgba(224, 104, 36, 0.45);
+    }
     .dot.active {
       background: var(--gold);
-      transform: scale(1.3);
+      transform: scale(1.38);
     }
 
     /* Door Entry Fade Curtain */
@@ -206,7 +254,7 @@
       background: #0d0908;
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.45s ease;
+      transition: opacity 0.48s ease;
     }
   </style>
 </head>
@@ -216,24 +264,30 @@
 
   <div id="hud">
     <div class="hud-top">
-      <div class="street-sign-box">
-        
+      <div class="street-sign-box" id="top-street-box">
+        <div class="street-sub" id="top-side-label">NORTH SIDE • RESIDENTIAL</div>
         <div class="street-addr" id="top-address">01 GRIZDEN WAY</div>
       </div>
-      <div class="sound-pill" id="btn-sound" role="button">SOUND: ON</div>
+      <div class="top-actions">
+        <div class="sound-pill" id="btn-sound" role="button">SOUND: ON</div>
+        <div class="cross-pill" id="btn-cross-street" role="button">⇅ CROSS STREET</div>
+      </div>
     </div>
 
     <div class="hud-bottom">
-      <div class="block-dots" id="block-dots"></div>
+      <div class="block-dots-wrap" id="block-dots-wrap">
+        <div class="block-dots-row" id="dots-north"></div>
+        <div class="block-dots-row" id="dots-south"></div>
+      </div>
       <div class="nav-bar">
-        <button class="side-arrow" id="btn-prev" aria-label="Previous House">◀</button>
+        <button class="side-arrow" id="btn-prev" aria-label="Previous Lot">◀</button>
         <div class="mailbox-card" id="btn-enter-house" role="button">
           <div class="mb-addr" id="card-addr">01 GRIZDEN WAY</div>
           <div class="mb-manager" id="card-manager">Lloyd</div>
           <div class="mb-team" id="card-team">Touchdown Tyrant</div>
-          <div class="mb-enter">ENTER FRONT DOOR ▲</div>
+          <div class="mb-enter" id="card-cta">ENTER FRONT DOOR ▲</div>
         </div>
-        <button class="side-arrow" id="btn-next" aria-label="Next House">▶</button>
+        <button class="side-arrow" id="btn-next" aria-label="Next Lot">▶</button>
       </div>
     </div>
   </div>
@@ -243,31 +297,75 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script>
     /* =========================================================================
-       1. GRIZDEN WAY BLOCK ROSTER (10 HOUSES -> room1.html .. room10.html)
+       1. GRIZDEN WAY 20-SLOT BLOCK ROSTER
+          Slots 01–10 (Index 0..9): North Side Residential Houses (Left -> Right)
+          Slots 11–20 (Index 10..19): South Side Across Street (Right -> Left)
+            11: Scenic Tree & Bench (no label, address, or subtext)
+            12: The Ashburn (12 GrizDen Way, no subtext)
+            13–18: GrizDen Stadium (13 GrizDen Way, "Home of the Grizzlies",
+                   centre slots 15 & 16 feature "TO GATE ▲" down the Promenade)
+            19–20: Stadium Lot A (no address, "Tailgate Paradise")
        ========================================================================= */
-    const HOUSES = [
-      { num: '01', address: '01 GrizDen Way', manager: 'Lloyd',   team: 'Touchdown Tyrant',          file: 'room1.html',  siding: '#8f342e', trim: '#f2ede2', roof: '#2c2f36', door: '#1b4d3e', boxColor: '#1d222b' },
-      { num: '02', address: '02 GrizDen Way', manager: 'Leah',    team: 'Nacua Matata',              file: 'room2.html',  siding: '#385978', trim: '#f7f1e3', roof: '#25282e', door: '#b8292f', boxColor: '#23384d' },
-      { num: '03', address: '03 GrizDen Way', manager: 'Rob',     team: 'Teach Me How To Raji',      file: 'room3.html',  siding: '#2f5e44', trim: '#f2ede2', roof: '#2b2623', door: '#8c2d23', boxColor: '#1c3829' },
-      { num: '04', address: '04 GrizDen Way', manager: 'Tynan',   team: 'Kneel For No One',          file: 'room4.html',  siding: '#9e8c72', trim: '#472c1d', roof: '#262422', door: '#14385c', boxColor: '#2b2520' },
-      { num: '05', address: '05 GrizDen Way', manager: 'Chuck',   team: 'Time to Cook',              file: 'room5.html',  siding: '#5c3b28', trim: '#f6c65b', roof: '#222428', door: '#b8292f', boxColor: '#362318' },
-      { num: '06', address: '06 GrizDen Way', manager: 'John',    team: 'Abraca-TOUCHDOWN',          file: 'room6.html',  siding: '#4b3f6b', trim: '#f2ede2', roof: '#202229', door: '#d4882a', boxColor: '#29223b' },
-      { num: '07', address: '07 GrizDen Way', manager: 'Leah',    team: 'He was a Sk8ebo',           file: 'room7.html',  siding: '#28666e', trim: '#f7f1e3', roof: '#26292e', door: '#c43b33', boxColor: '#193d42' },
-      { num: '08', address: '08 GrizDen Way', manager: 'Chad',    team: 'Make Jahmyrica Great Again',file: 'room8.html',  siding: '#7a2828', trim: '#ffffff', roof: '#22262e', door: '#1e3f73', boxColor: '#1e283b' },
-      { num: '09', address: '09 GrizDen Way', manager: 'Kel',     team: 'When da Brees Ertz',        file: 'room9.html',  siding: '#6e5c3e', trim: '#f2ede2', roof: '#262421', door: '#1f5c3a', boxColor: '#2e271b' },
-      { num: '10', address: '10 GrizDen Way', manager: 'Skipper', team: 'Straight Grizzly',          file: 'room10.html', siding: '#c4551d', trim: '#181c24', roof: '#1e222b', door: '#181c24', boxColor: '#181c24' }
+    const BLOCK_SLOTS = [
+      // --- NORTH SIDE OF GRIZDEN WAY (01 -> 10) ---
+      { num: '01', side: 'NORTH', lotIndex: 0, address: '01 GrizDen Way', title: 'Lloyd',           subtitle: 'Touchdown Tyrant',           file: 'room1.html',  cta: 'ENTER FRONT DOOR ▲', siding: '#8f342e', trim: '#f2ede2', roof: '#2c2f36', door: '#1b4d3e', boxColor: '#1d222b' },
+      { num: '02', side: 'NORTH', lotIndex: 1, address: '02 GrizDen Way', title: 'Leah',            subtitle: 'Nacua Matata',               file: 'room2.html',  cta: 'ENTER FRONT DOOR ▲', siding: '#385978', trim: '#f7f1e3', roof: '#25282e', door: '#b8292f', boxColor: '#23384d' },
+      { num: '03', side: 'NORTH', lotIndex: 2, address: '03 GrizDen Way', title: 'Rob',             subtitle: 'Teach Me How To Raji',       file: 'room3.html',  cta: 'ENTER FRONT DOOR ▲', siding: '#2f5e44', trim: '#f2ede2', roof: '#2b2623', door: '#8c2d23', boxColor: '#1c3829' },
+      { num: '04', side: 'NORTH', lotIndex: 3, address: '04 GrizDen Way', title: 'Tynan',           subtitle: 'Kneel For No One',           file: 'room4.html',  cta: 'ENTER FRONT DOOR ▲', siding: '#9e8c72', trim: '#472c1d', roof: '#262422', door: '#14385c', boxColor: '#2b2520' },
+      { num: '05', side: 'NORTH', lotIndex: 4, address: '05 GrizDen Way', title: 'Chuck',           subtitle: 'Time to Cook',               file: 'room5.html',  cta: 'ENTER FRONT DOOR ▲', siding: '#5c3b28', trim: '#f6c65b', roof: '#222428', door: '#b8292f', boxColor: '#362318' },
+      { num: '06', side: 'NORTH', lotIndex: 5, address: '06 GrizDen Way', title: 'John',            subtitle: 'Abraca-TOUCHDOWN',           file: 'room6.html',  cta: 'ENTER FRONT DOOR ▲', siding: '#4b3f6b', trim: '#f2ede2', roof: '#202229', door: '#d4882a', boxColor: '#29223b' },
+      { num: '07', side: 'NORTH', lotIndex: 6, address: '07 GrizDen Way', title: 'Leah',            subtitle: 'He was a Sk8ebo',            file: 'room7.html',  cta: 'ENTER FRONT DOOR ▲', siding: '#28666e', trim: '#f7f1e3', roof: '#26292e', door: '#c43b33', boxColor: '#193d42' },
+      { num: '08', side: 'NORTH', lotIndex: 7, address: '08 GrizDen Way', title: 'Chad',            subtitle: 'Make Jahmyrica Great Again', file: 'room8.html',  cta: 'ENTER FRONT DOOR ▲', siding: '#7a2828', trim: '#ffffff', roof: '#22262e', door: '#1e3f73', boxColor: '#1e283b' },
+      { num: '09', side: 'NORTH', lotIndex: 8, address: '09 GrizDen Way', title: 'Kel',             subtitle: 'When da Brees Ertz',         file: 'room9.html',  cta: 'ENTER FRONT DOOR ▲', siding: '#6e5c3e', trim: '#f2ede2', roof: '#262421', door: '#1f5c3a', boxColor: '#2e271b' },
+      { num: '10', side: 'NORTH', lotIndex: 9, address: '10 GrizDen Way', title: 'Skipper',         subtitle: 'Straight Grizzly',           file: 'room10.html', cta: 'ENTER FRONT DOOR ▲', siding: '#c4551d', trim: '#181c24', roof: '#1e222b', door: '#181c24', boxColor: '#181c24' },
+
+      // --- SOUTH SIDE OF GRIZDEN WAY (11 across from 10 -> 20 across from 01) ---
+      { num: '11', side: 'SOUTH', lotIndex: 9, address: '',               title: '',                subtitle: '',                           file: null,          cta: '',             isStadium: false },
+      { num: '12', side: 'SOUTH', lotIndex: 8, address: '12 GrizDen Way', title: 'The Ashburn',     subtitle: '',                           file: 'room12.html', cta: 'ENTER TAVERN ▲', isStadium: false },
+      { num: '13', side: 'SOUTH', lotIndex: 7, address: '13 GrizDen Way', title: 'GrizDen Stadium', subtitle: 'Home of the Grizzlies',      file: null,          cta: '',             isStadium: true },
+      { num: '14', side: 'SOUTH', lotIndex: 6, address: '13 GrizDen Way', title: 'GrizDen Stadium', subtitle: 'Home of the Grizzlies',      file: null,          cta: '',             isStadium: true },
+      { num: '15', side: 'SOUTH', lotIndex: 5, address: '13 GrizDen Way', title: 'GrizDen Stadium', subtitle: 'Home of the Grizzlies',      file: 'room13.html', cta: 'TO GATE ▲',    isStadium: true },
+      { num: '16', side: 'SOUTH', lotIndex: 4, address: '13 GrizDen Way', title: 'GrizDen Stadium', subtitle: 'Home of the Grizzlies',      file: 'room13.html', cta: 'TO GATE ▲',    isStadium: true },
+      { num: '17', side: 'SOUTH', lotIndex: 3, address: '13 GrizDen Way', title: 'GrizDen Stadium', subtitle: 'Home of the Grizzlies',      file: null,          cta: '',             isStadium: true },
+      { num: '18', side: 'SOUTH', lotIndex: 2, address: '13 GrizDen Way', title: 'GrizDen Stadium', subtitle: 'Home of the Grizzlies',      file: null,          cta: '',             isStadium: true },
+      { num: '19', side: 'SOUTH', lotIndex: 1, address: '',               title: 'Stadium Lot A',   subtitle: 'Tailgate Paradise',          file: null,          cta: '',             isStadium: false },
+      { num: '20', side: 'SOUTH', lotIndex: 0, address: '',               title: 'Stadium Lot A',   subtitle: 'Tailgate Paradise',          file: null,          cta: '',             isStadium: false }
     ];
 
-    const HOUSE_SPACING = 9.5; // Distance between neighboring suburban lots along X-axis
+    const HOUSE_SPACING = 9.5;
+    const STREET_CENTER_Z = 8.2;
+
+    // Camera Z positions for North Side (looking -Z at houses) and South Side (looking +Z)
+    const NORTH_CAM_Z = 5.45;
+    const NORTH_LOOK_Z = -0.5;
+    const SOUTH_CAM_Z = 10.75;
+    const SOUTH_LOOK_Z = 17.6;
+    const STADIUM_LOOK_Z = 36.0;
+    const GATE_CAM_Y = 1.62;
 
     /* =========================================================================
-       2. WEB AUDIO SYNTHESIZER (Snow Crunch Pan, Chimes & Front Door Bell)
+       2. SANDBOX-SAFE NAVIGATION HELPER
+       ========================================================================= */
+    function navigateSafely(url) {
+      if (!url) return;
+      try {
+        window.location.assign(url);
+      } catch (err) {
+        window.location.href = url;
+      }
+    }
+
+    /* =========================================================================
+       3. WEB AUDIO SYNTHESIZER (Chimes, Side-Pan Whoosh, Street Cross & Entry)
        ========================================================================= */
     const AudioFX = {
       ctx: null,
       enabled: true,
       musicTimer: null,
+      ambienceTimer: null,
+      ambienceMode: 'STREET', // 'STREET' | 'TAILGATE_RADIO' | 'STADIUM_ROAR'
       noteIdx: 0,
+      radioStep: 0,
 
       init() {
         if (!this.ctx) {
@@ -276,6 +374,7 @@
         }
         if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
         this.startChimes();
+        this.startZoneAmbience();
       },
 
       toggle() {
@@ -283,11 +382,16 @@
         return this.enabled;
       },
 
+      setAmbienceMode(mode) {
+        this.ambienceMode = mode;
+      },
+
       startChimes() {
         if (this.musicTimer) return;
         const notes = [523.25, 659.25, 783.99, 659.25, 587.33, 698.46, 880.00, 783.99];
         this.musicTimer = setInterval(() => {
           if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+          const volScale = this.ambienceMode === 'STREET' ? 0.018 : 0.007;
           const f = notes[this.noteIdx % notes.length];
           this.noteIdx++;
           const now = this.ctx.currentTime;
@@ -296,45 +400,131 @@
           o.type = 'sine';
           o.frequency.setValueAtTime(f, now);
           g.gain.setValueAtTime(0.001, now);
-          g.gain.linearRampToValueAtTime(0.02, now + 0.03);
-          g.gain.exponentialRampToValueAtTime(0.0006, now + 0.75);
+          g.gain.linearRampToValueAtTime(volScale, now + 0.03);
+          g.gain.exponentialRampToValueAtTime(0.0005, now + 0.75);
           o.connect(g);
           g.connect(this.ctx.destination);
           o.start(now);
           o.stop(now + 0.78);
-        }, 420);
+        }, 440);
       },
 
-      panWhoosh() {
+      startZoneAmbience() {
+        if (this.ambienceTimer) return;
+        this.ambienceTimer = setInterval(() => {
+          if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+          const now = this.ctx.currentTime;
+
+          if (this.ambienceMode === 'TAILGATE_RADIO') {
+            // Portable AM/FM Radio: warm static hiss + rhythmic play-by-play announcer cadence
+            this.playNoiseBurst(now, 0.34, 1600, 'bandpass', 0.014, 1.4);
+            const syllables = [148, 172, 160, 192, 155, 210, 185, 232];
+            const basePitch = syllables[this.radioStep % syllables.length];
+            const isTouchdownCall = (this.radioStep % 8 >= 5);
+            for (let s = 0; s < 2; s++) {
+              const t0 = now + s * 0.14;
+              const o = this.ctx.createOscillator();
+              const bp = this.ctx.createBiquadFilter();
+              const g = this.ctx.createGain();
+              o.type = 'sawtooth';
+              o.frequency.setValueAtTime(basePitch + s * 16, t0);
+              o.frequency.linearRampToValueAtTime(basePitch + (isTouchdownCall ? 38 : -12), t0 + 0.10);
+              bp.type = 'bandpass';
+              bp.frequency.setValueAtTime(1150, t0);
+              bp.Q.setValueAtTime(2.6, t0);
+              g.gain.setValueAtTime(0.001, t0);
+              g.gain.linearRampToValueAtTime(isTouchdownCall ? 0.034 : 0.024, t0 + 0.02);
+              g.gain.exponentialRampToValueAtTime(0.0008, t0 + 0.12);
+              o.connect(bp);
+              bp.connect(g);
+              g.connect(this.ctx.destination);
+              o.start(t0);
+              o.stop(t0 + 0.13);
+            }
+            this.radioStep++;
+          } else if (this.ambienceMode === 'STADIUM_ROAR') {
+            // Distant Bowl Stadium Crowd Roar, Cheering Swells & PA Horn Echo
+            const swell = 0.022 + Math.abs(Math.sin(this.radioStep * 0.55)) * 0.028;
+            this.playNoiseBurst(now, 0.42, 540, 'bandpass', swell, 0.85);
+            if (this.radioStep % 4 === 0) {
+              // High cheering peaks
+              this.playNoiseBurst(now + 0.05, 0.32, 1450, 'bandpass', swell * 0.72, 1.6);
+            }
+            if (this.radioStep % 9 === 0) {
+              // Distant stadium brass/organ chord swell
+              [261.63, 329.63, 392.00].forEach(freq => {
+                const o = this.ctx.createOscillator();
+                const g = this.ctx.createGain();
+                o.type = 'triangle';
+                o.frequency.setValueAtTime(freq, now);
+                g.gain.setValueAtTime(0.001, now);
+                g.gain.linearRampToValueAtTime(0.014, now + 0.08);
+                g.gain.exponentialRampToValueAtTime(0.0006, now + 0.42);
+                o.connect(g);
+                g.connect(this.ctx.destination);
+                o.start(now);
+                o.stop(now + 0.44);
+              });
+            }
+            this.radioStep++;
+          }
+        }, 360);
+      },
+
+      playNoiseBurst(startTime, dur, centerFreq, filterType, peakGain, qVal = 1.0) {
+        if (!this.ctx) return;
+        const len = Math.max(1, Math.floor(this.ctx.sampleRate * dur));
+        const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+        const src = this.ctx.createBufferSource();
+        src.buffer = buf;
+        const filt = this.ctx.createBiquadFilter();
+        filt.type = filterType;
+        filt.frequency.setValueAtTime(centerFreq, startTime);
+        filt.Q.setValueAtTime(qVal, startTime);
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.001, startTime);
+        g.gain.linearRampToValueAtTime(peakGain, startTime + dur * 0.25);
+        g.gain.exponentialRampToValueAtTime(0.0005, startTime + dur);
+        src.connect(filt);
+        filt.connect(g);
+        g.connect(this.ctx.destination);
+        src.start(startTime);
+        src.stop(startTime + dur);
+      },
+
+      panWhoosh(isCross = false) {
         if (!this.enabled || !this.ctx) return;
         const now = this.ctx.currentTime;
         const o = this.ctx.createOscillator();
         const g = this.ctx.createGain();
         o.type = 'triangle';
-        o.frequency.setValueAtTime(220, now);
-        o.frequency.exponentialRampToValueAtTime(360, now + 0.14);
-        g.gain.setValueAtTime(0.06, now);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+        o.frequency.setValueAtTime(isCross ? 175 : 220, now);
+        o.frequency.exponentialRampToValueAtTime(isCross ? 440 : 350, now + (isCross ? 0.24 : 0.14));
+        g.gain.setValueAtTime(0.065, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + (isCross ? 0.25 : 0.15));
         o.connect(g);
         g.connect(this.ctx.destination);
         o.start(now);
-        o.stop(now + 0.16);
+        o.stop(now + 0.26);
       },
 
-      doorBellEnter() {
+      doorBellEnter(isStadium = false) {
         if (!this.enabled || !this.ctx) return;
         const now = this.ctx.currentTime;
-        [659.25, 523.25].forEach((freq, i) => {
+        const freqs = isStadium ? [392.00, 523.25, 659.25] : [659.25, 523.25];
+        freqs.forEach((freq, i) => {
           const o = this.ctx.createOscillator();
           const g = this.ctx.createGain();
-          o.type = 'triangle';
-          o.frequency.setValueAtTime(freq, now + i * 0.18);
-          g.gain.setValueAtTime(0.11, now + i * 0.18);
-          g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.18 + 0.55);
+          o.type = isStadium ? 'sawtooth' : 'triangle';
+          o.frequency.setValueAtTime(freq, now + i * 0.15);
+          g.gain.setValueAtTime(isStadium ? 0.07 : 0.11, now + i * 0.15);
+          g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.15 + 0.55);
           o.connect(g);
           g.connect(this.ctx.destination);
-          o.start(now + i * 0.18);
-          o.stop(now + i * 0.18 + 0.58);
+          o.start(now + i * 0.15);
+          o.stop(now + i * 0.15 + 0.58);
         });
       }
     };
@@ -347,11 +537,12 @@
     });
 
     /* =========================================================================
-       3. PROCEDURAL N64 TEXTURES (SNOWY SIDEWALK, SIDING, MAILBOX NAMETAGS)
+       4. PROCEDURAL N64 TEXTURES (SNOW, BRICK PROMENADE, TAVERN, CLASSIC BOWL)
        ========================================================================= */
     function makeN64Tex(drawFn, w = 128, h = 128, repeatX = 1, repeatY = 1) {
       const c = document.createElement('canvas');
-      c.width = w; c.height = h;
+      c.width = w;
+      c.height = h;
       drawFn(c.getContext('2d'), w, h);
       const tex = new THREE.CanvasTexture(c);
       tex.magFilter = THREE.LinearFilter;
@@ -371,7 +562,7 @@
         g.fillStyle = i % 2 === 0 ? '#eef5fc' : '#c6d5e6';
         g.fillRect((i * 19) % w, (i * 29) % h, 4, 3);
       }
-    }, 128, 128, 24, 6);
+    }, 128, 128, 34, 24);
 
     const sidewalkTex = makeN64Tex((g, w, h) => {
       g.fillStyle = '#7c848f';
@@ -379,11 +570,53 @@
       g.strokeStyle = '#585f69';
       g.lineWidth = 4;
       g.strokeRect(2, 2, w - 4, h - 4);
-      // Frost dusting along edges
       g.fillStyle = 'rgba(235, 244, 255, 0.45)';
       g.fillRect(0, 0, w, 10);
       g.fillRect(0, h - 10, w, 10);
-    }, 128, 128, 36, 1);
+    }, 128, 128, 38, 1);
+
+    // Herringbone Brick & Limestone Promenade Plaza Texture
+    const promenadeBrickTex = makeN64Tex((g, w, h) => {
+      g.fillStyle = '#6e352c';
+      g.fillRect(0, 0, w, h);
+      for (let y = 0; y < h; y += 16) {
+        const off = ((y / 16) % 2) * 16;
+        for (let x = -16; x < w; x += 32) {
+          g.fillStyle = ((x + y) % 3 === 0) ? '#7d3e34' : '#5e2c24';
+          g.fillRect(x + off + 1, y + 1, 30, 14);
+        }
+        g.fillStyle = '#9c9286';
+        g.fillRect(0, y, w, 1);
+      }
+      // Light winter frost dusting across the pavers
+      g.fillStyle = 'rgba(232, 240, 250, 0.22)';
+      for (let i = 0; i < 60; i++) {
+        g.fillRect((i * 31) % w, (i * 19) % h, 6, 3);
+      }
+    }, 128, 128, 8, 12);
+
+    const roadTex = makeN64Tex((g, w, h) => {
+      g.fillStyle = '#232830';
+      g.fillRect(0, 0, w, h);
+      g.fillStyle = '#d9a738';
+      g.fillRect(14, h / 2 - 3, 42, 6);
+      g.fillRect(78, h / 2 - 3, 42, 6);
+      g.fillStyle = 'rgba(220, 232, 245, 0.35)';
+      g.fillRect(0, 0, w, 8);
+      g.fillRect(0, h - 8, w, 8);
+    }, 128, 128, 34, 1);
+
+    const parkingLotTex = makeN64Tex((g, w, h) => {
+      g.fillStyle = '#272c36';
+      g.fillRect(0, 0, w, h);
+      g.fillStyle = 'rgba(235, 242, 250, 0.24)';
+      for (let i = 0; i < 90; i++) {
+        g.fillRect((i * 23) % w, (i * 17) % h, 5, 4);
+      }
+      g.fillStyle = '#d9a738';
+      g.fillRect(4, 12, 4, h - 24);
+      g.fillRect(68, 12, 4, h - 24);
+    }, 128, 128, 8, 5);
 
     function makeSidingTex(baseHex) {
       return makeN64Tex((g, w, h) => {
@@ -398,54 +631,96 @@
       }, 64, 64, 4, 3);
     }
 
-    // Mailbox Nametag Texture: Address at top, Actual Manager Name first, Team Name below
-    function makeMailboxPlateTexture(house) {
-      const c = document.createElement('canvas');
-      c.width = 256;
-      c.height = 144;
-      const g = c.getContext('2d');
+    // Tudor Half-Timbered + Brick Texture for "The Ashburn" Tavern
+    const tudorUpperTex = makeN64Tex((g, w, h) => {
+      g.fillStyle = '#e8dec8';
+      g.fillRect(0, 0, w, h);
+      g.fillStyle = '#3b2416';
+      g.fillRect(0, 0, w, 10);
+      g.fillRect(0, h - 10, w, 10);
+      g.fillRect(0, 0, 10, h);
+      g.fillRect(w - 10, 0, 10, h);
+      g.fillRect(w / 2 - 5, 0, 10, h);
+      g.lineWidth = 8;
+      g.strokeStyle = '#3b2416';
+      g.beginPath();
+      g.moveTo(6, h - 6);
+      g.lineTo(w / 2, 8);
+      g.lineTo(w - 6, h - 6);
+      g.stroke();
+    }, 128, 128, 3, 1);
 
-      // Brushed brass/gold border on dark enamel plate
-      g.fillStyle = '#14171d';
-      g.fillRect(0, 0, 256, 144);
-      g.strokeStyle = '#f6c65b';
-      g.lineWidth = 6;
-      g.strokeRect(4, 4, 248, 136);
+    const tavernBrickTex = makeN64Tex((g, w, h) => {
+      g.fillStyle = '#6e2822';
+      g.fillRect(0, 0, w, h);
+      g.fillStyle = '#a3978a';
+      for (let y = 0; y < h; y += 16) {
+        g.fillRect(0, y, w, 2);
+        const off = (y / 16) % 2 === 0 ? 0 : 16;
+        for (let x = off; x < w; x += 32) g.fillRect(x, y, 2, 16);
+      }
+    }, 128, 128, 4, 2);
 
-      // Top Address Header ("01 GrizDen Way")
-      g.fillStyle = '#b8292f';
-      g.fillRect(10, 10, 236, 28);
-      g.fillStyle = '#f6c65b';
-      g.font = 'bold 17px "Courier New", monospace';
-      g.textAlign = 'center';
-      g.textBaseline = 'middle';
-      g.fillText(house.address.toUpperCase(), 128, 25);
+    // Concrete Stadium Ribbed Bowl Raker & Seating Tier Texture
+    const stadiumConcreteTex = makeN64Tex((g, w, h) => {
+      g.fillStyle = '#868e99';
+      g.fillRect(0, 0, w, h);
+      for (let x = 0; x < w; x += 16) {
+        g.fillStyle = '#666d78';
+        g.fillRect(x, 0, 4, h);
+        g.fillStyle = '#a1a9b3';
+        g.fillRect(x + 4, 0, 3, h);
+      }
+      g.fillStyle = '#525861';
+      g.fillRect(0, h - 14, w, 14);
+    }, 128, 128, 18, 3);
 
-      // Primary Line: ACTUAL MANAGER NAME FIRST
-      g.fillStyle = '#ffffff';
-      g.font = 'bold 34px "Courier New", monospace';
-      g.fillText(house.manager, 128, 68);
+    // Classic Pre-Corporate Midwest Masonry Brick & Limestone Belt Texture
+    const stadiumBrickTex = makeN64Tex((g, w, h) => {
+      g.fillStyle = '#7a3123';
+      g.fillRect(0, 0, w, h);
+      for (let y = 0; y < h; y += 8) {
+        const row = (y / 8) | 0;
+        const off = (row % 2) * 16;
+        for (let x = -16; x < w; x += 32) {
+          const shade = ((row * 7 + (x >> 4) * 13) % 5);
+          g.fillStyle = shade === 0 ? '#632419' : (shade === 1 ? '#8c3c2d' : '#7a3123');
+          g.fillRect(x + off + 1, y + 1, 30, 6);
+        }
+        g.fillStyle = '#a69888';
+        g.fillRect(0, y, w, 1);
+      }
+      g.fillStyle = '#cfc3ae';
+      g.fillRect(0, 0, w, 6);
+      g.fillRect(0, h - 8, w, 8);
+    }, 128, 128, 22, 5);
 
-      // Divider line
-      g.fillStyle = 'rgba(246, 198, 91, 0.45)';
-      g.fillRect(28, 92, 200, 2);
+    // Arched Concourse Window Bay Texture Between Tall Brick Set-Pillars
+    const stadiumBayTex = makeN64Tex((g, w, h) => {
+      g.fillStyle = '#542016';
+      g.fillRect(0, 0, w, h);
+      g.fillStyle = '#ffd37e';
+      g.beginPath();
+      g.arc(w / 2, 46, 36, Math.PI, 0, false);
+      g.lineTo(w / 2 + 36, h - 16);
+      g.lineTo(w / 2 - 36, h - 16);
+      g.closePath();
+      g.fill();
+      g.fillStyle = '#291915';
+      g.fillRect(w / 2 - 2, 10, 4, h - 26);
+      g.fillRect(w / 2 - 36, 52, 72, 4);
+      g.fillRect(w / 2 - 36, 82, 72, 4);
+      g.strokeStyle = '#d8ccb8';
+      // Geographically aligned belt courses
+      g.fillStyle = '#cfc3ae';
+      g.fillRect(0, 0, w, 6);
+      g.fillRect(0, h - 8, w, 8);
+    }, 128, 128, 22, 5);
 
-      // Subname Line: GDFFL TEAM NAME UNDERNEATH
-      g.fillStyle = '#f28b50';
-      const fontSize = house.team.length > 21 ? 13 : (house.team.length > 17 ? 15 : 17);
-      g.font = `bold ${fontSize}px "Courier New", monospace`;
-      g.fillText(house.team, 128, 114);
-
-      const tex = new THREE.CanvasTexture(c);
-      tex.magFilter = THREE.LinearFilter;
-      tex.minFilter = THREE.LinearFilter;
-      return tex;
-    }
-
-    // House Porch Number Plaque ("01" .. "10")
     function makePorchNumberTexture(numStr) {
       const c = document.createElement('canvas');
-      c.width = 96; c.height = 48;
+      c.width = 96;
+      c.height = 48;
       const g = c.getContext('2d');
       g.fillStyle = '#f7f1e3';
       g.fillRect(0, 0, 96, 48);
@@ -462,80 +737,275 @@
       return tex;
     }
 
+    function makeBannerTexture(bg, border, line1, line2, size1 = 36, size2 = 20) {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 160;
+      const g = c.getContext('2d');
+      g.fillStyle = bg;
+      g.fillRect(0, 0, 512, 160);
+      g.strokeStyle = border;
+      g.lineWidth = 10;
+      g.strokeRect(6, 6, 500, 148);
+      g.fillStyle = '#ffffff';
+      g.font = `bold ${size1}px "Courier New", monospace`;
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText(line1, 256, line2 ? 62 : 82);
+      if (line2) {
+        g.fillStyle = border;
+        g.font = `bold ${size2}px "Courier New", monospace`;
+        g.fillText(line2, 256, 114);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.magFilter = THREE.LinearFilter;
+      tex.minFilter = THREE.LinearFilter;
+      return tex;
+    }
+
+    // True 3D Extruded Polygon Block-Letter Builder (N64 Low-Poly Signage)
+    function createPolygonText3D(text, opts = {}) {
+      const unit = opts.unit || 0.18;
+      const depth = opts.depth || 0.30;
+      const letterGap = opts.gap !== undefined ? opts.gap : 0.85;
+      const frontMat = new THREE.MeshLambertMaterial({ color: opts.frontColor || 0xf7f1e3 });
+      const sideMat = new THREE.MeshLambertMaterial({ color: opts.sideColor || 0x2b1d16 });
+      const topMat = new THREE.MeshLambertMaterial({ color: opts.topColor || 0xffffff });
+      const boxMats = [sideMat, sideMat, topMat, sideMat, frontMat, sideMat];
+
+      const bar = (x, y, w, h) => ({ cx: x + w * 0.5, cy: y + h * 0.5, w, h, rot: 0 });
+      const diag = (x1, y1, x2, y2, t) => {
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        return {
+          cx: (x1 + x2) * 0.5,
+          cy: (y1 + y2) * 0.5,
+          w: Math.hypot(dx, dy),
+          h: t,
+          rot: Math.atan2(dy, dx)
+        };
+      };
+
+      const GLYPHS = {
+        'G': { w: 5.0, s: [bar(0, 0.8, 1.15, 5.4), bar(0.8, 6.0, 4.0, 1.0), bar(0.8, 0, 4.0, 1.0), bar(3.85, 0.8, 1.15, 2.6), bar(2.3, 2.8, 2.7, 1.0)] },
+        'r': { w: 3.6, s: [bar(0, 0, 1.05, 5.0), bar(0.9, 3.95, 2.3, 1.05), bar(2.55, 3.1, 1.0, 1.0)] },
+        'i': { w: 1.8, s: [bar(0.35, 0, 1.1, 4.8), bar(0.35, 5.65, 1.1, 1.15)] },
+        'z': { w: 4.2, s: [bar(0, 4.0, 4.2, 1.0), bar(0, 0, 4.2, 1.0), diag(0.45, 0.55, 3.75, 4.45, 1.0)] },
+        'D': { w: 5.0, s: [bar(0, 0, 1.15, 7.0), bar(1.0, 6.0, 2.85, 1.0), bar(1.0, 0, 2.85, 1.0), bar(3.85, 1.0, 1.15, 5.0), diag(3.4, 6.45, 4.35, 5.5, 0.95), diag(3.4, 0.55, 4.35, 1.5, 0.95)] },
+        'e': { w: 4.4, s: [bar(0, 0.6, 1.05, 3.8), bar(0.6, 4.0, 3.2, 1.0), bar(0.6, 0, 3.5, 1.0), bar(3.35, 2.2, 1.05, 2.2), bar(0.8, 2.1, 3.4, 0.95)] },
+        'n': { w: 4.4, s: [bar(0, 0, 1.05, 5.0), bar(0.9, 4.0, 2.6, 1.0), bar(3.35, 0, 1.05, 4.3)] },
+        'S': { w: 4.8, s: [bar(0.5, 6.0, 4.1, 1.0), bar(0, 3.4, 1.1, 2.9), bar(0.5, 3.0, 3.8, 1.0), bar(3.7, 0.7, 1.1, 2.6), bar(0.2, 0, 3.8, 1.0)] },
+        't': { w: 3.4, s: [bar(1.0, 0.5, 1.05, 6.0), bar(0, 4.0, 3.2, 1.0), bar(1.6, 0, 1.7, 1.0)] },
+        'a': { w: 4.4, s: [bar(0.5, 4.0, 3.2, 1.0), bar(3.35, 0, 1.05, 4.5), bar(0.5, 2.0, 3.0, 0.95), bar(0, 0.5, 1.05, 1.8), bar(0.5, 0, 3.2, 1.0)] },
+        'd': { w: 4.5, s: [bar(3.45, 0, 1.05, 7.0), bar(0.6, 4.0, 2.9, 1.0), bar(0.6, 0, 2.9, 1.0), bar(0, 0.7, 1.05, 3.6)] },
+        'u': { w: 4.4, s: [bar(0, 0.7, 1.05, 4.3), bar(0.6, 0, 2.9, 1.0), bar(3.35, 0, 1.05, 5.0)] },
+        'm': { w: 6.0, s: [bar(0, 0, 1.05, 5.0), bar(0.9, 4.0, 4.3, 1.0), bar(2.5, 0, 1.05, 4.3), bar(4.95, 0, 1.05, 4.3)] },
+        'T': { w: 4.8, s: [bar(0, 6.0, 4.8, 1.05), bar(1.82, 0, 1.15, 6.2)] },
+        'H': { w: 4.8, s: [bar(0, 0, 1.15, 7.0), bar(3.65, 0, 1.15, 7.0), bar(1.0, 3.0, 2.8, 1.05)] },
+        'E': { w: 4.5, s: [bar(0, 0, 1.15, 7.0), bar(1.0, 6.0, 3.5, 1.05), bar(1.0, 3.0, 2.9, 1.0), bar(1.0, 0, 3.5, 1.05)] },
+        'A': { w: 5.0, s: [diag(0.55, 0, 2.35, 6.8, 1.1), diag(4.45, 0, 2.65, 6.8, 1.1), bar(1.6, 6.0, 1.8, 1.0), bar(1.1, 2.2, 2.8, 1.0)] },
+        'B': { w: 4.8, s: [bar(0, 0, 1.15, 7.0), bar(1.0, 6.0, 3.0, 1.0), bar(1.0, 3.05, 3.0, 0.95), bar(1.0, 0, 3.1, 1.0), bar(3.65, 3.8, 1.1, 2.5), bar(3.7, 0.7, 1.1, 2.6)] },
+        'U': { w: 4.8, s: [bar(0, 0.8, 1.15, 6.2), bar(3.65, 0.8, 1.15, 6.2), bar(0.8, 0, 3.2, 1.05)] },
+        'R': { w: 4.8, s: [bar(0, 0, 1.15, 7.0), bar(1.0, 6.0, 3.0, 1.0), bar(1.0, 3.1, 3.0, 1.0), bar(3.65, 3.8, 1.1, 2.5), diag(2.1, 3.4, 4.4, 0.2, 1.1)] },
+        'N': { w: 4.8, s: [bar(0, 0, 1.15, 7.0), bar(3.65, 0, 1.15, 7.0), diag(0.65, 6.4, 4.15, 0.6, 1.05)] },
+        ' ': { w: 2.5, s: [] }
+      };
+
+      const chars = Array.from(text);
+      let totalUnitsW = 0;
+      chars.forEach((ch, idx) => {
+        const g = GLYPHS[ch] || GLYPHS[ch.toUpperCase()] || GLYPHS[' '];
+        totalUnitsW += g.w + (idx < chars.length - 1 ? letterGap : 0);
+      });
+
+      const grp = new THREE.Group();
+      let cursorX = 0;
+      chars.forEach((ch) => {
+        const g = GLYPHS[ch] || GLYPHS[ch.toUpperCase()] || GLYPHS[' '];
+        g.s.forEach(seg => {
+          const mesh = new THREE.Mesh(
+            new THREE.BoxGeometry(seg.w * unit, seg.h * unit, depth),
+            boxMats
+          );
+          mesh.position.set(
+            (cursorX + seg.cx - totalUnitsW * 0.5) * unit,
+            (seg.cy - 3.5) * unit,
+            0
+          );
+          if (seg.rot) mesh.rotation.z = seg.rot;
+          grp.add(mesh);
+        });
+        cursorX += g.w + letterGap;
+      });
+      return grp;
+    }
+
     /* =========================================================================
-       4. THREE.JS 1997 SUBURBAN CHRISTMAS NEIGHBORHOOD SCENE
+       5. THREE.JS 1997 SUBURBAN CHRISTMAS BLOCK + SET-BACK STADIUM & PROMENADE
        ========================================================================= */
     const container = document.getElementById('webgl-container');
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x0b1221);
-    scene.fog = new THREE.FogExp2(0x0b1221, 0.028);
+    // Linear winter night fog tuned so the towering set-back bowl looms clearly across the Promenade
+    scene.fog = new THREE.Fog(0x0b1221, 24, 98);
 
-    const camera = new THREE.PerspectiveCamera(54, window.innerWidth / window.innerHeight, 0.1, 80);
-    // Standing right at the front sidewalk gate looking toward the house & mailbox
-    const GATE_CAM_Y = 1.56;
-    const GATE_CAM_Z = 5.45;
-    camera.position.set(0, GATE_CAM_Y, GATE_CAM_Z);
+    const camera = new THREE.PerspectiveCamera(54, window.innerWidth / window.innerHeight, 0.1, 165);
+    camera.position.set(0, GATE_CAM_Y, NORTH_CAM_Z);
 
     const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
     container.appendChild(renderer.domElement);
 
-    // Crisp Winter Night Moon + Warm Suburban Streetlamp Glow
-    scene.add(new THREE.AmbientLight(0x9cb4d8, 0.55));
+    scene.add(new THREE.AmbientLight(0x9cb4d8, 0.60));
 
-    const moonLight = new THREE.DirectionalLight(0xdce8ff, 0.55);
-    moonLight.position.set(-12, 24, 16);
+    const moonLight = new THREE.DirectionalLight(0xdce8ff, 0.58);
+    moonLight.position.set(-16, 34, 8);
     scene.add(moonLight);
 
-    // Dynamic Warm Light Following Active House Porch & Streetlamp
-    const activePorchLight = new THREE.PointLight(0xffcf78, 1.25, 16);
+    // Warm stadium plaza wash illuminating the Promenade statues & brick colonnade
+    const stadiumWashLight = new THREE.PointLight(0xffd996, 0.95, 58);
+    stadiumWashLight.position.set(4.5 * HOUSE_SPACING, 12.0, 28.0);
+    scene.add(stadiumWashLight);
+
+    const activePorchLight = new THREE.PointLight(0xffcf78, 1.35, 18);
     activePorchLight.position.set(0, 3.2, 2.8);
     scene.add(activePorchLight);
 
-    // Endless Snow-Covered Front Yards & Continuous Suburban Sidewalk
-    const totalBlockWidth = (HOUSES.length + 3) * HOUSE_SPACING;
-    const centerBlockX = ((HOUSES.length - 1) * HOUSE_SPACING) / 2;
+    // Expansive Snowy Ground Plane Spanning North Yards, Street, Promenade & Stadium Grounds
+    const totalBlockWidth = 16 * HOUSE_SPACING;
+    const centerBlockX = (9 * HOUSE_SPACING) / 2;
 
     const snowGround = new THREE.Mesh(
-      new THREE.PlaneGeometry(totalBlockWidth, 26),
+      new THREE.PlaneGeometry(totalBlockWidth, 110),
       new THREE.MeshLambertMaterial({ map: snowYardTex })
     );
     snowGround.rotation.x = -Math.PI / 2;
-    snowGround.position.set(centerBlockX, 0, -2);
+    snowGround.position.set(centerBlockX, 0, 28.0);
     scene.add(snowGround);
 
-    const sidewalk = new THREE.Mesh(
+    // North Sidewalk (Houses 01-10)
+    const northSidewalk = new THREE.Mesh(
       new THREE.PlaneGeometry(totalBlockWidth, 1.85),
       new THREE.MeshLambertMaterial({ map: sidewalkTex })
     );
-    sidewalk.rotation.x = -Math.PI / 2;
-    sidewalk.position.set(centerBlockX, 0.015, 4.45);
-    scene.add(sidewalk);
+    northSidewalk.rotation.x = -Math.PI / 2;
+    northSidewalk.position.set(centerBlockX, 0.015, 4.45);
+    scene.add(northSidewalk);
 
-    // Street Curb & Asphalt Road Behind Viewer
+    // South Sidewalk (Lots 11-20 Across the Street)
+    const southSidewalk = new THREE.Mesh(
+      new THREE.PlaneGeometry(totalBlockWidth, 1.85),
+      new THREE.MeshLambertMaterial({ map: sidewalkTex })
+    );
+    southSidewalk.rotation.x = -Math.PI / 2;
+    southSidewalk.position.set(centerBlockX, 0.015, 11.95);
+    scene.add(southSidewalk);
+
+    // Paved Two-Lane Winter Street Dividing North & South Sides
     const streetRoad = new THREE.Mesh(
-      new THREE.PlaneGeometry(totalBlockWidth, 6),
-      new THREE.MeshLambertMaterial({ color: 0x22262e })
+      new THREE.PlaneGeometry(totalBlockWidth, 5.65),
+      new THREE.MeshLambertMaterial({ map: roadTex })
     );
     streetRoad.rotation.x = -Math.PI / 2;
-    streetRoad.position.set(centerBlockX, 0.005, 8.2);
+    streetRoad.position.set(centerBlockX, 0.008, STREET_CENTER_Z);
     scene.add(streetRoad);
 
     /* =========================================================================
-       5. BUILD ALL 10 3D POLYGON SUBURBAN HOUSES, FRONT GATES & MAILBOXES
+       6. NORTH SIDE: BUILD ALL 10 RESIDENTIAL SUBURBAN HOUSES (01 -> 10)
+          (Clean curbside mailboxes with no hanging nameplate signs)
        ========================================================================= */
     const interactiveTargets = [];
-    const houseGroups = [];
+    const doorPivotsBySlot = {};
     const roofBulbs = [];
+    let ashburnSignPivot = null;
+    const grillEmbers = [];
+    const grillSmokePuffs = [];
+    const tailgateFans = [];
+    const plazaWalkers = [];
+    let radioSpeakerRing = null;
 
     const snowCapMat = new THREE.MeshLambertMaterial({ color: 0xf0f6fc });
     const picketMat = new THREE.MeshLambertMaterial({ color: 0xeae4d7 });
     const postWoodMat = new THREE.MeshLambertMaterial({ color: 0x4a2f1d });
     const brickChimneyMat = new THREE.MeshLambertMaterial({ color: 0x6e2d26 });
 
-    HOUSES.forEach((h, idx) => {
-      const lotX = idx * HOUSE_SPACING;
+    // Low-Poly 3D Polygon GrizDen Grizzlies Fan Builder (Bright Orange & Dark Charcoal Palette)
+    function createPolygonGrizFan(opts = {}) {
+      const fan = new THREE.Group();
+      const brightOrange = new THREE.MeshLambertMaterial({ color: 0xff6219 });
+      const darkCharcoal = new THREE.MeshLambertMaterial({ color: 0x22252b });
+      const charcoalPants = new THREE.MeshLambertMaterial({ color: 0x181a1f });
+      const skinMat = new THREE.MeshLambertMaterial({ color: opts.skinColor || 0xe8b896 });
+      const bootMat = new THREE.MeshLambertMaterial({ color: 0x111215 });
+
+      const coatMat = opts.invertColors ? darkCharcoal : brightOrange;
+      const stripeMat = opts.invertColors ? brightOrange : darkCharcoal;
+
+      // Left & Right Articulated Legs + Winter Boots
+      const legPivotL = new THREE.Group();
+      legPivotL.position.set(-0.14, 0.76, 0);
+      const thighL = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.62, 0.19), charcoalPants);
+      thighL.position.y = -0.31;
+      const bootL = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.15, 0.27), bootMat);
+      bootL.position.set(0, -0.68, 0.03);
+      legPivotL.add(thighL, bootL);
+
+      const legPivotR = new THREE.Group();
+      legPivotR.position.set(0.14, 0.76, 0);
+      const thighR = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.62, 0.19), charcoalPants);
+      thighR.position.y = -0.31;
+      const bootR = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.15, 0.27), bootMat);
+      bootR.position.set(0, -0.68, 0.03);
+      legPivotR.add(thighR, bootR);
+
+      fan.add(legPivotL, legPivotR);
+
+      // Puffer Parka Torso with Contrasting Chest Stripe & Collar
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.68, 0.34), coatMat);
+      torso.position.y = 1.10;
+      const chestStripe = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.16, 0.36), stripeMat);
+      chestStripe.position.y = 1.14;
+      const scarf = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.12, 0.36), stripeMat);
+      scarf.position.y = 1.46;
+      fan.add(torso, chestStripe, scarf);
+
+      // Low-Poly Head + Grizzlies Knit Beanie with Pom-Pom
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.30, 0.30), skinMat);
+      head.position.y = 1.66;
+      const beanieCuff = new THREE.Mesh(new THREE.BoxGeometry(0.33, 0.10, 0.33), stripeMat);
+      beanieCuff.position.y = 1.78;
+      const beanieCrown = new THREE.Mesh(new THREE.BoxGeometry(0.31, 0.14, 0.31), coatMat);
+      beanieCrown.position.y = 1.88;
+      const pomPom = new THREE.Mesh(new THREE.SphereGeometry(0.075, 6, 5), stripeMat);
+      pomPom.position.y = 1.98;
+      fan.add(head, beanieCuff, beanieCrown, pomPom);
+
+      // Articulated Left & Right Parka Arms + Charcoal Gloves
+      const armPivotL = new THREE.Group();
+      armPivotL.position.set(-0.35, 1.38, 0);
+      const sleeveL = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.50, 0.16), coatMat);
+      sleeveL.position.y = -0.24;
+      const gloveL = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.13, 0.15), darkCharcoal);
+      gloveL.position.y = -0.52;
+      armPivotL.add(sleeveL, gloveL);
+
+      const armPivotR = new THREE.Group();
+      armPivotR.position.set(0.35, 1.38, 0);
+      const sleeveR = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.50, 0.16), coatMat);
+      sleeveR.position.y = -0.24;
+      const gloveR = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.13, 0.15), darkCharcoal);
+      gloveR.position.y = -0.52;
+      armPivotR.add(sleeveR, gloveR);
+
+      fan.add(armPivotL, armPivotR);
+
+      fan.userData = { legPivotL, legPivotR, armPivotL, armPivotR };
+      return fan;
+    }
+
+    BLOCK_SLOTS.filter(s => s.side === 'NORTH').forEach((h, slotIdx) => {
+      const lotX = h.lotIndex * HOUSE_SPACING;
       const lotGroup = new THREE.Group();
       lotGroup.position.set(lotX, 0, 0);
       scene.add(lotGroup);
@@ -545,12 +1015,10 @@
       const roofMat = new THREE.MeshLambertMaterial({ color: h.roof });
       const doorMat = new THREE.MeshLambertMaterial({ color: h.door });
 
-      // --- A. 1990s MIDWEST TWO-STORY / GABLED SUBURBAN HOUSE ---
       const houseBody = new THREE.Mesh(new THREE.BoxGeometry(5.2, 3.1, 3.8), sidingMat);
       houseBody.position.set(0, 1.55, -2.2);
       lotGroup.add(houseBody);
 
-      // Pitched Gable Roof + Thick Snow Blanket on Roof
       const roofCone = new THREE.Mesh(new THREE.ConeGeometry(4.05, 1.85, 4), roofMat);
       roofCone.rotation.y = Math.PI / 4;
       roofCone.scale.set(1.05, 1, 0.82);
@@ -563,12 +1031,10 @@
       roofSnow.position.set(0, 4.08, -2.2);
       lotGroup.add(roofSnow);
 
-      // Brick Chimney with Snow Cap
       const chimney = new THREE.Mesh(new THREE.BoxGeometry(0.55, 1.5, 0.55), brickChimneyMat);
       chimney.position.set(1.65, 4.15, -2.5);
       lotGroup.add(chimney);
 
-      // Covered Front Porch & Steps
       const porchDeck = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.24, 1.15), trimMat);
       porchDeck.position.set(0, 0.12, 0.22);
       lotGroup.add(porchDeck);
@@ -587,10 +1053,10 @@
         lotGroup.add(col);
       });
 
-      // Front Entry Door + Wreath + Porch House Number ("01".."10")
       const doorPivot = new THREE.Group();
       doorPivot.position.set(-0.48, 0.24, -0.28);
       lotGroup.add(doorPivot);
+      doorPivotsBySlot[slotIdx] = doorPivot;
 
       const frontDoor = new THREE.Mesh(new THREE.BoxGeometry(0.96, 1.88, 0.10), doorMat);
       frontDoor.position.set(0.48, 0.94, 0);
@@ -610,7 +1076,6 @@
       numPlaque.position.set(0.86, 1.48, -0.27);
       lotGroup.add(numPlaque);
 
-      // Glowing Warm Living Room Picture Windows (Showing Christmas Tree Silhouette Glow!)
       const winGlassMat = new THREE.MeshBasicMaterial({ color: 0xffd685 });
       [-1.55, 1.55].forEach(wx => {
         const frame = new THREE.Mesh(new THREE.BoxGeometry(1.28, 1.18, 0.12), trimMat);
@@ -622,7 +1087,6 @@
         lotGroup.add(pane);
       });
 
-      // Multicolored Holiday Roofline Bulbs
       const bulbPalette = [0xff4d4d, 0x4dff79, 0x4db8ff, 0xffe04d];
       for (let b = -2.4; b <= 2.4; b += 0.48) {
         const bulb = new THREE.Mesh(
@@ -630,12 +1094,11 @@
           new THREE.MeshBasicMaterial({ color: bulbPalette[Math.abs(Math.round(b * 3)) % bulbPalette.length] })
         );
         bulb.position.set(b, 3.06, -0.26);
-        bulb.userData.phase = b * 1.4 + idx;
+        bulb.userData.phase = b * 1.4 + slotIdx;
         lotGroup.add(bulb);
         roofBulbs.push(bulb);
       }
 
-      // --- B. SNOW-SHOVELED FRONT WALKWAY & WHITE PICKET SIDEWALK GATE ---
       const frontWalk = new THREE.Mesh(
         new THREE.PlaneGeometry(1.15, 3.1),
         new THREE.MeshLambertMaterial({ map: sidewalkTex })
@@ -644,7 +1107,6 @@
       frontWalk.position.set(0, 0.015, 2.35);
       lotGroup.add(frontWalk);
 
-      // White Picket Fence & Open Gate Posts Framing the Sidewalk Entrance
       [-1.05, 1.05].forEach(gx => {
         const gatePost = new THREE.Mesh(new THREE.BoxGeometry(0.20, 1.05, 0.20), picketMat);
         gatePost.position.set(gx, 0.525, 3.55);
@@ -655,7 +1117,6 @@
         lotGroup.add(postCap);
       });
 
-      // Left & Right Picket Fence Rails
       [-2.35, 2.35].forEach(fx => {
         const rail = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.08, 0.06), picketMat);
         rail.position.set(fx, 0.72, 3.55);
@@ -667,7 +1128,7 @@
         }
       });
 
-      // --- C. CURBSIDE MAILBOX WITH MANAGER FIRST NAME + TEAM SUBNAME PLATE ---
+      // Clean Curbside Mailbox (no mailbox nameplate sign attached)
       const mailboxGroup = new THREE.Group();
       mailboxGroup.position.set(1.42, 0, 3.68);
       mailboxGroup.rotation.y = -0.22;
@@ -677,7 +1138,6 @@
       mbPost.position.y = 0.54;
       mailboxGroup.add(mbPost);
 
-      // Classic Rounded Suburban Mailbox Hood & Red Flag
       const mbMat = new THREE.MeshLambertMaterial({ color: h.boxColor });
       const mbBase = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.22, 0.52), mbMat);
       mbBase.position.set(0, 1.14, 0);
@@ -692,59 +1152,1312 @@
       mbSnow.position.set(0, 1.40, 0);
       mailboxGroup.add(mbSnow);
 
-      const redFlag = new THREE.Mesh(
-        new THREE.BoxGeometry(0.03, 0.22, 0.08),
-        new THREE.MeshLambertMaterial({ color: 0xd92626 })
-      );
+      const redFlag = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.22, 0.08), new THREE.MeshLambertMaterial({ color: 0xd92626 }));
       redFlag.position.set(0.18, 1.32, 0.08);
       mailboxGroup.add(redFlag);
 
-      // Large, Easy-to-Read Nametag Plaque Mounted Directly on Front of Mailbox Post
-      const plateTex = makeMailboxPlateTexture(h);
-      const plateBoard = new THREE.Mesh(
-        new THREE.BoxGeometry(0.84, 0.48, 0.05),
-        new THREE.MeshLambertMaterial({ color: 0x2b241d })
-      );
-      plateBoard.position.set(0, 0.78, 0.09);
-      mailboxGroup.add(plateBoard);
-
-      const plateFace = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.80, 0.45),
-        new THREE.MeshBasicMaterial({ map: plateTex })
-      );
-      plateFace.position.set(0, 0.78, 0.12);
-      mailboxGroup.add(plateFace);
-
-      // Generous Touch Hit-Boxes for House/Door and Mailbox
-      const houseHit = new THREE.Mesh(
-        new THREE.BoxGeometry(5.2, 3.6, 3.8),
-        new THREE.MeshBasicMaterial({ visible: false })
-      );
+      // Raycast Targets
+      const houseHit = new THREE.Mesh(new THREE.BoxGeometry(5.2, 3.6, 3.8), new THREE.MeshBasicMaterial({ visible: false }));
       houseHit.position.set(0, 1.8, -1.8);
-      houseHit.userData = { index: idx };
+      houseHit.userData = { slotIndex: slotIdx };
       lotGroup.add(houseHit);
       interactiveTargets.push(houseHit);
 
-      const mbHit = new THREE.Mesh(
-        new THREE.BoxGeometry(1.1, 1.6, 0.9),
-        new THREE.MeshBasicMaterial({ visible: false })
-      );
-      mbHit.position.set(0, 0.85, 0);
-      mbHit.userData = { index: idx };
+      const mbHit = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.5, 0.8), new THREE.MeshBasicMaterial({ visible: false }));
+      mbHit.position.set(0, 0.8, 0);
+      mbHit.userData = { slotIndex: slotIdx };
       mailboxGroup.add(mbHit);
       interactiveTargets.push(mbHit);
-
-      houseGroups.push({ lotGroup, doorPivot });
     });
+
+    /* =========================================================================
+       7. SOUTH SIDE OF GRIZDEN WAY (SLOTS 11 -> 20 ACROSS THE STREET)
+          11: Scenic Snowy Tree & Park Bench (lotIndex 9)
+          12: The Ashburn Tavern (lotIndex 8 -> room12.html)
+          13–18: GrizDen Stadium Set Back Behind Long Hall of Fame Promenade,
+                 Bronze Statues, Turnstiles & Printed Program Vendor (room13.html)
+          19–20: Unified Stadium Lot A — Tailgate Paradise (lotIndex 1..0)
+       ========================================================================= */
+
+    // --- SLOT 11 (Across from 10, lotIndex 9): Snowy Park Tree, Wrought Bench & Streetlamp ---
+    {
+      const lotX = 9 * HOUSE_SPACING;
+      const parkGrp = new THREE.Group();
+      parkGrp.position.set(lotX, 0, 16.4);
+      parkGrp.rotation.y = Math.PI;
+      scene.add(parkGrp);
+
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.30, 1.1, 8), postWoodMat);
+      trunk.position.set(-1.35, 0.55, -0.6);
+      parkGrp.add(trunk);
+
+      const pineMat = new THREE.MeshLambertMaterial({ color: 0x1a4f34, flatShading: true });
+      [
+        { r: 1.55, h: 1.3, y: 1.45 },
+        { r: 1.25, h: 1.15, y: 2.25 },
+        { r: 0.90, h: 1.00, y: 2.95 },
+        { r: 0.52, h: 0.80, y: 3.55 }
+      ].forEach(t => {
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(t.r, t.h, 8), pineMat);
+        cone.position.set(-1.35, t.y, -0.6);
+        parkGrp.add(cone);
+      });
+
+      const benchWood = new THREE.MeshLambertMaterial({ color: 0x5c381e });
+      const benchIron = new THREE.MeshLambertMaterial({ color: 0x1d2024 });
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.08, 0.52), benchWood);
+      seat.position.set(0.95, 0.48, 1.45);
+      const back = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.44, 0.07), benchWood);
+      back.position.set(0.95, 0.74, 1.22);
+      back.rotation.x = -0.18;
+      parkGrp.add(seat, back);
+
+      [-0.72, 0.72].forEach(lx => {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.48, 0.48), benchIron);
+        leg.position.set(0.95 + lx, 0.24, 1.45);
+        parkGrp.add(leg);
+      });
+
+      const lampPole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.11, 2.9, 8), benchIron);
+      lampPole.position.set(2.35, 1.45, 1.85);
+      const lampGlobe = new THREE.Mesh(
+        new THREE.SphereGeometry(0.22, 8, 8),
+        new THREE.MeshBasicMaterial({ color: 0xffe49c })
+      );
+      lampGlobe.position.set(2.35, 3.02, 1.85);
+      parkGrp.add(lampPole, lampGlobe);
+
+      const parkHit = new THREE.Mesh(new THREE.BoxGeometry(5.2, 3.8, 4.2), new THREE.MeshBasicMaterial({ visible: false }));
+      parkHit.position.set(0, 1.9, 0.5);
+      parkHit.userData = { slotIndex: 10 };
+      parkGrp.add(parkHit);
+      interactiveTargets.push(parkHit);
+    }
+
+    // --- SLOT 12 (Across from 09, lotIndex 8): THE ASHBURN TAVERN (room12.html) ---
+    {
+      const lotX = 8 * HOUSE_SPACING;
+      const tavernGrp = new THREE.Group();
+      tavernGrp.position.set(lotX, 0, 18.2);
+      tavernGrp.rotation.y = Math.PI;
+      scene.add(tavernGrp);
+
+      const pubBrickMat = new THREE.MeshLambertMaterial({ map: tavernBrickTex });
+      const pubTudorMat = new THREE.MeshLambertMaterial({ map: tudorUpperTex });
+      const darkTimberMat = new THREE.MeshLambertMaterial({ color: 0x2b1a10 });
+      const pubRoofMat = new THREE.MeshLambertMaterial({ color: 0x23262e });
+      const brassMat = new THREE.MeshLambertMaterial({ color: 0xd4a437 });
+
+      const lowerPub = new THREE.Mesh(new THREE.BoxGeometry(6.2, 2.25, 4.0), pubBrickMat);
+      lowerPub.position.set(0, 1.125, 0);
+      tavernGrp.add(lowerPub);
+
+      const upperPub = new THREE.Mesh(new THREE.BoxGeometry(6.45, 1.95, 4.25), pubTudorMat);
+      upperPub.position.set(0, 3.22, 0.08);
+      tavernGrp.add(upperPub);
+
+      const pubRoof = new THREE.Mesh(new THREE.ConeGeometry(4.85, 2.15, 4), pubRoofMat);
+      pubRoof.rotation.y = Math.PI / 4;
+      pubRoof.scale.set(1.08, 1, 0.78);
+      pubRoof.position.set(0, 5.25, 0.08);
+      tavernGrp.add(pubRoof);
+
+      const pubRoofSnow = new THREE.Mesh(new THREE.ConeGeometry(4.92, 2.16, 4), snowCapMat);
+      pubRoofSnow.rotation.y = Math.PI / 4;
+      pubRoofSnow.scale.set(1.08, 1, 0.78);
+      pubRoofSnow.position.set(0, 5.32, 0.08);
+      tavernGrp.add(pubRoofSnow);
+
+      const pubChimney = new THREE.Mesh(new THREE.BoxGeometry(0.68, 1.9, 0.68), pubBrickMat);
+      pubChimney.position.set(-2.2, 5.35, -0.5);
+      tavernGrp.add(pubChimney);
+
+      const awningBeam = new THREE.Mesh(new THREE.BoxGeometry(6.3, 0.22, 0.55), darkTimberMat);
+      awningBeam.position.set(0, 2.28, 2.15);
+      tavernGrp.add(awningBeam);
+
+      const pennantColors = [0xe06824, 0x132238, 0xf6c65b];
+      for (let px = -2.6; px <= 2.6; px += 0.44) {
+        const pennant = new THREE.Mesh(
+          new THREE.ConeGeometry(0.16, 0.36, 3),
+          new THREE.MeshBasicMaterial({ color: pennantColors[Math.abs(Math.round(px * 5)) % pennantColors.length] })
+        );
+        pennant.rotation.x = Math.PI;
+        pennant.position.set(px, 2.02, 2.38);
+        tavernGrp.add(pennant);
+      }
+
+      const pubDoorPivot = new THREE.Group();
+      pubDoorPivot.position.set(-0.52, 0.08, 2.02);
+      tavernGrp.add(pubDoorPivot);
+      doorPivotsBySlot[11] = pubDoorPivot;
+
+      const pubDoor = new THREE.Mesh(
+        new THREE.BoxGeometry(1.04, 1.96, 0.12),
+        new THREE.MeshLambertMaterial({ color: 0x5c2018 })
+      );
+      pubDoor.position.set(0.52, 0.98, 0);
+      pubDoorPivot.add(pubDoor);
+
+      const kickPlate = new THREE.Mesh(new THREE.PlaneGeometry(0.88, 0.22), brassMat);
+      kickPlate.position.set(0.52, 0.20, 0.07);
+      pubDoorPivot.add(kickPlate);
+
+      const pubWreath = new THREE.Mesh(
+        new THREE.TorusGeometry(0.22, 0.06, 6, 12),
+        new THREE.MeshLambertMaterial({ color: 0x1b5e34 })
+      );
+      pubWreath.position.set(0.52, 1.38, 0.08);
+      pubDoorPivot.add(pubWreath);
+
+      const pubGlassMat = new THREE.MeshBasicMaterial({ color: 0xffb957 });
+      [-1.85, 1.85].forEach((wx, wi) => {
+        const bayFrame = new THREE.Mesh(new THREE.BoxGeometry(1.52, 1.25, 0.28), darkTimberMat);
+        bayFrame.position.set(wx, 1.22, 2.05);
+        const bayPane = new THREE.Mesh(new THREE.PlaneGeometry(1.32, 1.04), pubGlassMat);
+        bayPane.position.set(wx, 1.22, 2.20);
+        const neonCrest = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.45, 0.30),
+          new THREE.MeshBasicMaterial({ color: wi === 0 ? 0xe06824 : 0x12AEA2 })
+        );
+        neonCrest.position.set(wx, 1.32, 2.21);
+        tavernGrp.add(bayFrame, bayPane, neonCrest);
+      });
+
+      // Physical 3D Polygon Hanging Tavern Sign Installed on Wrought-Iron Brackets & Chains
+      const signIronMat = new THREE.MeshLambertMaterial({ color: 0x171a20 });
+      const signOakBoardMat = new THREE.MeshLambertMaterial({ color: 0x24160e });
+      const signFrameTrimMat = new THREE.MeshLambertMaterial({ color: 0x4a2c18 });
+
+      [-1.25, 1.25].forEach(bx => {
+        // Wall-mounted iron escutcheon plate bolted onto the Tudor facade
+        const wallPlate = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.52, 0.08), signIronMat);
+        wallPlate.position.set(bx, 3.42, 2.22);
+        // Projecting wrought-iron gallows arm
+        const ironArm = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.09, 0.68), signIronMat);
+        ironArm.position.set(bx, 3.55, 2.52);
+        // Diagonal wrought-iron brace strut under the arm
+        const ironBrace = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.52), signIronMat);
+        ironBrace.position.set(bx, 3.36, 2.40);
+        ironBrace.rotation.x = -0.62;
+        // Front iron finial spear tip
+        const finial = new THREE.Mesh(new THREE.SphereGeometry(0.075, 6, 6), brassMat);
+        finial.position.set(bx, 3.55, 2.88);
+        tavernGrp.add(wallPlate, ironArm, ironBrace, finial);
+      });
+
+      // Pivoting Hanging Wooden Sign Assembly Suspended from Chains
+      ashburnSignPivot = new THREE.Group();
+      ashburnSignPivot.position.set(0, 3.52, 2.68);
+      tavernGrp.add(ashburnSignPivot);
+
+      [-1.25, 1.25].forEach(cx => {
+        const chainUpper = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.24, 6), signIronMat);
+        chainUpper.position.set(cx, -0.12, 0);
+        const eyeRing = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.018, 5, 8), brassMat);
+        eyeRing.position.set(cx, -0.23, 0);
+        ashburnSignPivot.add(chainUpper, eyeRing);
+      });
+
+      // Sculpted Multi-Piece 3D Oak Hanging Signboard
+      const signCore = new THREE.Mesh(new THREE.BoxGeometry(3.26, 0.84, 0.14), signOakBoardMat);
+      signCore.position.set(0, -0.68, 0);
+      ashburnSignPivot.add(signCore);
+
+      // Raised Beveled Timber Perimeter Frame Rails & Pitched Pediment Cap
+      const topRail = new THREE.Mesh(new THREE.BoxGeometry(3.42, 0.11, 0.20), signFrameTrimMat);
+      topRail.position.set(0, -0.25, 0);
+      const botRail = new THREE.Mesh(new THREE.BoxGeometry(3.42, 0.11, 0.20), signFrameTrimMat);
+      botRail.position.set(0, -1.11, 0);
+      const leftRail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.86, 0.19), signFrameTrimMat);
+      leftRail.position.set(-1.62, -0.68, 0);
+      const rightRail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.86, 0.19), signFrameTrimMat);
+      rightRail.position.set(1.62, -0.68, 0);
+      const signSnowStrip = new THREE.Mesh(new THREE.BoxGeometry(3.38, 0.04, 0.18), snowCapMat);
+      signSnowStrip.position.set(0, -0.18, 0);
+      ashburnSignPivot.add(topRail, botRail, leftRail, rightRail, signSnowStrip);
+
+      // Brass Corner Plates on the Hanging Tavern Sign
+      [[-1.56, -0.30], [1.56, -0.30], [-1.56, -1.06], [1.56, -1.06]].forEach(([kx, ky]) => {
+        const cornerBrass = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 0.21), brassMat);
+        cornerBrass.position.set(kx, ky, 0);
+        ashburnSignPivot.add(cornerBrass);
+      });
+
+      // Extruded 3D Polygon Block Letters ("THE ASHBURN") Mounted in Relief on the Board
+      const ashburnLetters3D = createPolygonText3D('THE ASHBURN', {
+        unit: 0.045,
+        depth: 0.07,
+        gap: 0.82,
+        frontColor: 0xf6c65b,
+        topColor: 0xfff0c2,
+        sideColor: 0x7a5314
+      });
+      ashburnLetters3D.position.set(0, -0.68, 0.09);
+      ashburnSignPivot.add(ashburnLetters3D);
+
+      const pubWalk = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.6, 3.6),
+        new THREE.MeshLambertMaterial({ map: sidewalkTex })
+      );
+      pubWalk.rotation.x = -Math.PI / 2;
+      pubWalk.position.set(0, 0.016, 3.8);
+      tavernGrp.add(pubWalk);
+
+      const tavernHit = new THREE.Mesh(new THREE.BoxGeometry(6.5, 5.0, 4.8), new THREE.MeshBasicMaterial({ visible: false }));
+      tavernHit.position.set(0, 2.5, 0.5);
+      tavernHit.userData = { slotIndex: 11 };
+      tavernGrp.add(tavernHit);
+      interactiveTargets.push(tavernHit);
+    }
+
+    // --- SLOTS 13–18 (Across from 08..03, lotIndex 7..2): SET-BACK GRIZDEN STADIUM & HALL OF FAME PROMENADE ---
+    {
+      const stadiumCenterX = 4.5 * HOUSE_SPACING;
+      const stadiumSpanW = 6.2 * HOUSE_SPACING;
+
+      const brickBowlMat = new THREE.MeshLambertMaterial({ map: stadiumBrickTex });
+      const limestoneMat = new THREE.MeshLambertMaterial({ color: 0xd8ccb8 });
+      const limestoneDarkMat = new THREE.MeshLambertMaterial({ color: 0xb0a18a });
+      const concreteMat = new THREE.MeshLambertMaterial({ map: stadiumConcreteTex });
+      const steelTrussMat = new THREE.MeshLambertMaterial({ color: 0x2c333d });
+      const ironMat = new THREE.MeshLambertMaterial({ color: 0x161a20 });
+      // Deep shadow materials implying recessed concourse gaps & spacing between pillars (no windows)
+      const deepGapVoidMat = new THREE.MeshBasicMaterial({ color: 0x0b0708 });
+      const shadedBrickRecessMat = new THREE.MeshLambertMaterial({ color: 0x29110d });
+      const bronzeMat = new THREE.MeshLambertMaterial({ color: 0x6e4e2a });
+      const bronzeHighlightMat = new THREE.MeshLambertMaterial({ color: 0x8c6435 });
+      const grizzliesOrangeMat = new THREE.MeshLambertMaterial({ color: 0xc4551d });
+
+      /* -----------------------------------------------------------------------
+         A. LONG ENTRANCE ATRIUM WALKWAY / HALL OF FAME PROMENADE (Z = 12.9 -> 37.5)
+         ----------------------------------------------------------------------- */
+      const plazaGrp = new THREE.Group();
+      plazaGrp.position.set(stadiumCenterX, 0, 0);
+      scene.add(plazaGrp);
+
+      // Wide Herringbone Brick Promenade Carpet leading from South Sidewalk to Turnstiles
+      const mainPromenade = new THREE.Mesh(
+        new THREE.PlaneGeometry(18.5, 25.0),
+        new THREE.MeshLambertMaterial({ map: promenadeBrickTex })
+      );
+      mainPromenade.rotation.x = -Math.PI / 2;
+      mainPromenade.position.set(0, 0.018, 25.3);
+      plazaGrp.add(mainPromenade);
+
+      // Limestone Curbing Framing the Promenade
+      [-9.35, 9.35].forEach(bx => {
+        const curb = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.14, 25.0), limestoneMat);
+        curb.position.set(bx, 0.07, 25.3);
+        plazaGrp.add(curb);
+      });
+
+      // Forecourt Apron widening in front of the Stadium Turnstiles & Concourse
+      const forecourtApron = new THREE.Mesh(
+        new THREE.PlaneGeometry(46.0, 9.5),
+        new THREE.MeshLambertMaterial({ map: promenadeBrickTex })
+      );
+      forecourtApron.rotation.x = -Math.PI / 2;
+      forecourtApron.position.set(0, 0.017, 34.2);
+      plazaGrp.add(forecourtApron);
+
+      // Sidewalk-Edge Wrought-Iron & Brick Perimeter Fence along outer stadium wings (Slots 13–14 & 17–18)
+      // Leaves a grand 18.5m open plaza entrance across centre Slots 15 & 16!
+      [
+        { startX: -27.5, endX: -9.5 },
+        { startX: 9.5,   endX: 27.5 }
+      ].forEach(span => {
+        const spanLen = span.endX - span.startX;
+        const midX = (span.startX + span.endX) * 0.5;
+
+        const lowBrickWall = new THREE.Mesh(new THREE.BoxGeometry(spanLen, 0.55, 0.42), brickBowlMat);
+        lowBrickWall.position.set(midX, 0.275, 13.35);
+        const wallCap = new THREE.Mesh(new THREE.BoxGeometry(spanLen + 0.1, 0.10, 0.50), limestoneMat);
+        wallCap.position.set(midX, 0.58, 13.35);
+        const topIronRail = new THREE.Mesh(new THREE.BoxGeometry(spanLen, 0.07, 0.08), ironMat);
+        topIronRail.position.set(midX, 1.55, 13.35);
+        plazaGrp.add(lowBrickWall, wallCap, topIronRail);
+
+        for (let px = span.startX; px <= span.endX; px += 4.5) {
+          const pier = new THREE.Mesh(new THREE.BoxGeometry(0.68, 1.85, 0.68), brickBowlMat);
+          pier.position.set(px, 0.925, 13.35);
+          const pierCap = new THREE.Mesh(new THREE.BoxGeometry(0.80, 0.16, 0.80), limestoneMat);
+          pierCap.position.set(px, 1.92, 13.35);
+          plazaGrp.add(pier, pierCap);
+        }
+
+        for (let fx = span.startX + 0.4; fx < span.endX; fx += 0.45) {
+          const picket = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.96, 0.05), ironMat);
+          picket.position.set(fx, 1.08, 13.35);
+          plazaGrp.add(picket);
+        }
+      });
+
+      // Twin Entry Brick & Limestone Pylons at the Sidewalk Mouth of the Promenade (Z = 13.35)
+      [-9.5, 9.5].forEach(px => {
+        const entryPylon = new THREE.Mesh(new THREE.BoxGeometry(1.25, 2.85, 1.25), brickBowlMat);
+        entryPylon.position.set(px, 1.425, 13.35);
+        const pylonCap = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.26, 1.45), limestoneMat);
+        pylonCap.position.set(px, 2.98, 13.35);
+        const globe = new THREE.Mesh(
+          new THREE.SphereGeometry(0.30, 8, 8),
+          new THREE.MeshBasicMaterial({ color: 0xffe6a3 })
+        );
+        globe.position.set(px, 3.35, 13.35);
+        plazaGrp.add(entryPylon, pylonCap, globe);
+      });
+
+      // Helper to build Low-Poly Bronze Statues of Grizzlies Greats & Hall of Famers
+      function createBronzeLegendStatue(poseType) {
+        const statue = new THREE.Group();
+
+        // Stepped Limestone & Brick Hall of Fame Pedestal
+        const step1 = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.22, 1.75), limestoneDarkMat);
+        step1.position.y = 0.11;
+        const pedBrick = new THREE.Mesh(new THREE.BoxGeometry(1.32, 1.15, 1.32), brickBowlMat);
+        pedBrick.position.y = 0.79;
+        const pedCrown = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.18, 1.48), limestoneMat);
+        pedCrown.position.y = 1.45;
+        // Engraved Bronze HOF Plaque facing the walkway
+        const plaque = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.42, 0.06), bronzeHighlightMat);
+        plaque.position.set(0, 0.84, -0.68);
+        statue.add(step1, pedBrick, pedCrown, plaque);
+
+        // Bronze Base Plinth
+        const plinth = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.12, 1.05), bronzeMat);
+        plinth.position.y = 1.60;
+        statue.add(plinth);
+
+        // Heroic Low-Poly Bronze Football Legend Figure
+        const fig = new THREE.Group();
+        fig.position.y = 1.66;
+        statue.add(fig);
+
+        // Legs in athletic stride
+        const legL = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.72, 0.22), bronzeMat);
+        legL.position.set(-0.18, 0.36, -0.10);
+        legL.rotation.x = 0.24;
+        const legR = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.72, 0.22), bronzeMat);
+        legR.position.set(0.18, 0.36, 0.12);
+        legR.rotation.x = -0.26;
+        fig.add(legL, legR);
+
+        // Broad Shouldered Pads & Jersey Torso
+        const torso = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.68, 0.34), bronzeHighlightMat);
+        torso.position.set(0, 0.98, 0);
+        fig.add(torso);
+
+        // Classic Leatherhead / Vintage Gridiron Helmet Head
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.21, 8, 7), bronzeHighlightMat);
+        head.position.set(0, 1.50, -0.02);
+        fig.add(head);
+
+        if (poseType === 'QB') {
+          // Quarterback poised to launch a pass downfield
+          const armThrow = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.56, 0.16), bronzeMat);
+          armThrow.position.set(0.38, 1.32, 0.14);
+          armThrow.rotation.z = -0.45;
+          armThrow.rotation.x = -0.5;
+          const ball = new THREE.Mesh(new THREE.SphereGeometry(0.11, 6, 6), bronzeHighlightMat);
+          ball.scale.set(0.75, 1.3, 0.75);
+          ball.position.set(0.50, 1.58, 0.22);
+          const armLead = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.50, 0.16), bronzeMat);
+          armLead.position.set(-0.38, 1.05, -0.18);
+          armLead.rotation.x = 0.65;
+          fig.add(armThrow, ball, armLead);
+        } else if (poseType === 'COACH') {
+          // Legendary 1950s Midwest Coach in Fedora & Long Trenchcoat holding rolled playbook
+          torso.scale.set(0.95, 1.28, 1.05);
+          torso.position.y = 0.88;
+          const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.05, 10), bronzeMat);
+          brim.position.set(0, 1.58, -0.02);
+          const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.21, 0.18, 10), bronzeHighlightMat);
+          crown.position.set(0, 1.68, -0.02);
+          const armPoint = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.58, 0.16), bronzeMat);
+          armPoint.position.set(0.36, 1.12, -0.24);
+          armPoint.rotation.x = 1.15;
+          fig.add(brim, crown, armPoint);
+        } else {
+          // Classic Running Back stiff-arm stride with tucked pigskin
+          const armStiff = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.60, 0.16), bronzeMat);
+          armStiff.position.set(-0.42, 1.14, -0.26);
+          armStiff.rotation.x = 1.32;
+          const armTuck = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.46, 0.16), bronzeMat);
+          armTuck.position.set(0.34, 0.98, -0.06);
+          armTuck.rotation.z = 0.35;
+          const tuckedBall = new THREE.Mesh(new THREE.SphereGeometry(0.11, 6, 6), bronzeHighlightMat);
+          tuckedBall.scale.set(0.75, 1.25, 0.75);
+          tuckedBall.position.set(0.28, 0.96, -0.16);
+          fig.add(armStiff, armTuck, tuckedBall);
+        }
+
+        return statue;
+      }
+
+      // Colonnade of Hall of Fame Bronze Statues lining the Promenade
+      const statueSpecs = [
+        { x: -6.4, z: 17.5, rotY: 0.45,  pose: 'RB' },
+        { x:  6.4, z: 17.5, rotY: -0.45, pose: 'QB' },
+        { x: -6.4, z: 23.6, rotY: 0.40,  pose: 'COACH' },
+        { x:  6.4, z: 23.6, rotY: -0.40, pose: 'RB' },
+        { x:  0.0, z: 27.8, rotY: 0.0,   pose: 'QB' } // Centerpiece Legend Monument before the Turnstiles
+      ];
+
+      statueSpecs.forEach(sp => {
+        const st = createBronzeLegendStatue(sp.pose);
+        st.position.set(sp.x, 0, sp.z);
+        st.rotation.y = sp.rotY;
+        plazaGrp.add(st);
+      });
+
+      // Vintage Cast-Iron Promenade Lampposts Lining Both Sides of the Walkway
+      [16.0, 21.5, 27.0, 32.2].forEach(lz => {
+        [-8.6, 8.6].forEach(lx => {
+          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.13, 3.3, 8), ironMat);
+          post.position.set(lx, 1.65, lz);
+          const globe = new THREE.Mesh(
+            new THREE.SphereGeometry(0.24, 8, 8),
+            new THREE.MeshBasicMaterial({ color: 0xffe49c })
+          );
+          globe.position.set(lx, 3.42, lz);
+          plazaGrp.add(post, globe);
+        });
+      });
+
+      /* -----------------------------------------------------------------------
+         B. PRE-CORPORATE PRINTED PROGRAM VENDOR & IRON TURNSTILE ROW (Z = 33.4 -> 35.8)
+         ----------------------------------------------------------------------- */
+      // Nostalgic Game-Day Printed Program Vendor Cart & Bundled-Up Hawker
+      const vendorGrp = new THREE.Group();
+      vendorGrp.position.set(-4.3, 0, 33.2);
+      vendorGrp.rotation.y = 0.25;
+      plazaGrp.add(vendorGrp);
+
+      const cartBody = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.95, 1.05), postWoodMat);
+      cartBody.position.y = 0.55;
+      vendorGrp.add(cartBody);
+
+      const progSignTex = makeBannerTexture('#7a281d', '#f6c65b', 'PROGRAMS', 'OFFICIAL GAME DAY', 56, 24);
+      const cartFrontSign = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.58, 0.58),
+        new THREE.MeshBasicMaterial({ map: progSignTex })
+      );
+      cartFrontSign.position.set(0, 0.58, -0.54);
+      cartFrontSign.rotation.y = Math.PI;
+      vendorGrp.add(cartFrontSign);
+
+      // Striped Canvas Canopy over the Program Cart
+      [-0.78, 0.78].forEach(cx => {
+        [-0.44, 0.44].forEach(cz => {
+          const pole = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.25, 0.06), ironMat);
+          pole.position.set(cx, 1.60, cz);
+          vendorGrp.add(pole);
+        });
+      });
+      const canopy = new THREE.Mesh(new THREE.BoxGeometry(1.95, 0.18, 1.25), grizzliesOrangeMat);
+      canopy.position.y = 2.26;
+      const canopySnow = new THREE.Mesh(new THREE.BoxGeometry(1.98, 0.06, 1.28), snowCapMat);
+      canopySnow.position.y = 2.38;
+      vendorGrp.add(canopy, canopySnow);
+
+      // Stacks of Printed Paper Game Programs on the Counter
+      [-0.45, 0.0, 0.45].forEach(sx => {
+        const stack = new THREE.Mesh(
+          new THREE.BoxGeometry(0.32, 0.18, 0.40),
+          new THREE.MeshLambertMaterial({ color: 0xf5ebd6 })
+        );
+        stack.position.set(sx, 1.12, -0.12);
+        const cover = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.03, 0.38), grizzliesOrangeMat);
+        cover.position.set(sx, 1.22, -0.12);
+        vendorGrp.add(stack, cover);
+      });
+
+      // Low-Poly Program Vendor Figure holding up a printed program
+      const hawker = new THREE.Group();
+      hawker.position.set(1.25, 0, -0.25);
+      vendorGrp.add(hawker);
+
+      const hLegs = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.72, 0.26), new THREE.MeshLambertMaterial({ color: 0x24344d }));
+      hLegs.position.y = 0.36;
+      const hCoat = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.68, 0.34), grizzliesOrangeMat);
+      hCoat.position.y = 1.04;
+      const hHead = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 7), new THREE.MeshLambertMaterial({ color: 0xebbe9b }));
+      hHead.position.y = 1.54;
+      const hBeanie = new THREE.Mesh(new THREE.SphereGeometry(0.19, 8, 6, 0, Math.PI * 2, 0, Math.PI * 0.58), new THREE.MeshLambertMaterial({ color: 0x132238 }));
+      hBeanie.position.y = 1.57;
+      const hArmUp = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.52, 0.15), grizzliesOrangeMat);
+      hArmUp.position.set(-0.34, 1.38, -0.12);
+      hArmUp.rotation.z = 0.45;
+      const heldProgram = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.32, 0.04), new THREE.MeshBasicMaterial({ color: 0xf6c65b }));
+      heldProgram.position.set(-0.50, 1.68, -0.16);
+      hawker.add(hLegs, hCoat, hHead, hBeanie, hArmUp, heldProgram);
+
+      // Row of Classic Waist-High Mechanical Iron Turnstiles at Z = 35.4
+      const brushedSteelMat = new THREE.MeshLambertMaterial({ color: 0xaab3bf });
+      for (let tx = -6.0; tx <= 6.0; tx += 1.5) {
+        const tsBox = new THREE.Mesh(new THREE.BoxGeometry(0.32, 1.02, 0.78), ironMat);
+        tsBox.position.set(tx, 0.51, 35.4);
+        const tsTop = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.08, 0.82), brushedSteelMat);
+        tsTop.position.set(tx, 1.05, 35.4);
+        plazaGrp.add(tsBox, tsTop);
+
+        if (tx < 6.0) {
+          // 3-Arm Mechanical Turnstile Rotor Bars
+          const bar1 = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.92, 6), brushedSteelMat);
+          bar1.rotation.z = Math.PI / 2;
+          bar1.position.set(tx + 0.62, 0.82, 35.4);
+          const bar2 = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.85, 6), brushedSteelMat);
+          bar2.rotation.z = 1.05;
+          bar2.rotation.x = 0.45;
+          bar2.position.set(tx + 0.58, 0.66, 35.25);
+          plazaGrp.add(bar1, bar2);
+        }
+      }
+
+      // Classic Brick Ticket Booth Kiosks Flanking the Turnstile Array
+      [-7.8, 7.8].forEach(bx => {
+        const booth = new THREE.Mesh(new THREE.BoxGeometry(1.85, 2.35, 1.65), brickBowlMat);
+        booth.position.set(bx, 1.175, 35.4);
+        const boothGlass = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 0.85), new THREE.MeshBasicMaterial({ color: 0xffe094 }));
+        boothGlass.position.set(bx, 1.38, 34.56);
+        boothGlass.rotation.y = Math.PI;
+        const boothRoof = new THREE.Mesh(new THREE.BoxGeometry(2.10, 0.22, 1.90), limestoneMat);
+        boothRoof.position.set(bx, 2.46, 35.4);
+        plazaGrp.add(booth, boothGlass, boothRoof);
+      });
+
+      /* -----------------------------------------------------------------------
+         C. TWO-LAYER SET-BACK OPEN-ROOF BRICK SET-PILLAR BOWL STADIUM (Z = 41.2)
+            - Deep shaded concourse spacing/gaps between pillars (zero windows)
+            - Single-layer end sections (no extended upper layer on ends)
+            - Upward brick mid/central bowl with clear middle fan gate entrance
+            - 3D polygon block text "GrizDen Stadium" mounted above middle gate
+         ----------------------------------------------------------------------- */
+      const stadiumGrp = new THREE.Group();
+      stadiumGrp.position.set(stadiumCenterX, 0, 41.2);
+      stadiumGrp.rotation.y = Math.PI; // Facing North down the Promenade toward GrizDen Way
+      scene.add(stadiumGrp);
+
+      const bowlSegments = 18;
+      const bowlRadiusX = stadiumSpanW * 0.55;
+      const bowlDepthZ = 6.4;
+
+      for (let s = 0; s < bowlSegments; s++) {
+        const t0 = s / bowlSegments;
+        const t1 = (s + 1) / bowlSegments;
+        const a0 = (t0 - 0.5) * Math.PI * 0.78;
+        const a1 = (t1 - 0.5) * Math.PI * 0.78;
+        const aMid = (a0 + a1) * 0.5;
+
+        const x0 = Math.sin(a0) * bowlRadiusX;
+        const z0 = (Math.cos(a0) - 0.65) * bowlDepthZ;
+        const x1 = Math.sin(a1) * bowlRadiusX;
+        const z1 = (Math.cos(a1) - 0.65) * bowlDepthZ;
+
+        const segW = Math.hypot(x1 - x0, z1 - z0) + 0.26;
+        const segX = (x0 + x1) * 0.5;
+        const segZ = (z0 + z1) * 0.5;
+        const segRotY = -aMid;
+
+        const isCenterGateBay = (s === 8 || s === 9);
+        const isMidCentralBowl = (s >= 4 && s <= 13);
+
+        // 1. LAYER 1: Deeply Recessed Dark Shadow Core Behind Pillars (implies open concourse spacing/gaps)
+        if (!isCenterGateBay) {
+          const shadowVoid = new THREE.Mesh(new THREE.BoxGeometry(segW, 5.5, 1.8), deepGapVoidMat);
+          shadowVoid.position.set(
+            segX - Math.sin(aMid) * 0.45,
+            2.75,
+            segZ - Math.cos(aMid) * 0.45
+          );
+          shadowVoid.rotation.y = segRotY;
+          stadiumGrp.add(shadowVoid);
+
+          // Shaded Inner Brick Arch Spandrel Header Bridging Between Pillars
+          const archHeader = new THREE.Mesh(new THREE.BoxGeometry(segW + 0.12, 1.15, 2.2), brickBowlMat);
+          archHeader.position.set(
+            segX + Math.sin(aMid) * 0.65,
+            5.85,
+            segZ + Math.cos(aMid) * 0.65
+          );
+          archHeader.rotation.y = segRotY;
+          stadiumGrp.add(archHeader);
+
+          // Darker Shaded Soffit Under-Arch Lip Accentuating Depth Between Pillars
+          const archShadowLip = new THREE.Mesh(new THREE.BoxGeometry(segW * 0.84, 0.48, 1.95), shadedBrickRecessMat);
+          archShadowLip.position.set(
+            segX + Math.sin(aMid) * 0.52,
+            5.08,
+            segZ + Math.cos(aMid) * 0.52
+          );
+          archShadowLip.rotation.y = segRotY;
+          stadiumGrp.add(archShadowLip);
+        }
+
+        // 2. Standing Colosseum-Style Brick & Limestone Set-Pillars Proud of the Shaded Gaps
+        if (s !== 9) {
+          const pillarGroup = new THREE.Group();
+          pillarGroup.position.set(
+            x0 + Math.sin(a0) * 1.45,
+            0,
+            z0 + Math.cos(a0) * 1.45
+          );
+          pillarGroup.rotation.y = -a0;
+          stadiumGrp.add(pillarGroup);
+
+          const pillarH = isMidCentralBowl ? 6.4 : 6.0;
+          const plinth = new THREE.Mesh(new THREE.BoxGeometry(1.22, 1.2, 1.45), limestoneDarkMat);
+          plinth.position.y = 0.60;
+          const shaft = new THREE.Mesh(new THREE.BoxGeometry(0.98, pillarH - 0.8, 1.32), brickBowlMat);
+          shaft.position.y = 0.8 + (pillarH - 0.8) * 0.5;
+          const pilaster = new THREE.Mesh(new THREE.BoxGeometry(0.46, pillarH - 1.0, 1.42), limestoneMat);
+          pilaster.position.y = 0.8 + (pillarH - 0.8) * 0.5;
+          const capital = new THREE.Mesh(new THREE.BoxGeometry(1.30, 0.42, 1.52), limestoneMat);
+          capital.position.y = pillarH + 0.21;
+          pillarGroup.add(plinth, shaft, pilaster, capital);
+        }
+
+        // Lower Tier Limestone Belt Course Across All Bays (Except Direct Center Gate Opening)
+        if (!isCenterGateBay) {
+          const lowerBelt = new THREE.Mesh(new THREE.BoxGeometry(segW + 0.22, 0.34, 2.55), limestoneMat);
+          lowerBelt.position.set(
+            segX + Math.sin(aMid) * 0.72,
+            6.58,
+            segZ + Math.cos(aMid) * 0.72
+          );
+          lowerBelt.rotation.y = segRotY;
+          stadiumGrp.add(lowerBelt);
+        }
+
+        // 3. SINGLE-LAYER END SECTIONS (s < 4 || s > 13): Cap cleanly at Layer 1 with no upper tier
+        if (!isMidCentralBowl) {
+          const endParapet = new THREE.Mesh(new THREE.BoxGeometry(segW + 0.20, 0.65, 2.3), brickBowlMat);
+          endParapet.position.set(
+            segX + Math.sin(aMid) * 0.68,
+            7.08,
+            segZ + Math.cos(aMid) * 0.68
+          );
+          endParapet.rotation.y = segRotY;
+
+          const endCap = new THREE.Mesh(new THREE.BoxGeometry(segW + 0.28, 0.26, 2.5), limestoneMat);
+          endCap.position.set(
+            segX + Math.sin(aMid) * 0.68,
+            7.52,
+            segZ + Math.cos(aMid) * 0.68
+          );
+          endCap.rotation.y = segRotY;
+
+          const endSnow = new THREE.Mesh(new THREE.BoxGeometry(segW + 0.30, 0.12, 2.52), snowCapMat);
+          endSnow.position.set(
+            segX + Math.sin(aMid) * 0.68,
+            7.71,
+            segZ + Math.cos(aMid) * 0.68
+          );
+          endSnow.rotation.y = segRotY;
+          stadiumGrp.add(endParapet, endCap, endSnow);
+        } else {
+          // 4. LAYER 2: MID/CENTRAL FIELD-LENGTH UPWARD BRICK BOWL WALL (Two-Layer Bowl Profile)
+          const upperWallH = 3.35;
+          const upperWallY = 6.75 + upperWallH * 0.5;
+
+          const upperBrickWall = new THREE.Mesh(new THREE.BoxGeometry(segW + 0.18, upperWallH, 2.4), brickBowlMat);
+          upperBrickWall.position.set(
+            segX + Math.sin(aMid) * 0.45,
+            upperWallY,
+            segZ + Math.cos(aMid) * 0.45
+          );
+          upperBrickWall.rotation.y = segRotY;
+          stadiumGrp.add(upperBrickWall);
+
+          // Recessed Shaded Brick Blind-Arch Panels Along Layer 2 (Pure Masonry Relief, No Windows)
+          if (!isCenterGateBay) {
+            const blindPanel = new THREE.Mesh(new THREE.BoxGeometry(segW * 0.64, 2.05, 0.24), shadedBrickRecessMat);
+            blindPanel.position.set(
+              segX + Math.sin(aMid) * 1.56,
+              upperWallY - 0.05,
+              segZ + Math.cos(aMid) * 1.56
+            );
+            blindPanel.rotation.y = segRotY;
+            stadiumGrp.add(blindPanel);
+          }
+
+          // Brick Rib Pilasters Dividing Layer 2 Bays
+          const upperRib = new THREE.Mesh(new THREE.BoxGeometry(0.72, upperWallH + 0.1, 0.55), brickBowlMat);
+          upperRib.position.set(
+            x0 + Math.sin(a0) * 1.48,
+            upperWallY,
+            z0 + Math.cos(a0) * 1.48
+          );
+          upperRib.rotation.y = -a0;
+          stadiumGrp.add(upperRib);
+
+          // Layer 2 Limestone Crown Cornice & Winter Snow Cap (Tops out cleanly around y = 10.4m)
+          const midCornice = new THREE.Mesh(new THREE.BoxGeometry(segW + 0.32, 0.36, 2.75), limestoneMat);
+          midCornice.position.set(
+            segX + Math.sin(aMid) * 0.48,
+            10.28,
+            segZ + Math.cos(aMid) * 0.48
+          );
+          midCornice.rotation.y = segRotY;
+
+          const midSnow = new THREE.Mesh(new THREE.BoxGeometry(segW + 0.35, 0.14, 2.78), snowCapMat);
+          midSnow.position.set(
+            segX + Math.sin(aMid) * 0.48,
+            10.53,
+            segZ + Math.cos(aMid) * 0.48
+          );
+          midSnow.rotation.y = segRotY;
+          stadiumGrp.add(midCornice, midSnow);
+        }
+      }
+
+      // Closing Eastmost Set-Pillar on Final Segment Edge
+      {
+        const aEnd = 0.5 * Math.PI * 0.78;
+        const xEnd = Math.sin(aEnd) * bowlRadiusX;
+        const zEnd = (Math.cos(aEnd) - 0.65) * bowlDepthZ;
+        const endPillar = new THREE.Group();
+        endPillar.position.set(xEnd + Math.sin(aEnd) * 1.45, 0, zEnd + Math.cos(aEnd) * 1.45);
+        endPillar.rotation.y = -aEnd;
+        const plinth = new THREE.Mesh(new THREE.BoxGeometry(1.22, 1.2, 1.45), limestoneDarkMat);
+        plinth.position.y = 0.60;
+        const shaft = new THREE.Mesh(new THREE.BoxGeometry(0.98, 5.2, 1.32), brickBowlMat);
+        shaft.position.y = 3.4;
+        const capital = new THREE.Mesh(new THREE.BoxGeometry(1.30, 0.42, 1.52), limestoneMat);
+        capital.position.y = 6.21;
+        endPillar.add(plinth, shaft, capital);
+        stadiumGrp.add(endPillar);
+      }
+
+      // Grounded Two-Layer Interior Open-Air Bowl Seating Drum
+      const innerBowlDrum = new THREE.Mesh(new THREE.CylinderGeometry(28.5, 21.5, 9.2, 22, 1, true), concreteMat);
+      innerBowlDrum.position.set(0, 4.7, -8.5);
+      stadiumGrp.add(innerBowlDrum);
+
+      // Four Proportional Classic Lattice Stadium Light Standards Above the Two-Layer Bowl
+      [-21.0, -8.5, 8.5, 21.0].forEach(lx => {
+        const towerMast = new THREE.Mesh(new THREE.BoxGeometry(0.45, 4.2, 0.45), steelTrussMat);
+        towerMast.position.set(lx, 11.8, -1.6);
+        const crossArm = new THREE.Mesh(new THREE.BoxGeometry(3.1, 0.24, 0.36), limestoneDarkMat);
+        crossArm.position.set(lx, 13.85, -1.45);
+        const lightBank = new THREE.Mesh(
+          new THREE.BoxGeometry(2.9, 1.35, 0.30),
+          new THREE.MeshBasicMaterial({ color: 0xfff8de })
+        );
+        lightBank.position.set(lx, 14.65, -1.35);
+        stadiumGrp.add(towerMast, crossArm, lightBank);
+      });
+
+      // 5. CLEAR MIDDLE FAN GATE ENTRANCE & 3D POLYGON BLOCK SIGN ("GrizDen Stadium")
+      const gateFrontZ = 3.55;
+
+      // Twin Monumental Brick & Limestone Gatehouse Towers Framing the Central Fan Entrance
+      [-4.9, 4.9].forEach(px => {
+        const pierPlinth = new THREE.Mesh(new THREE.BoxGeometry(2.3, 1.3, 2.2), limestoneDarkMat);
+        pierPlinth.position.set(px, 0.65, gateFrontZ);
+        const pierBrick = new THREE.Mesh(new THREE.BoxGeometry(2.05, 9.4, 1.95), brickBowlMat);
+        pierBrick.position.set(px, 5.4, gateFrontZ);
+        const pierStripe = new THREE.Mesh(new THREE.BoxGeometry(0.75, 9.0, 2.08), limestoneMat);
+        pierStripe.position.set(px, 5.4, gateFrontZ);
+        const pierCrown = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.48, 2.3), limestoneMat);
+        pierCrown.position.set(px, 10.34, gateFrontZ);
+        stadiumGrp.add(pierPlinth, pierBrick, pierStripe, pierCrown);
+      });
+
+      // Upper Brick Archway Spandrel & Limestone Arch Surround Over the Middle Fan Entrance
+      const gateUpperWall = new THREE.Mesh(new THREE.BoxGeometry(7.8, 4.3, 1.85), brickBowlMat);
+      gateUpperWall.position.set(0, 8.15, gateFrontZ);
+      stadiumGrp.add(gateUpperWall);
+
+      const gateArchLintels = new THREE.Mesh(new THREE.BoxGeometry(8.0, 0.55, 2.15), limestoneMat);
+      gateArchLintels.position.set(0, 5.95, gateFrontZ);
+      const gateKeystone = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.95, 2.30), limestoneMat);
+      gateKeystone.position.set(0, 6.12, gateFrontZ);
+      stadiumGrp.add(gateArchLintels, gateKeystone);
+
+      // Stepped Limestone Arch Jambs Framing the Clear Middle Tunnel Portal (7.5m wide x 5.7m high)
+      [-3.72, 3.72].forEach(jx => {
+        const jamb = new THREE.Mesh(new THREE.BoxGeometry(0.36, 5.7, 2.05), limestoneMat);
+        jamb.position.set(jx, 2.85, gateFrontZ);
+        stadiumGrp.add(jamb);
+      });
+
+      // Deep Open Walk-In Concourse Tunnel Recess (Dark Masonry Tunnel Leading Straight Inside)
+      const tunnelRecessBox = new THREE.Mesh(new THREE.BoxGeometry(7.2, 5.65, 3.6), deepGapVoidMat);
+      tunnelRecessBox.position.set(0, 2.82, gateFrontZ - 1.55);
+      stadiumGrp.add(tunnelRecessBox);
+
+      // Subtle Interior Concourse Archway Depth Plane Set Deep Inside the Tunnel
+      const innerConcoursePortal = new THREE.Mesh(
+        new THREE.PlaneGeometry(5.6, 4.4),
+        new THREE.MeshBasicMaterial({ color: 0x3b2316 })
+      );
+      innerConcoursePortal.position.set(0, 2.2, gateFrontZ + 0.25);
+      stadiumGrp.add(innerConcoursePortal);
+
+      // Swung-Open Wrought-Iron Stadium Entrance Gates Welcoming Fans Through the Middle Portal
+      [-3.45, 3.45].forEach((gx, gi) => {
+        const openGateWing = new THREE.Group();
+        openGateWing.position.set(gx, 0, gateFrontZ + 0.85);
+        // Angled inward into the tunnel so the center entrance is wide open
+        openGateWing.rotation.y = gi === 0 ? 0.95 : -0.95;
+        stadiumGrp.add(openGateWing);
+
+        const dir = gi === 0 ? 1 : -1;
+        const railTop = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.10, 0.08), ironMat);
+        railTop.position.set(dir * 1.15, 3.45, 0);
+        const railMid = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.10, 0.08), ironMat);
+        railMid.position.set(dir * 1.15, 1.65, 0);
+        const railBot = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.12, 0.08), ironMat);
+        railBot.position.set(dir * 1.15, 0.22, 0);
+        openGateWing.add(railTop, railMid, railBot);
+
+        for (let b = 0.2; b <= 2.25; b += 0.34) {
+          const picket = new THREE.Mesh(new THREE.BoxGeometry(0.06, 3.65, 0.06), ironMat);
+          picket.position.set(dir * b, 1.85, 0);
+          openGateWing.add(picket);
+        }
+      });
+
+      // Architectural Brick & Limestone Marquee Pediment Backing Above the Middle Gate
+      const signPedimentBrick = new THREE.Mesh(new THREE.BoxGeometry(14.8, 2.35, 1.15), brickBowlMat);
+      signPedimentBrick.position.set(0, 8.55, gateFrontZ + 0.58);
+      const signTopLedge = new THREE.Mesh(new THREE.BoxGeometry(15.4, 0.32, 1.45), limestoneMat);
+      signTopLedge.position.set(0, 9.86, gateFrontZ + 0.62);
+      const signBotLedge = new THREE.Mesh(new THREE.BoxGeometry(15.4, 0.30, 1.45), limestoneMat);
+      signBotLedge.position.set(0, 7.25, gateFrontZ + 0.62);
+      const signTopSnow = new THREE.Mesh(new THREE.BoxGeometry(15.45, 0.12, 1.48), snowCapMat);
+      signTopSnow.position.set(0, 10.08, gateFrontZ + 0.62);
+      stadiumGrp.add(signPedimentBrick, signTopLedge, signBotLedge, signTopSnow);
+
+      // 3D Extruded Polygon Block Text Sign: "GrizDen Stadium"
+      const stadiumBlockText3D = createPolygonText3D('GrizDen Stadium', {
+        unit: 0.185,
+        depth: 0.38,
+        gap: 0.82,
+        frontColor: 0xf6c65b,
+        topColor: 0xfff3d1,
+        sideColor: 0x1c1410
+      });
+      stadiumBlockText3D.position.set(0, 8.56, gateFrontZ + 1.28);
+      stadiumGrp.add(stadiumBlockText3D);
+
+      // Two Polygon 3D GrizDen Fans Walking Along the Hall of Fame Promenade
+      const walker1 = createPolygonGrizFan({ invertColors: false, skinColor: 0xe6b593 });
+      walker1.position.set(-2.6, 0, 21.5);
+      plazaGrp.add(walker1);
+      plazaWalkers.push({
+        mesh: walker1,
+        x: -2.6,
+        minZ: 15.0,
+        maxZ: 31.8,
+        dirZ: 1,
+        speed: 1.15,
+        phase: 0.2
+      });
+
+      const walker2 = createPolygonGrizFan({ invertColors: true, skinColor: 0xc9936b });
+      walker2.position.set(2.8, 0, 29.4);
+      plazaGrp.add(walker2);
+      plazaWalkers.push({
+        mesh: walker2,
+        x: 2.8,
+        minZ: 15.5,
+        maxZ: 32.0,
+        dirZ: -1,
+        speed: 0.98,
+        phase: 2.4
+      });
+
+      // Generous Touch Hitbox covering the Promenade & Main Gate (Slots 15 & 16 -> room13.html)
+      const gateHit = new THREE.Mesh(new THREE.BoxGeometry(20.0, 12.0, 28.0), new THREE.MeshBasicMaterial({ visible: false }));
+      gateHit.position.set(0, 5.5, 12.0);
+      gateHit.userData = { slotIndex: 14 }; // Slot 15 Main Gate
+      stadiumGrp.add(gateHit);
+      interactiveTargets.push(gateHit);
+    }
+
+    // --- SLOTS 19 & 20 (Across from 02 & 01, lotIndex 1 & 0): UNIFIED STADIUM LOT A — TAILGATE PARADISE ---
+    {
+      const lotCenterX = 0.5 * HOUSE_SPACING;
+      const lotGrp = new THREE.Group();
+      lotGrp.position.set(lotCenterX, 0, 21.0);
+      lotGrp.rotation.y = Math.PI;
+      scene.add(lotGrp);
+
+      // Unified Double-Lot Striped Asphalt Pad
+      const tarmac = new THREE.Mesh(
+        new THREE.PlaneGeometry(18.6, 15.6),
+        new THREE.MeshLambertMaterial({ map: parkingLotTex })
+      );
+      tarmac.rotation.x = -Math.PI / 2;
+      tarmac.position.set(0, 0.016, 0);
+      lotGrp.add(tarmac);
+
+      const chromeMat = new THREE.MeshLambertMaterial({ color: 0xd8dfe8 });
+
+      // Detailed Multi-Polygon 1990s Tailgate Vehicles (Bumpers, Grille, Headlights, Wheel Arches, Tires, Rims & Truck Beds)
+      function buildDetailedTailgateVehicle(spec) {
+        const veh = new THREE.Group();
+        veh.position.set(spec.x, 0, spec.z);
+        if (spec.rotY) veh.rotation.y = spec.rotY;
+
+        const paintMat = new THREE.MeshLambertMaterial({ color: spec.color });
+        const trimBlackMat = new THREE.MeshLambertMaterial({ color: 0x191c22 });
+        const glassMat = new THREE.MeshLambertMaterial({ color: 0x203247 });
+        const tireMat = new THREE.MeshLambertMaterial({ color: 0x111216 });
+        const headlightMat = new THREE.MeshBasicMaterial({ color: 0xfff3c4 });
+        const taillightMat = new THREE.MeshBasicMaterial({ color: 0xd92929 });
+
+        // 4 Sculpted Polygon Wheels with Chrome Rims
+        [
+          [-0.78, 1.05], [0.78, 1.05],
+          [-0.78, -1.05], [0.78, -1.05]
+        ].forEach(([wx, wz]) => {
+          const tire = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.24, 10), tireMat);
+          tire.rotation.z = Math.PI / 2;
+          tire.position.set(wx, 0.34, wz);
+          const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.26, 8), chromeMat);
+          rim.rotation.z = Math.PI / 2;
+          rim.position.set(wx, 0.34, wz);
+          veh.add(tire, rim);
+        });
+
+        // Lower Rocker Chassis & Front/Rear Chrome Bumpers
+        const underBody = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.34, 3.45), paintMat);
+        underBody.position.set(0, 0.44, 0);
+        const frontBumper = new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.18, 0.20), chromeMat);
+        frontBumper.position.set(0, 0.36, 1.76);
+        const rearBumper = new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.18, 0.20), chromeMat);
+        rearBumper.position.set(0, 0.36, -1.76);
+        veh.add(underBody, frontBumper, rearBumper);
+
+        // Front Sloped Hood, Radiator Grille & Headlight Lenses
+        const hood = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.24, 1.15), paintMat);
+        hood.position.set(0, 0.68, 1.14);
+        const grille = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.22, 0.08), trimBlackMat);
+        grille.position.set(0, 0.62, 1.72);
+        const grilleTrim = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.26, 0.05), chromeMat);
+        grilleTrim.position.set(0, 0.62, 1.70);
+        veh.add(hood, grille, grilleTrim);
+
+        [-0.58, 0.58].forEach(lx => {
+          const hl = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.14, 0.06), headlightMat);
+          hl.position.set(lx, 0.63, 1.72);
+          const tl = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.16, 0.06), taillightMat);
+          tl.position.set(lx, 0.64, -1.72);
+          veh.add(hl, tl);
+        });
+
+        // Side Mirrors
+        [-0.86, 0.86].forEach(mx => {
+          const mirror = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.11, 0.12), trimBlackMat);
+          mirror.position.set(mx, 0.88, 0.56);
+          veh.add(mirror);
+        });
+
+        if (spec.type === 'PICKUP') {
+          // 1990s Extended-Cab Pickup Truck with Open Tailgate & Bed Cargo
+          const cab = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.56, 1.18), paintMat);
+          cab.position.set(0, 1.04, 0.12);
+          const windshield = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.42, 0.14), glassMat);
+          windshield.position.set(0, 1.02, 0.70);
+          windshield.rotation.x = -0.34;
+          const sideWin = new THREE.Mesh(new THREE.BoxGeometry(1.51, 0.38, 0.92), glassMat);
+          sideWin.position.set(0, 1.04, 0.12);
+          const cabSnow = new THREE.Mesh(new THREE.BoxGeometry(1.44, 0.05, 1.12), snowCapMat);
+          cabSnow.position.set(0, 1.34, 0.12);
+
+          // Open Pickup Bed Walls & Folded-Down Tailgate
+          const bedFloor = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.10, 1.25), trimBlackMat);
+          bedFloor.position.set(0, 0.62, -1.08);
+          [-0.72, 0.72].forEach(bx => {
+            const bedWall = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.34, 1.28), paintMat);
+            bedWall.position.set(bx, 0.76, -1.08);
+            veh.add(bedWall);
+          });
+          const openTailgate = new THREE.Mesh(new THREE.BoxGeometry(1.44, 0.08, 0.42), paintMat);
+          openTailgate.position.set(0, 0.58, -1.88);
+          veh.add(cab, windshield, sideWin, cabSnow, bedFloor, openTailgate);
+        } else {
+          // 1990s Family Tailgate SUV / Station Wagon with Roof Rack & Snow Cap
+          const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.46, 0.54, 2.22), paintMat);
+          cabin.position.set(0, 1.02, -0.46);
+          const windshield = new THREE.Mesh(new THREE.BoxGeometry(1.34, 0.42, 0.16), glassMat);
+          windshield.position.set(0, 1.00, 0.64);
+          windshield.rotation.x = -0.36;
+          const sideGlass = new THREE.Mesh(new THREE.BoxGeometry(1.49, 0.36, 1.92), glassMat);
+          sideGlass.position.set(0, 1.02, -0.48);
+          const roofRackL = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.07, 1.85), trimBlackMat);
+          roofRackL.position.set(-0.56, 1.32, -0.48);
+          const roofRackR = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.07, 1.85), trimBlackMat);
+          roofRackR.position.set(0.56, 1.32, -0.48);
+          const roofSnow = new THREE.Mesh(new THREE.BoxGeometry(1.38, 0.05, 2.08), snowCapMat);
+          roofSnow.position.set(0, 1.31, -0.46);
+          veh.add(cabin, windshield, sideGlass, roofRackL, roofRackR, roofSnow);
+        }
+
+        return veh;
+      }
+
+      const vehicleSpecs = [
+        { x: -6.4, z: -2.0, color: 0x8f2d28, type: 'PICKUP', rotY: 0.04 },
+        { x: -2.2, z:  1.4, color: 0x284b73, type: 'SUV',    rotY: -0.03 },
+        { x:  2.3, z: -1.8, color: 0xc4551d, type: 'PICKUP', rotY: 0.02 },
+        { x:  6.4, z:  1.3, color: 0x2f5e44, type: 'SUV',    rotY: -0.04 }
+      ];
+      vehicleSpecs.forEach(v => lotGrp.add(buildDetailedTailgateVehicle(v)));
+
+      // Pop-Up Grizzlies Tailgate Canopy (Bright Orange & Dark Charcoal Stripes)
+      const canopyFrameMat = new THREE.MeshLambertMaterial({ color: 0x20242c });
+      const canopyOrangeMat = new THREE.MeshLambertMaterial({ color: 0xff6219 });
+      const canopyCharcoalMat = new THREE.MeshLambertMaterial({ color: 0x262a33 });
+
+      const canopyTop = new THREE.Mesh(new THREE.ConeGeometry(2.25, 0.78, 4), canopyOrangeMat);
+      canopyTop.rotation.y = Math.PI / 4;
+      canopyTop.position.set(0, 2.42, 2.35);
+      const canopyValance = new THREE.Mesh(new THREE.BoxGeometry(3.15, 0.24, 3.15), canopyCharcoalMat);
+      canopyValance.position.set(0, 1.98, 2.35);
+      const canopySnow = new THREE.Mesh(new THREE.ConeGeometry(2.15, 0.65, 4), snowCapMat);
+      canopySnow.rotation.y = Math.PI / 4;
+      canopySnow.position.set(0, 2.50, 2.35);
+      lotGrp.add(canopyTop, canopyValance, canopySnow);
+
+      [-1.45, 1.45].forEach(px => {
+        [-1.45, 1.45].forEach(pz => {
+          const leg = new THREE.Mesh(new THREE.BoxGeometry(0.07, 2.02, 0.07), canopyFrameMat);
+          leg.position.set(px, 1.01, 2.35 + pz);
+          lotGrp.add(leg);
+        });
+      });
+
+      // Folding Tailgate Banquet Table with Plates, Mustard/Ketchup Bottles & Red Solo Cups
+      const tableTop = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.07, 0.78), new THREE.MeshLambertMaterial({ color: 0xe6dfd3 }));
+      tableTop.position.set(0.15, 0.76, 2.25);
+      lotGrp.add(tableTop);
+      [-0.78, 0.78].forEach(tx => {
+        [-0.28, 0.28].forEach(tz => {
+          const tLeg = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.75, 0.05), canopyFrameMat);
+          tLeg.position.set(0.15 + tx, 0.375, 2.25 + tz);
+          lotGrp.add(tLeg);
+        });
+      });
+
+      // Table Props: Condiment Bottles, Paper Plates & Cups
+      const ketchup = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.18, 6), new THREE.MeshLambertMaterial({ color: 0xd92626 }));
+      ketchup.position.set(-0.35, 0.88, 2.15);
+      const mustard = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.18, 6), new THREE.MeshLambertMaterial({ color: 0xf6c65b }));
+      mustard.position.set(-0.22, 0.88, 2.18);
+      lotGrp.add(ketchup, mustard);
+      [0.15, 0.42, 0.68].forEach((cx, ci) => {
+        const cup = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.045, 0.032, 0.12, 6),
+          new THREE.MeshLambertMaterial({ color: ci % 2 === 0 ? 0xff6219 : 0x262a33 })
+        );
+        cup.position.set(cx, 0.85, 2.34);
+        lotGrp.add(cup);
+      });
+
+      // Folding Tailgate Lawn Chairs
+      [-1.55, 1.75].forEach((chX, chi) => {
+        const chair = new THREE.Group();
+        chair.position.set(chX, 0, 2.65);
+        chair.rotation.y = chi === 0 ? 0.55 : -0.55;
+        const cSeat = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.05, 0.48), chi === 0 ? canopyOrangeMat : canopyCharcoalMat);
+        cSeat.position.y = 0.44;
+        const cBack = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.48, 0.05), chi === 0 ? canopyOrangeMat : canopyCharcoalMat);
+        cBack.position.set(0, 0.68, -0.22);
+        cBack.rotation.x = -0.18;
+        chair.add(cSeat, cBack);
+        [-0.22, 0.22].forEach(lx => {
+          [-0.20, 0.20].forEach(lz => {
+            const cLeg = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.44, 0.04), canopyFrameMat);
+            cLeg.position.set(lx, 0.22, lz);
+            chair.add(cLeg);
+          });
+        });
+        lotGrp.add(chair);
+      });
+
+      // Two Detailed Charcoal Kettle Grills with Glowing Embers, Wire Grate, Sizzling Sausages & Rising Smoke
+      const sausageMat = new THREE.MeshLambertMaterial({ color: 0x9e3b24 });
+      const grillMarkMat = new THREE.MeshLambertMaterial({ color: 0x3b170e });
+      const grateMat = new THREE.MeshLambertMaterial({ color: 0x58606b });
+      const smokeMat = new THREE.MeshBasicMaterial({ color: 0xe8eff7, transparent: true, opacity: 0.45 });
+
+      [-3.85, 1.35].forEach((gx, gi) => {
+        const gz = 3.75;
+        const bowl = new THREE.Mesh(
+          new THREE.SphereGeometry(0.38, 10, 8, 0, Math.PI * 2, Math.PI * 0.45, Math.PI * 0.55),
+          canopyFrameMat
+        );
+        bowl.position.set(gx, 0.78, gz);
+
+        // Glowing Hot Charcoal Briquette Bed & Pulsing Embers
+        const coalBed = new THREE.Mesh(
+          new THREE.CircleGeometry(0.34, 10),
+          new THREE.MeshBasicMaterial({ color: 0xff4d0a })
+        );
+        coalBed.rotation.x = -Math.PI / 2;
+        coalBed.position.set(gx, 0.72, gz);
+        lotGrp.add(bowl, coalBed);
+
+        for (let e = 0; e < 7; e++) {
+          const ang = (e / 7) * Math.PI * 2;
+          const rad = (e % 2 === 0) ? 0.14 : 0.24;
+          const ember = new THREE.Mesh(
+            new THREE.BoxGeometry(0.08, 0.05, 0.08),
+            new THREE.MeshBasicMaterial({ color: e % 2 === 0 ? 0xff9e2c : 0xff3b00 })
+          );
+          ember.position.set(gx + Math.cos(ang) * rad, 0.74, gz + Math.sin(ang) * rad);
+          ember.userData.phase = e * 1.1 + gi;
+          lotGrp.add(ember);
+          grillEmbers.push(ember);
+        }
+
+        // Steel Cooking Grate Bars
+        for (let gb = -0.26; gb <= 0.26; gb += 0.09) {
+          const bar = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.015, 0.015), grateMat);
+          bar.position.set(gx, 0.78, gz + gb);
+          lotGrp.add(bar);
+        }
+
+        // Sizzling Stadium Bratwurst Sausages on the Grate
+        [-0.14, 0.0, 0.14].forEach((sz, si) => {
+          const brat = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.28, 7), sausageMat);
+          brat.rotation.z = Math.PI / 2;
+          brat.rotation.y = (si - 1) * 0.14;
+          brat.position.set(gx + (si % 2 === 0 ? -0.04 : 0.05), 0.81, gz + sz);
+          const charBand = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.034, 0.05, 7), grillMarkMat);
+          charBand.rotation.z = Math.PI / 2;
+          charBand.position.set(gx + (si % 2 === 0 ? -0.04 : 0.05), 0.81, gz + sz);
+          lotGrp.add(brat, charBand);
+        });
+
+        // Hinged Kettle Lid Resting Open on Side + Tripod Legs & Ash Catcher
+        const openLid = new THREE.Mesh(
+          new THREE.SphereGeometry(0.38, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.45),
+          canopyFrameMat
+        );
+        openLid.position.set(gx - 0.36, 0.96, gz);
+        openLid.rotation.z = 1.18;
+        lotGrp.add(openLid);
+
+        for (let l = 0; l < 3; l++) {
+          const a = (l / 3) * Math.PI * 2;
+          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.64, 6), grateMat);
+          leg.position.set(gx + Math.cos(a) * 0.22, 0.32, gz + Math.sin(a) * 0.22);
+          lotGrp.add(leg);
+        }
+
+        // Rising Grill Smoke Puffs
+        for (let p = 0; p < 3; p++) {
+          const puff = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.12, 0.14), smokeMat);
+          puff.position.set(gx, 0.95 + p * 0.38, gz);
+          puff.userData = { baseX: gx, baseZ: gz, minY: 0.92, maxY: 2.15, offset: p * 0.42 + gi };
+          lotGrp.add(puff);
+          grillSmokePuffs.push(puff);
+        }
+      });
+
+      // Tailgate Coolers & Stacked Beverage Cases
+      const cooler = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.46, 0.48), new THREE.MeshLambertMaterial({ color: 0xb8292f }));
+      cooler.position.set(-2.75, 0.23, 3.65);
+      const coolerLid = new THREE.Mesh(new THREE.BoxGeometry(0.80, 0.07, 0.52), snowCapMat);
+      coolerLid.position.set(-2.75, 0.49, 3.65);
+      const orangeCooler = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.52, 8), canopyOrangeMat);
+      orangeCooler.position.set(2.35, 0.26, 3.55);
+      const jugLid = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.07, 8), snowCapMat);
+      jugLid.position.set(2.35, 0.55, 3.55);
+      lotGrp.add(cooler, coolerLid, orangeCooler, jugLid);
+
+      // Three GrizDen Fans Tailgating in Bright Orange & Dark Charcoal
+      // Fan 1: Grillmaster tending the sizzling sausages with grilling tongs
+      const fanGrillMaster = createPolygonGrizFan({ invertColors: false, skinColor: 0xe8b896 });
+      fanGrillMaster.position.set(-3.85, 0, 4.55);
+      fanGrillMaster.rotation.y = Math.PI;
+      const tongs = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, 0.38), grateMat);
+      tongs.position.set(0, -0.52, 0.18);
+      fanGrillMaster.userData.armPivotR.add(tongs);
+      fanGrillMaster.userData.armPivotR.rotation.x = -0.85;
+      lotGrp.add(fanGrillMaster);
+      tailgateFans.push({ fan: fanGrillMaster, role: 'GRILLER', phase: 0.0 });
+
+      // Fan 2: Tailgater cheering by the table with a Grizzlies Foam Finger
+      const fanCheerer = createPolygonGrizFan({ invertColors: true, skinColor: 0xd49d76 });
+      fanCheerer.position.set(-0.95, 0, 3.35);
+      fanCheerer.rotation.y = 2.75;
+      const foamFinger = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.34, 0.06), canopyOrangeMat);
+      foamFinger.position.set(0, -0.64, 0);
+      fanCheerer.userData.armPivotL.add(foamFinger);
+      fanCheerer.userData.armPivotL.rotation.z = -2.55;
+      lotGrp.add(fanCheerer);
+      tailgateFans.push({ fan: fanCheerer, role: 'CHEERER', phase: 1.7 });
+
+      // Fan 3: Fan Playing a Portable 1990s Boombox Radio Broadcasting Live Play-by-Play Chatter
+      const fanRadioGuy = createPolygonGrizFan({ invertColors: false, skinColor: 0xf0c4a3 });
+      fanRadioGuy.position.set(2.65, 0, 4.45);
+      fanRadioGuy.rotation.y = 2.85;
+      lotGrp.add(fanRadioGuy);
+      tailgateFans.push({ fan: fanRadioGuy, role: 'RADIO', phase: 3.1 });
+
+      // 3D Portable Boombox Radio Held & Set on Cooler Next to Fan 3
+      const boomboxGrp = new THREE.Group();
+      boomboxGrp.position.set(2.35, 0.72, 3.55);
+      boomboxGrp.rotation.y = 2.85;
+      lotGrp.add(boomboxGrp);
+
+      const radioBody = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.24, 0.20), canopyFrameMat);
+      const radioHandle = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.04, 0.04), grateMat);
+      radioHandle.position.y = 0.16;
+      const dialWindow = new THREE.Mesh(new THREE.PlaneGeometry(0.20, 0.06), new THREE.MeshBasicMaterial({ color: 0xffb84d }));
+      dialWindow.position.set(0, 0.04, 0.105);
+      const antenna = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.012, 0.48, 5), chromeMat);
+      antenna.position.set(0.22, 0.32, -0.04);
+      antenna.rotation.z = -0.25;
+      boomboxGrp.add(radioBody, radioHandle, dialWindow, antenna);
+
+      [-0.18, 0.18].forEach(sx => {
+        const speaker = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.075, 0.075, 0.03, 8),
+          new THREE.MeshLambertMaterial({ color: 0x3b424d })
+        );
+        speaker.rotation.x = Math.PI / 2;
+        speaker.position.set(sx, -0.01, 0.10);
+        const cone = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.04, 0.04, 0.035, 8),
+          canopyOrangeMat
+        );
+        cone.rotation.x = Math.PI / 2;
+        cone.position.set(sx, -0.01, 0.105);
+        boomboxGrp.add(speaker, cone);
+      });
+
+      // Subtle pulsing radio soundwave ring indicator above the boombox
+      radioSpeakerRing = new THREE.Mesh(
+        new THREE.TorusGeometry(0.14, 0.015, 6, 12),
+        new THREE.MeshBasicMaterial({ color: 0xff9436, transparent: true, opacity: 0.75 })
+      );
+      radioSpeakerRing.position.set(0, 0.26, 0.08);
+      boomboxGrp.add(radioSpeakerRing);
+
+      // Single Unified "STADIUM LOT A" Entrance Signpost
+      const signPost = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.25, 0.14), new THREE.MeshLambertMaterial({ color: 0x3b424d }));
+      signPost.position.set(0, 1.125, 6.8);
+      const pSignTex = makeBannerTexture('#182438', '#f6c65b', 'STADIUM LOT A', 'TAILGATE PARADISE', 46, 22);
+      const pSign = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.82, 0.10), new THREE.MeshBasicMaterial({ map: pSignTex }));
+      pSign.position.set(0, 2.32, 6.8);
+      lotGrp.add(signPost, pSign);
+    }
 
     // Falling Winter Snow Particles Across the Block
     const snowGeo = new THREE.BufferGeometry();
-    const snowCount = 320;
+    const snowCount = 360;
     const snowPositions = new Float32Array(snowCount * 3);
     for (let i = 0; i < snowCount; i++) {
-      snowPositions[i * 3] = (Math.random() - 0.5) * 26;
-      snowPositions[i * 3 + 1] = Math.random() * 7.5;
-      snowPositions[i * 3 + 2] = (Math.random() - 0.5) * 14;
+      snowPositions[i * 3] = (Math.random() - 0.5) * 32;
+      snowPositions[i * 3 + 1] = Math.random() * 10.0;
+      snowPositions[i * 3 + 2] = (Math.random() - 0.5) * 26 + STREET_CENTER_Z;
     }
     snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPositions, 3));
     const snowSystem = new THREE.Points(
@@ -754,93 +2467,230 @@
     scene.add(snowSystem);
 
     /* =========================================================================
-       6. SIDE-PAN BLOCK NAVIGATION & DOOR ENTRY TRANSITION
+       8. CONTINUOUS 20-SLOT LOOP NAVIGATION & DYNAMIC HUD LABEL UPDATES
        ========================================================================= */
     let currentIndex = 0;
-    let enteringHouse = false;
+    let enteringVenue = false;
     let doorSwingTarget = 0;
 
-    const targetCamPos = new THREE.Vector3(0, GATE_CAM_Y, GATE_CAM_Z);
-    const targetLookAt = new THREE.Vector3(0, 1.45, -0.5);
+    const targetCamPos = new THREE.Vector3(0, GATE_CAM_Y, NORTH_CAM_Z);
+    const targetLookAt = new THREE.Vector3(0, 1.45, NORTH_LOOK_Z);
     const currentLookAt = targetLookAt.clone();
 
-    // Build block indicator dots
-    const dotsWrap = document.getElementById('block-dots');
-    HOUSES.forEach((h, idx) => {
-      const d = document.createElement('div');
-      d.className = 'dot' + (idx === 0 ? ' active' : '');
-      d.addEventListener('pointerdown', (e) => {
+    const dotsNorth = document.getElementById('dots-north');
+    const dotsSouth = document.getElementById('dots-south');
+
+    for (let i = 0; i < 10; i++) {
+      const dn = document.createElement('div');
+      dn.className = 'dot' + (i === 0 ? ' active' : '');
+      dn.dataset.slot = i;
+      dn.addEventListener('pointerdown', (e) => {
         e.stopPropagation();
         AudioFX.init();
-        selectHouse(idx);
+        selectSlot(i);
       });
-      dotsWrap.appendChild(d);
-    });
+      dotsNorth.appendChild(dn);
 
-    function selectHouse(newIdx) {
-      if (enteringHouse) return;
-      currentIndex = (newIdx + HOUSES.length) % HOUSES.length;
-      const h = HOUSES[currentIndex];
-      const lotX = currentIndex * HOUSE_SPACING;
-
-      targetCamPos.set(lotX, GATE_CAM_Y, GATE_CAM_Z);
-      targetLookAt.set(lotX + 0.15, 1.42, -0.5);
-      activePorchLight.position.set(lotX, 3.2, 2.8);
-
-      document.getElementById('top-address').textContent = h.address.toUpperCase();
-      document.getElementById('card-addr').textContent = h.address.toUpperCase();
-      document.getElementById('card-manager').textContent = h.manager;
-      document.getElementById('card-team').textContent = h.team;
-
-      document.querySelectorAll('.dot').forEach((el, i) => {
-        el.classList.toggle('active', i === currentIndex);
+      const southSlotIdx = 19 - i;
+      const ds = document.createElement('div');
+      ds.className = 'dot' + (BLOCK_SLOTS[southSlotIdx].file ? ' venue-dot' : '');
+      ds.dataset.slot = southSlotIdx;
+      ds.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        AudioFX.init();
+        selectSlot(southSlotIdx);
       });
-
-      AudioFX.panWhoosh();
+      dotsSouth.appendChild(ds);
     }
 
-    function enterCurrentHouse() {
-      if (enteringHouse) return;
-      enteringHouse = true;
+    function updateHudForSlot(slot) {
+      const topSideEl = document.getElementById('top-side-label');
+      const topAddrEl = document.getElementById('top-address');
+      const cardEl = document.getElementById('btn-enter-house');
+      const cardAddrEl = document.getElementById('card-addr');
+      const cardMgrEl = document.getElementById('card-manager');
+      const cardTeamEl = document.getElementById('card-team');
+      const cardCtaEl = document.getElementById('card-cta');
+
+      // Top-left street plate
+      if (slot.side === 'NORTH') {
+        topSideEl.textContent = 'NORTH SIDE • RESIDENTIAL';
+      } else {
+        topSideEl.textContent = 'GRIZDEN WAY • SOUTH SIDE';
+      }
+
+      if (slot.address) {
+        topAddrEl.textContent = slot.address.toUpperCase();
+        topAddrEl.style.display = 'block';
+      } else {
+        topAddrEl.textContent = '';
+        topAddrEl.style.display = 'none';
+      }
+
+      // Hide entire bottom label card if title, address, and subtext are all removed (e.g., Tree & Bench)
+      const isCardCompletelyEmpty = !slot.address && !slot.title && !slot.subtitle && !slot.cta;
+      if (isCardCompletelyEmpty) {
+        cardEl.classList.add('hidden-card');
+        return;
+      }
+      cardEl.classList.remove('hidden-card');
+
+      // Address line inside card
+      if (slot.address) {
+        cardAddrEl.textContent = slot.address.toUpperCase();
+        cardAddrEl.style.display = 'block';
+      } else {
+        cardAddrEl.textContent = '';
+        cardAddrEl.style.display = 'none';
+      }
+
+      // Main Title line
+      if (slot.title) {
+        cardMgrEl.textContent = slot.title;
+        cardMgrEl.style.display = 'block';
+      } else {
+        cardMgrEl.textContent = '';
+        cardMgrEl.style.display = 'none';
+      }
+
+      // Subtext line
+      if (slot.subtitle) {
+        cardTeamEl.textContent = slot.subtitle;
+        cardTeamEl.style.display = 'block';
+      } else {
+        cardTeamEl.textContent = '';
+        cardTeamEl.style.display = 'none';
+      }
+
+      // CTA Pill (e.g., "TO GATE ▲" on the two centre stadium slots, hidden when empty)
+      if (slot.cta) {
+        cardCtaEl.textContent = slot.cta;
+        cardCtaEl.style.display = 'inline-block';
+      } else {
+        cardCtaEl.textContent = '';
+        cardCtaEl.style.display = 'none';
+      }
+
+      if (slot.file) {
+        cardEl.classList.remove('non-enterable');
+      } else {
+        cardEl.classList.add('non-enterable');
+      }
+    }
+
+    function selectSlot(newIdx) {
+      if (enteringVenue) return;
+      const prevSide = BLOCK_SLOTS[currentIndex].side;
+      currentIndex = (newIdx + BLOCK_SLOTS.length) % BLOCK_SLOTS.length;
+      const slot = BLOCK_SLOTS[currentIndex];
+      const lotX = slot.lotIndex * HOUSE_SPACING;
+      const crossedStreet = (prevSide !== slot.side);
+
+      if (slot.side === 'NORTH') {
+        targetCamPos.set(lotX, GATE_CAM_Y, NORTH_CAM_Z);
+        targetLookAt.set(lotX + 0.15, 1.45, NORTH_LOOK_Z);
+        activePorchLight.position.set(lotX, 3.2, 2.8);
+        AudioFX.setAmbienceMode('STREET');
+      } else if (slot.isStadium) {
+        // Frame the Promenade, Hall of Fame Statues, Turnstiles, Middle Gate & Two-Layer Brick Bowl
+        targetCamPos.set(lotX, GATE_CAM_Y + 0.22, SOUTH_CAM_Z);
+        const centerPullX = THREE.MathUtils.lerp(lotX, 4.5 * HOUSE_SPACING, 0.28);
+        targetLookAt.set(centerPullX, 3.65, STADIUM_LOOK_Z);
+        activePorchLight.position.set(lotX, 4.2, 14.5);
+        AudioFX.setAmbienceMode('STADIUM_ROAR');
+      } else {
+        targetCamPos.set(lotX, GATE_CAM_Y + 0.12, SOUTH_CAM_Z);
+        targetLookAt.set(lotX, 1.90, SOUTH_LOOK_Z);
+        activePorchLight.position.set(lotX, 3.8, 13.6);
+        AudioFX.setAmbienceMode(slot.title === 'Stadium Lot A' ? 'TAILGATE_RADIO' : 'STREET');
+      }
+
+      updateHudForSlot(slot);
+
+      document.querySelectorAll('.dot').forEach(el => {
+        el.classList.toggle('active', Number(el.dataset.slot) === currentIndex);
+      });
+
+      AudioFX.panWhoosh(crossedStreet);
+    }
+
+    function crossToOppositeSide() {
+      if (enteringVenue) return;
+      const oppositeIdx = (BLOCK_SLOTS.length - 1) - currentIndex;
+      selectSlot(oppositeIdx);
+    }
+
+    function enterCurrentVenue() {
+      if (enteringVenue) return;
+      const slot = BLOCK_SLOTS[currentIndex];
+      if (!slot.file) {
+        // Tapping outer stadium slots smoothly pans to the Promenade centre entrance (Slot 15)
+        if (slot.isStadium) {
+          selectSlot(14);
+        }
+        return;
+      }
+
+      enteringVenue = true;
       AudioFX.init();
-      AudioFX.doorBellEnter();
+      const isStadium = (slot.file === 'room13.html');
+      AudioFX.doorBellEnter(isStadium);
 
-      const h = HOUSES[currentIndex];
-      const lotX = currentIndex * HOUSE_SPACING;
+      const lotX = slot.lotIndex * HOUSE_SPACING;
 
-      // Walk through the front sidewalk gate up the walkway to the front door
-      targetCamPos.set(lotX, 1.48, 0.35);
-      targetLookAt.set(lotX, 1.35, -1.8);
-      doorSwingTarget = -Math.PI * 0.48;
+      if (slot.side === 'NORTH') {
+        targetCamPos.set(lotX, 1.48, 0.35);
+        targetLookAt.set(lotX, 1.35, -1.8);
+        doorSwingTarget = -Math.PI * 0.48;
+      } else if (slot.num === '12') {
+        // Walk up to The Ashburn tavern door
+        targetCamPos.set(lotX, 1.52, 15.1);
+        targetLookAt.set(lotX, 1.45, 17.8);
+        doorSwingTarget = -Math.PI * 0.48;
+      } else {
+        // Walk down the Hall of Fame Promenade past the bronze statues to the Turnstiles & Gate
+        const plazaCenterX = 4.5 * HOUSE_SPACING;
+        targetCamPos.set(plazaCenterX, 1.95, 33.2);
+        targetLookAt.set(plazaCenterX, 3.2, 41.0);
+      }
+
+      const fadeDelay = isStadium ? 520 : 360;
+      const navDelay = isStadium ? 1020 : 840;
 
       setTimeout(() => {
         document.getElementById('door-fade').style.opacity = '1';
-      }, 360);
+      }, fadeDelay);
 
       setTimeout(() => {
-        window.location.href = h.file;
-      }, 840);
+        navigateSafely(slot.file);
+      }, navDelay);
     }
 
     document.getElementById('btn-prev').addEventListener('pointerdown', (e) => {
       e.stopPropagation();
       AudioFX.init();
-      selectHouse(currentIndex - 1);
+      selectSlot(currentIndex - 1);
     });
 
     document.getElementById('btn-next').addEventListener('pointerdown', (e) => {
       e.stopPropagation();
       AudioFX.init();
-      selectHouse(currentIndex + 1);
+      selectSlot(currentIndex + 1);
+    });
+
+    document.getElementById('btn-cross-street').addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      AudioFX.init();
+      crossToOppositeSide();
     });
 
     document.getElementById('btn-enter-house').addEventListener('pointerdown', (e) => {
       e.stopPropagation();
-      enterCurrentHouse();
+      enterCurrentVenue();
     });
 
     /* =========================================================================
-       7. TOUCH SWIPE SIDE-PAN & TAP RAYCASTING (MOBILE & DESKTOP FRIENDLY)
+       9. TOUCH SWIPE SIDE-PAN & TAP RAYCASTING (MOBILE & DESKTOP FRIENDLY)
        ========================================================================= */
     let pointerDown = false;
     let startPt = { x: 0, y: 0 };
@@ -855,41 +2705,45 @@
     }, { passive: false });
 
     window.addEventListener('pointerup', (e) => {
-      if (!pointerDown || enteringHouse) return;
+      if (!pointerDown || enteringVenue) return;
       pointerDown = false;
 
       const dx = e.clientX - startPt.x;
       const dy = e.clientY - startPt.y;
 
-      // Horizontal swipe gesture side-pans to the neighboring house on GrizDen Way
-      if (Math.abs(dx) > 38 && Math.abs(dx) > Math.abs(dy)) {
-        if (dx < 0) selectHouse(currentIndex + 1);
-        else selectHouse(currentIndex - 1);
+      if (Math.abs(dy) > 48 && Math.abs(dy) > Math.abs(dx) * 1.2) {
+        crossToOppositeSide();
         return;
       }
 
-      // Clean tap on the 3D House, Front Door, or Mailbox enters that manager's room
+      if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy)) {
+        if (dx < 0) selectSlot(currentIndex + 1);
+        else selectSlot(currentIndex - 1);
+        return;
+      }
+
       if (Math.hypot(dx, dy) < 16) {
         ndc.x = (e.clientX / window.innerWidth) * 2 - 1;
         ndc.y = -(e.clientY / window.innerHeight) * 2 + 1;
         raycaster.setFromCamera(ndc, camera);
         const hits = raycaster.intersectObjects(interactiveTargets, false);
         if (hits.length > 0) {
-          const hitIdx = hits[0].object.userData.index;
-          if (hitIdx === currentIndex) {
-            enterCurrentHouse();
+          const hitSlot = hits[0].object.userData.slotIndex;
+          if (hitSlot === currentIndex || (hitSlot === 14 && (currentIndex === 14 || currentIndex === 15))) {
+            enterCurrentVenue();
           } else {
-            selectHouse(hitIdx);
+            selectSlot(hitSlot);
           }
         }
       }
     });
 
     window.addEventListener('keydown', (e) => {
-      if (enteringHouse) return;
-      if (e.code === 'ArrowLeft' || e.code === 'KeyA') selectHouse(currentIndex - 1);
-      if (e.code === 'ArrowRight' || e.code === 'KeyD') selectHouse(currentIndex + 1);
-      if (e.code === 'Enter' || e.code === 'ArrowUp' || e.code === 'KeyW') enterCurrentHouse();
+      if (enteringVenue) return;
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') selectSlot(currentIndex - 1);
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') selectSlot(currentIndex + 1);
+      if (e.code === 'ArrowDown' || e.code === 'KeyS') crossToOppositeSide();
+      if (e.code === 'Enter' || e.code === 'ArrowUp' || e.code === 'KeyW') enterCurrentVenue();
     });
 
     window.addEventListener('resize', () => {
@@ -899,42 +2753,104 @@
     });
 
     /* =========================================================================
-       8. MAIN RENDER LOOP
+       10. MAIN RENDER LOOP
        ========================================================================= */
     const clock = new THREE.Clock();
 
     function animate() {
       requestAnimationFrame(animate);
-      const t = clock.getElapsedTime();
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const t = clock.elapsedTime;
 
-      // Snappy side-pan along GrizDen Way
-      const panSpeed = enteringHouse ? 0.08 : 0.14;
+      const panSpeed = enteringVenue ? 0.065 : 0.13;
       camera.position.lerp(targetCamPos, panSpeed);
       currentLookAt.lerp(targetLookAt, panSpeed);
       camera.lookAt(currentLookAt);
 
-      // Swing active front door open when entering
-      if (enteringHouse) {
-        const activeDoor = houseGroups[currentIndex].doorPivot;
+      if (enteringVenue && doorPivotsBySlot[currentIndex]) {
+        const activeDoor = doorPivotsBySlot[currentIndex];
         activeDoor.rotation.y = THREE.MathUtils.lerp(activeDoor.rotation.y, doorSwingTarget, 0.12);
       }
 
-      // Twinkle roofline Christmas lights
       roofBulbs.forEach(b => {
         const s = 0.72 + Math.sin(t * 4.5 + b.userData.phase) * 0.28;
         b.scale.setScalar(s);
       });
 
-      // Keep falling snow centered around the active house on the block
+      if (ashburnSignPivot) {
+        ashburnSignPivot.rotation.x = Math.sin(t * 1.5) * 0.035;
+      }
+
+      // Pulse glowing grill embers & drift grill smoke upward
+      grillEmbers.forEach(e => {
+        const pulse = 0.78 + Math.sin(t * 6.5 + e.userData.phase) * 0.26;
+        e.scale.setScalar(pulse);
+      });
+
+      grillSmokePuffs.forEach(p => {
+        const u = p.userData;
+        p.position.y += dt * 0.48;
+        if (p.position.y > u.maxY) p.position.y = u.minY;
+        const progress = (p.position.y - u.minY) / (u.maxY - u.minY);
+        p.position.x = u.baseX + Math.sin(t * 2.2 + u.offset + progress * 3.0) * 0.14;
+        p.scale.setScalar(0.75 + progress * 0.95);
+      });
+
+      // Animate Tailgate GrizDen Fans & Boombox Radio Pulse
+      tailgateFans.forEach(tf => {
+        const { fan, role, phase } = tf;
+        const { armPivotL, armPivotR } = fan.userData;
+        if (role === 'GRILLER') {
+          armPivotR.rotation.x = -0.85 + Math.sin(t * 3.6 + phase) * 0.18;
+          fan.position.y = Math.abs(Math.sin(t * 1.8 + phase)) * 0.02;
+        } else if (role === 'CHEERER') {
+          armPivotL.rotation.z = -2.55 + Math.sin(t * 4.8 + phase) * 0.22;
+          fan.position.y = Math.abs(Math.sin(t * 4.8 + phase)) * 0.05;
+        } else if (role === 'RADIO') {
+          // Nodding to the live radio play-by-play broadcast
+          armPivotR.rotation.x = -0.55 + Math.sin(t * 5.2 + phase) * 0.15;
+          fan.position.y = Math.abs(Math.sin(t * 5.2 + phase)) * 0.035;
+        }
+      });
+
+      if (radioSpeakerRing) {
+        const wave = 0.75 + ((t * 2.4) % 1) * 0.85;
+        radioSpeakerRing.scale.setScalar(wave);
+      }
+
+      // Animate Polygon 3D Fans Walking Along the Hall of Fame Promenade
+      plazaWalkers.forEach(w => {
+        w.mesh.position.z += w.dirZ * w.speed * dt;
+        if (w.mesh.position.z >= w.maxZ) {
+          w.mesh.position.z = w.maxZ;
+          w.dirZ = -1;
+        } else if (w.mesh.position.z <= w.minZ) {
+          w.mesh.position.z = w.minZ;
+          w.dirZ = 1;
+        }
+        w.mesh.rotation.y = w.dirZ > 0 ? 0 : Math.PI;
+        const stride = Math.sin(t * 5.4 + w.phase);
+        const { legPivotL, legPivotR, armPivotL, armPivotR } = w.mesh.userData;
+        legPivotL.rotation.x = stride * 0.45;
+        legPivotR.rotation.x = -stride * 0.45;
+        armPivotL.rotation.x = -stride * 0.35;
+        armPivotR.rotation.x = stride * 0.35;
+        w.mesh.position.y = Math.abs(stride) * 0.035;
+      });
+
       const posAttr = snowSystem.geometry.attributes.position;
       const baseX = camera.position.x;
+      const baseZ = camera.position.z;
       for (let i = 0; i < snowCount; i++) {
         let y = posAttr.getY(i) - 0.025;
         let x = posAttr.getX(i) + Math.sin(t + i) * 0.004;
-        if (y < 0) y = 7.5;
-        if (x < baseX - 13) x += 26;
-        if (x > baseX + 13) x -= 26;
-        posAttr.setXYZ(i, x, y, posAttr.getZ(i));
+        let z = posAttr.getZ(i);
+        if (y < 0) y = 10.0;
+        if (x < baseX - 16) x += 32;
+        if (x > baseX + 16) x -= 32;
+        if (z < baseZ - 13) z += 26;
+        if (z > baseZ + 13) z -= 26;
+        posAttr.setXYZ(i, x, y, z);
       }
       posAttr.needsUpdate = true;
 

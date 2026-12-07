@@ -13,7 +13,7 @@
       --cream: #f7f1e3;
       --terracotta: #B55D44;
       --berry: #9e2a2b;
-      --panel: rgba(28, 16, 13, 0.88);
+      --panel: rgba(28, 16, 13, 0.90);
     }
     * {
       box-sizing: border-box;
@@ -40,7 +40,7 @@
       touch-action: none;
     }
 
-    /* Minimal Diegetic HUD — Zero Unwrapping Instructions */
+    /* Minimal Diegetic HUD */
     #hud {
       position: fixed;
       inset: 0;
@@ -53,8 +53,30 @@
     }
     .hud-top {
       display: flex;
-      justify-content: flex-end;
+      justify-content: space-between;
       align-items: flex-start;
+      gap: 10px;
+    }
+    .street-sign-btn {
+      pointer-events: auto;
+      background: #145338;
+      border: 2px solid #e8f0e8;
+      border-radius: 6px;
+      padding: 7px 11px;
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: bold;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65);
+      text-align: left;
+      max-width: 68vw;
+      transition: transform 0.08s ease, border-color 0.15s ease;
+    }
+    .street-sign-btn:active {
+      transform: scale(0.96);
+      border-color: var(--gold);
     }
     .sound-pill {
       pointer-events: auto;
@@ -67,9 +89,10 @@
       font-size: 11px;
       font-weight: bold;
       cursor: pointer;
+      flex-shrink: 0;
     }
 
-    /* Bottom Tag & Catalogue Page Controls */
+    /* Bottom Tag & Tabletop Controls */
     .hud-bottom {
       display: flex;
       flex-direction: column;
@@ -113,13 +136,13 @@
       color: var(--terracotta);
     }
 
-    /* Interactive Catalogue Flip Controls (Only shown when zoomed into the Wish Book) */
+    /* Interactive Catalogue Flip Controls */
     #cat-controls {
       pointer-events: auto;
       display: none;
       align-items: center;
       gap: 12px;
-      background: rgba(28, 16, 13, 0.92);
+      background: rgba(28, 16, 13, 0.94);
       border: 1px solid rgba(246, 198, 91, 0.45);
       padding: 7px 14px;
       border-radius: 20px;
@@ -144,8 +167,35 @@
       font-size: 11px;
       font-weight: bold;
       color: var(--gold);
-      min-width: 78px;
+      min-width: 84px;
       text-align: center;
+    }
+
+    /* Interactive Newspaper Wordsearch Status Pill */
+    #news-controls {
+      pointer-events: auto;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      background: rgba(28, 16, 13, 0.94);
+      border: 1px solid rgba(246, 198, 91, 0.45);
+      padding: 7px 14px;
+      border-radius: 20px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7);
+      font-size: 11px;
+      font-weight: bold;
+      color: var(--gold);
+    }
+    .news-clear-btn {
+      background: #472c1d;
+      color: var(--cream);
+      border: 1px solid rgba(255,255,255,0.25);
+      border-radius: 10px;
+      padding: 4px 9px;
+      font-family: inherit;
+      font-size: 10px;
+      font-weight: bold;
+      cursor: pointer;
     }
 
     #back-room-btn {
@@ -194,9 +244,10 @@
 
   <div id="webgl-container"></div>
 
-  <!-- Minimal Touch HUD (Zero Unwrap Instructions, Tag Strictly TO: / FROM:) -->
+  <!-- Minimal Touch HUD -->
   <div id="hud">
     <div class="hud-top">
+      <button class="street-sign-btn" id="btn-street-back" title="Return to GrizDen Way">◀ 02 GRIZDEN WAY • NACUA MATATA</button>
       <div class="sound-pill" id="btn-sound" role="button">SOUND: ON</div>
     </div>
 
@@ -208,8 +259,13 @@
 
       <div id="cat-controls">
         <button class="cat-btn" id="btn-cat-prev">◀ PREV</button>
-        <span id="cat-page-ind">PAGE 1 / 8</span>
-        <button class="cat-btn" id="btn-cat-next">NEXT ▶</button>
+        <span id="cat-page-ind">COVER</span>
+        <button class="cat-btn" id="btn-cat-next">OPEN ▶</button>
+      </div>
+
+      <div id="news-controls">
+        <span id="news-found-ind">WORDS FOUND: 0 / 5</span>
+        <button class="news-clear-btn" id="btn-news-clear">CLEAR CHAIN</button>
       </div>
 
       <div id="back-room-btn" role="button">▼ BACK</div>
@@ -240,6 +296,23 @@
 
     document.getElementById('tag-to-val').textContent = GIFT_CONFIG.recipientName;
     document.getElementById('tag-from-val').textContent = GIFT_CONFIG.fromName;
+
+    function navigateSafely(url) {
+      try {
+        window.location.href = url;
+      } catch (err) {
+        try {
+          window.top.location.href = url;
+        } catch (e) {
+          console.warn("Navigation target:", url);
+        }
+      }
+    }
+
+    document.getElementById('btn-street-back').addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      navigateSafely('index.html');
+    });
 
     /* =========================================================================
        2. EMBEDDED 16-BIT SNES LOGO ENGINES (GDFFL CREST + BUFFALOHYDE SUB-BRAND)
@@ -919,7 +992,7 @@
     }
 
     /* =========================================================================
-       3. WEB AUDIO SYNTHESIZER (Holiday Chimes, Page Flip, Channel Click, 8-Bit SFX)
+       3. WEB AUDIO SYNTHESIZER (Holiday Chimes, Page Flip, Pencil, Channel Click)
        ========================================================================= */
     const AudioFX = {
       ctx: null,
@@ -996,6 +1069,39 @@
         filter.connect(gain);
         gain.connect(this.ctx.destination);
         src.start(now);
+      },
+
+      pencilTick(pitch = 520) {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(pitch, now);
+        osc.frequency.exponentialRampToValueAtTime(pitch * 1.25, now + 0.045);
+        gain.gain.setValueAtTime(0.065, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.055);
+      },
+
+      wordFoundChime() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        [587.33, 739.99, 880.00].forEach((f, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(f, now + idx * 0.07);
+          gain.gain.setValueAtTime(0.09, now + idx * 0.07);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.07 + 0.25);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now + idx * 0.07);
+          osc.stop(now + idx * 0.07 + 0.27);
+        });
       },
 
       consolePowerBeep(turningOn) {
@@ -1210,7 +1316,6 @@
       return tex;
     }
 
-    // Warm Spiced Terracotta-Tinted Plush Carpet (#7d4838 base)
     const carpetTex = makeN64Texture((g, w, h) => {
       g.fillStyle = '#7d4838'; g.fillRect(0, 0, w, h);
       for (let y = 0; y < h; y += 2) {
@@ -1223,19 +1328,16 @@
     });
     carpetTex.repeat.set(8, 8);
 
-    // #B55D44 Spiced Terracotta Wallpaper + Deep Clay Wainscoting
     const wallTex = makeN64Texture((g, w, h) => {
       g.fillStyle = '#B55D44'; g.fillRect(0, 0, w, h);
       g.fillStyle = '#a65139';
       for (let x = 0; x < w; x += 16) g.fillRect(x, 0, 6, h);
-      // Warm cream & dark terracotta trim rail
       g.fillStyle = '#e6d7c3'; g.fillRect(0, h - 44, w, 3);
       g.fillStyle = '#6e3424'; g.fillRect(0, h - 41, w, 5);
       g.fillStyle = '#57271a'; g.fillRect(0, h - 36, w, 36);
     });
     wallTex.repeat.set(4, 1);
 
-    // Terracotta & Forest Plaid Wrapping Paper Texture
     const wrapTex = makeN64Texture((g, w, h) => {
       g.fillStyle = GIFT_CONFIG.wrapPrimaryColor; g.fillRect(0, 0, w, h);
       g.fillStyle = GIFT_CONFIG.wrapStripeColor;
@@ -1266,17 +1368,14 @@
 
     scene.add(new THREE.AmbientLight(0xffead8, 0.60));
 
-    // Tree warm light on the RIGHT side
     const treeWarmLight = new THREE.PointLight(0xffb85c, 1.12, 11);
     treeWarmLight.position.set(1.45, 2.1, -1.7);
     scene.add(treeWarmLight);
 
-    // Warm overhead living-room table lamp glow in center
     const centerWarmLight = new THREE.PointLight(0xffd2a6, 0.72, 10);
     centerWarmLight.position.set(0.0, 2.5, -0.5);
     scene.add(centerWarmLight);
 
-    // CRT TV glow on the LEFT side
     const tvGlowLight = new THREE.PointLight(0x9ec4ff, 0.65, 6.5);
     tvGlowLight.position.set(-1.55, 1.25, -1.6);
     scene.add(tvGlowLight);
@@ -1285,7 +1384,6 @@
     floor.rotation.x = -Math.PI / 2;
     scene.add(floor);
 
-    // Braided Terracotta & Cream Oval Rug in Center of Room
     const rugOuter = new THREE.Mesh(new THREE.CylinderGeometry(1.95, 1.95, 0.018, 24), new THREE.MeshLambertMaterial({ color: 0xe6d7c3 }));
     rugOuter.scale.set(1.38, 1, 0.92);
     rugOuter.position.set(0.0, 0.009, -1.18);
@@ -1339,7 +1437,7 @@
       windowGroup.add(bar);
     });
 
-    // Left Wall Framed 90s Family Picture & Holiday Wreath (Replacing Fireplace!)
+    // Left Wall Holiday Wreath (No Fireplace)
     const wallWreath = new THREE.Mesh(
       new THREE.TorusGeometry(0.34, 0.09, 7, 14),
       new THREE.MeshLambertMaterial({ color: 0x1b5e34 })
@@ -1426,7 +1524,6 @@
       }
     }
 
-    // Secondary Decorative Presents Tucked Under the Right-Side Tree
     [
       { x: 2.35, z: -1.80, w: 0.42, h: 0.28, d: 0.36, c: 0x2e4a3e },
       { x: 2.05, z: -1.38, w: 0.34, h: 0.34, d: 0.34, c: 0xd49b27 },
@@ -1480,7 +1577,6 @@
       entertainmentUnit.add(vhs);
     }
 
-    // SNES-style Console + Standing 8-Bit Generic Football Cartridge + Wrapped Controllers
     const snesConsoleGroup = new THREE.Group();
     snesConsoleGroup.position.set(-0.22, 0.365, 0.14);
     entertainmentUnit.add(snesConsoleGroup);
@@ -1523,31 +1619,17 @@
       lc.width = 64; lc.height = 48;
       const lg = lc.getContext('2d');
       lg.imageSmoothingEnabled = false;
-
-      lg.fillStyle = '#0e1b33';
-      lg.fillRect(0, 0, 64, 48);
-      lg.fillStyle = '#e8ecf2';
-      lg.fillRect(3, 3, 58, 12);
-      lg.fillStyle = '#111111';
-      lg.font = 'bold 8px "Courier New", monospace';
+      lg.fillStyle = '#0e1b33'; lg.fillRect(0, 0, 64, 48);
+      lg.fillStyle = '#e8ecf2'; lg.fillRect(3, 3, 58, 12);
+      lg.fillStyle = '#111111'; lg.font = 'bold 8px "Courier New", monospace';
       lg.fillText('FOOTBALL', 8, 12);
-
-      lg.fillStyle = '#1f6e32';
-      lg.fillRect(3, 17, 58, 28);
+      lg.fillStyle = '#1f6e32'; lg.fillRect(3, 17, 58, 28);
       lg.fillStyle = '#ffffff';
-      lg.fillRect(30, 19, 2, 12);
-      lg.fillRect(24, 24, 14, 2);
-      lg.fillRect(24, 18, 2, 7);
-      lg.fillRect(36, 18, 2, 7);
-
-      lg.fillStyle = '#8c4218';
-      lg.fillRect(26, 33, 10, 6);
-      lg.fillStyle = '#ffffff';
-      lg.fillRect(29, 35, 4, 2);
-
+      lg.fillRect(30, 19, 2, 12); lg.fillRect(24, 24, 14, 2); lg.fillRect(24, 18, 2, 7); lg.fillRect(36, 18, 2, 7);
+      lg.fillStyle = '#8c4218'; lg.fillRect(26, 33, 10, 6);
+      lg.fillStyle = '#ffffff'; lg.fillRect(29, 35, 4, 2);
       const tex = new THREE.CanvasTexture(lc);
-      tex.magFilter = THREE.NearestFilter;
-      tex.minFilter = THREE.NearestFilter;
+      tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestFilter;
       return tex;
     }
 
@@ -1596,7 +1678,6 @@
         wrapLoop.position.set(0, 0.09, -0.01 + w * 0.015);
         cGrp.add(wrapLoop);
       }
-
       entertainmentUnit.add(cGrp);
     });
 
@@ -1625,19 +1706,13 @@
       const bc = document.createElement('canvas');
       bc.width = 96; bc.height = 48;
       const bg = bc.getContext('2d');
-      bg.fillStyle = '#383b42';
-      bg.fillRect(0, 0, 96, 48);
-      bg.strokeStyle = '#6c7380';
-      bg.lineWidth = 4;
-      bg.strokeRect(2, 2, 92, 44);
-      bg.fillStyle = '#f2ede2';
-      bg.font = 'bold 21px "Courier New", monospace';
-      bg.textAlign = 'center';
-      bg.textBaseline = 'middle';
+      bg.fillStyle = '#383b42'; bg.fillRect(0, 0, 96, 48);
+      bg.strokeStyle = '#6c7380'; bg.lineWidth = 4; bg.strokeRect(2, 2, 92, 44);
+      bg.fillStyle = '#f2ede2'; bg.font = 'bold 21px "Courier New", monospace';
+      bg.textAlign = 'center'; bg.textBaseline = 'middle';
       bg.fillText(label, 48, 25);
       const tex = new THREE.CanvasTexture(bc);
-      tex.magFilter = THREE.NearestFilter;
-      tex.minFilter = THREE.NearestFilter;
+      tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestFilter;
       return tex;
     }
 
@@ -1686,98 +1761,90 @@
     entertainmentUnit.add(crtGlassMesh);
 
     /* =========================================================================
-       8. MIDDLE OF LIVING ROOM: OAK COFFEE TABLE + INTERACTIVE 8-PAGE 1997
-          SEARS / DEPARTMENT STORE CHRISTMAS WISH BOOK CATALOGUE
+       8. CENTER COFFEE TABLE WITH TWO INTERACTIVE TABLETOP ITEMS:
+          (A) CLOSED 1997 MIDWEST HOUSEWIFE / BEAR & FOOTBALL WISH BOOK CATALOGUE
+          (B) OPEN SUNDAY SPORTS NEWSPAPER WITH INTERACTIVE 5-WORD WORDSEARCH
        ========================================================================= */
     const coffeeTableGroup = new THREE.Group();
-    coffeeTableGroup.position.set(-0.18, 0, -1.05);
-    coffeeTableGroup.rotation.y = 0.08;
+    coffeeTableGroup.position.set(-0.10, 0, -1.05);
+    coffeeTableGroup.rotation.y = 0.04;
     scene.add(coffeeTableGroup);
 
-    // Classic 90s Oak Coffee Table
-    const tableTop = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.06, 0.68), oakMat);
+    const tableTop = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.06, 0.74), oakMat);
     tableTop.position.y = 0.38;
     coffeeTableGroup.add(tableTop);
 
-    [[-0.54, -0.27], [0.54, -0.27], [-0.54, 0.27], [0.54, 0.27]].forEach(([lx, lz]) => {
+    [[-0.62, -0.30], [0.62, -0.30], [-0.62, 0.30], [0.62, 0.30]].forEach(([lx, lz]) => {
       const leg = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.36, 0.07), oakMat);
       leg.position.set(lx, 0.18, lz);
       coffeeTableGroup.add(leg);
     });
 
-    // Mug of Hot Cocoa & Candy Cane Plate on Table Corner
-    const mugMesh = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.045, 0.04, 0.09, 10),
-      new THREE.MeshLambertMaterial({ color: 0xB55D44 })
-    );
-    mugMesh.position.set(-0.44, 0.455, -0.14);
-    coffeeTableGroup.add(mugMesh);
-
-    // --- 8-PAGE FLIPPABLE 1997 DEPARTMENT STORE CHRISTMAS CATALOGUE ---
+    /* --- 8A. CLOSED-COVER 1997 DEPARTMENT STORE CHRISTMAS CATALOGUE (LEFT SIDE OF TABLE) --- */
     const CATALOGUE_PAGES = [
       {
         num: 1,
-        section: "1997 HOLIDAY EDITION",
-        title: "CHRISTMAS WISH BOOK",
+        section: "SEASONAL & KITCHEN",
+        title: "MIDWEST HOSTESS",
         accent: "#B55D44",
-        banner: "#1f4d3a",
+        banner: "#1f5c3a",
         items: [
-          { name: "1,000+ HOLIDAY GIFTS", price: "PG 2-8", desc: "Seasonal Trim, Apparel, Pro Sports & Giant Toyland!", icon: "tree" },
-          { name: "SEASONAL DECOR", price: "PAGE 2", desc: "Douglas Firs, Twinkle Lights & Ceramic Villages", icon: "lights" },
-          { name: "FAMILY APPAREL", price: "PG 3-4", desc: "Men's, Women's & Kids' Winter Warmth", icon: "sweater" },
-          { name: "SPORTS & TOYLAND", price: "PG 5-8", desc: "Gridiron Gear, RC Buggies & 16-Bit Systems", icon: "football" }
+          { name: "5-QT TATER-TOT HOTDISH", price: "$24.99", desc: "Heavy stoneware baking dish for 4th-quarter potlucks", icon: "casserole" },
+          { name: "ELECTRIC TURKEY CARVER", price: "$19.99", desc: "Twin stainless blades for halftime drumstick duty", icon: "carver" },
+          { name: "BEAR PAW OVEN MITTS", price: "$11.99", desc: "Quilted terrycloth mitts with non-slip claw pads", icon: "mitt" },
+          { name: "SPICED CIDER PERCOLATOR", price: "$34.99", desc: "30-cup chrome urn for snowy neighborhood drop-ins", icon: "urn" }
         ]
       },
       {
         num: 2,
-        section: "SEASONAL & TRIM-A-TREE",
-        title: "DECK THE HALLS",
+        section: "TRIM-A-TREE & HEARTH",
+        title: "SUBURBAN SPLENDOR",
         accent: "#1f5c3a",
         banner: "#B55D44",
         items: [
-          { name: "7-FT DOUGLAS FIR TREE", price: "$89.99", desc: "Full hinged branches with heavy-duty steel stand", icon: "tree" },
-          { name: "100-CT TWINKLE LIGHTS", price: "$7.99", desc: "Multi-color & warm white indoor/outdoor strands", icon: "lights" },
-          { name: "PORCELAIN SNOW VILLAGE", price: "$34.99", desc: "Lighted town hall, bakery & 6 hand-painted figures", icon: "village" },
-          { name: "KNIT VELOUR STOCKINGS", price: "$9.99", desc: "Oversized 20-inch cuff ready for custom monogram", icon: "stocking" }
+          { name: "7-FT DOUGLAS FIR TREE", price: "$89.99", desc: "Flame-retardant needles strong enough for bear bells", icon: "tree" },
+          { name: "100-CT TWINKLE LIGHTS", price: "$7.99", desc: "Guaranteed to stay lit even if Uncle Bob trips a cord", icon: "lights" },
+          { name: "GRIZZLY TREE TOPPER", price: "$16.99", desc: "Gold-foil bear angel holding a miniature pigskin", icon: "bear" },
+          { name: "PLUSH VELOUR STOCKINGS", price: "$9.99", desc: "Reinforced stitching for heavy 16-bit cartridges", icon: "stocking" }
         ]
       },
       {
         num: 3,
-        section: "MEN'S & WOMEN'S WEAR",
-        title: "WINTER APPAREL",
+        section: "LADIES' & MEN'S WEAR",
+        title: "COZY & GRIDIRON",
         accent: "#7a3b2e",
         banner: "#2b4c65",
         items: [
-          { name: "HEAVY BRUSHED FLANNEL", price: "$24.99", desc: "100% cotton plaid in Terracotta & Forest", icon: "shirt" },
-          { name: "FAIR ISLE WOOL SWEATER", price: "$39.99", desc: "Classic Nordic snowflake knit for men & women", icon: "sweater" },
-          { name: "PLUSH VELOUR LOUNGE SET", price: "$32.99", desc: "Cozy 2-piece holiday morning pullover & pants", icon: "sweater" },
-          { name: "GENUINE LEATHER BOMBER", price: "$119.99", desc: "Quilted satin lining with brass zipper front", icon: "jacket" }
+          { name: "VELOUR TRACKSUIT SET", price: "$39.99", desc: "Zip-front Terracotta lounge suit for Sunday kickoff", icon: "sweater" },
+          { name: "APPLIQUE JINGLE VEST", price: "$28.99", desc: "Hand-stitched snowmen & tiny brass jingle bells", icon: "shirt" },
+          { name: "COACH'S FLANNEL SHIRT", price: "$24.99", desc: "Heavyweight brushed plaid for yelling at referees", icon: "shirt" },
+          { name: "HIBERNATION SLIPPERS", price: "$14.99", desc: "Faux-fur grizzly claw house shoes with memory foam", icon: "shoe" }
         ]
       },
       {
         num: 4,
-        section: "KIDS' & YOUTH APPAREL",
-        title: "SNOW DAY GEAR",
+        section: "KIDS' WINTER WEAR",
+        title: "SNOWBANK READY",
         accent: "#24589c",
         banner: "#c84b18",
         items: [
-          { name: "NEON COLORBLOCK PARKA", price: "$44.99", desc: "Water-repellent shell with fleece hood", icon: "jacket" },
-          { name: "LIGHT-UP LAZER SNEAKERS", price: "$29.99", desc: "Flashing red heel LEDs with every step!", icon: "shoe" },
-          { name: "FLEECE BLANKET SLEEPER", price: "$16.99", desc: "Zip-front holiday print pajamas with grip soles", icon: "shirt" },
-          { name: "CORDUROY OVERALLS", price: "$21.99", desc: "Reinforced knees & adjustable brass buckles", icon: "shirt" }
+          { name: "PUFFY COLORBLOCK PARKA", price: "$44.99", desc: "So thick kids can't put their arms down in snow", icon: "jacket" },
+          { name: "LIGHT-UP LAZER SNEAKERS", price: "$29.99", desc: "Flashing red heel LEDs visible through snowdrifts", icon: "shoe" },
+          { name: "FOOTIE GRIDIRON PAJAMAS", price: "$16.99", desc: "Fleece sleeper covered in tiny orange bear helmets", icon: "shirt" },
+          { name: "EARFLAP TRAPPER HAT", price: "$12.99", desc: "Faux-shearling chin strap for sub-zero sledding", icon: "helmet" }
         ]
       },
       {
         num: 5,
         section: "PRO SPORTING GOODS",
-        title: "GRIDIRON & RINK",
+        title: "GRIZDEN PRO SHOP",
         accent: "#1d6930",
         banner: "#d95b16",
         items: [
           { name: "PRO COWHIDE FOOTBALL", price: "$34.99", desc: "Official size tackified leather & double laces", icon: "football" },
-          { name: "YOUTH GRIDIRON PAD SET", price: "$49.99", desc: "High-impact shoulder pads & chin-strap helmet", icon: "helmet" },
-          { name: "GRAPHITE HOCKEY STICK", price: "$27.99", desc: "Pro curve blade for pond or rink slapshots", icon: "hockey" },
-          { name: "PRO-SLAM BACKYARD HOOP", price: "$149.99", desc: "44-inch acrylic backboard & breakaway rim", icon: "hoop" }
+          { name: "YOUTH LINEBACKER PADS", price: "$49.99", desc: "High-impact foam for backyard Thanksgiving bowls", icon: "helmet" },
+          { name: "GRIZZLY SIDELINE PARKA", price: "$79.99", desc: "Official orange & navy bench coat with hood", icon: "jacket" },
+          { name: "DELUXE KICKING TEE", price: "$8.99", desc: "2-inch rubber block for driveway field goals", icon: "football" }
         ]
       },
       {
@@ -1787,23 +1854,23 @@
         accent: "#c82028",
         banner: "#1b365d",
         items: [
-          { name: "TURBO 4X4 RC BUGGY", price: "$59.99", desc: "9.6V rechargeable battery pack & knobby tires", icon: "rc" },
-          { name: "12\" SPACE RANGER HERO", price: "$24.99", desc: "Retractable laser wings & 8 voice phrases", icon: "robot" },
-          { name: "MEGA LOOP DIE-CAST SET", price: "$34.99", desc: "Motorized dual-booster 16-ft stunt track", icon: "rc" },
-          { name: "TRANSFORMING MECH BOT", price: "$29.99", desc: "Converts from fighter jet to armored robot", icon: "robot" }
+          { name: "TURBO 4X4 RC BUGGY", price: "$59.99", desc: "9.6V NiCad battery pack (charges in 4 hours!)", icon: "rc" },
+          { name: "12\" SPACE RANGER HERO", price: "$24.99", desc: "Pop-out laser wings & karate-chop action button", icon: "robot" },
+          { name: "MEGA LOOP STUNT TRACK", price: "$34.99", desc: "Dual D-cell boosters launch die-cast cars 20 ft", icon: "rc" },
+          { name: "TABLETOP VIBRO-FOOTBALL", price: "$29.99", desc: "Buzzing metal field with 22 tiny plastic players", icon: "football" }
         ]
       },
       {
         num: 7,
         section: "TOYLAND • PLUSH & GAMES",
-        title: "FAMILY FUN & PLUSH",
+        title: "FAMILY GAME NIGHT",
         accent: "#7b2cbf",
         banner: "#B55D44",
         items: [
-          { name: "TALKING STORYTIME BEAR", price: "$39.99", desc: "Animated mouth & eyes reads 3 holiday tales", icon: "bear" },
-          { name: "3-STORY WOOD DOLLHOUSE", price: "$84.99", desc: "24-piece Victorian furniture set included", icon: "village" },
-          { name: "HAUNTED MANSION GAME", price: "$19.99", desc: "3D pop-up board with glow-in-the-dark ghost", icon: "blocks" },
-          { name: "300-PC BUILDING BRICKS", price: "$24.99", desc: "Deluxe storage tub with wheels & windows", icon: "blocks" }
+          { name: "TALKING GRIZZLY PLUSH", price: "$39.99", desc: "Squeeze paw to hear 5 classic coach pep talks!", icon: "bear" },
+          { name: "3-STORY WOOD DOLLHOUSE", price: "$84.99", desc: "24-piece Victorian furniture set (assembly req.)", icon: "village" },
+          { name: "BLITZKRIEG BOARD GAME", price: "$19.99", desc: "Roll dice to call plays & avoid the 4th-down fumble", icon: "blocks" },
+          { name: "300-PC BUILDING BRICKS", price: "$24.99", desc: "Deluxe storage tub to build your own dome stadium", icon: "blocks" }
         ]
       },
       {
@@ -1813,15 +1880,112 @@
         accent: "#0e1b33",
         banner: "#e06824",
         items: [
-          { name: "GDFFL TACKLE FOOTBALL", price: "$54.99", desc: "16-Bit Championship Cart! Featured in Room!", icon: "cart" },
-          { name: "SUPER 16-BIT DECK", price: "$99.99", desc: "Includes 2 stereo control pads & AC adapter", icon: "console" },
-          { name: "POCKET HANDHELD SYSTEM", price: "$49.99", desc: "High-contrast dot-matrix screen + link cable", icon: "console" },
-          { name: "DUAL-CASSETTE BOOMBOX", price: "$64.99", desc: "CD player, AM/FM stereo & Mega-Bass boost", icon: "boombox" }
+          { name: "GDFFL TACKLE FOOTBALL", price: "$54.99", desc: "16-Bit Championship Cart! Featured under tree!", icon: "cart" },
+          { name: "SUPER 16-BIT DECK", price: "$99.99", desc: "Includes 2 stereo control pads & RF switch box", icon: "console" },
+          { name: "POCKET HANDHELD SYSTEM", price: "$49.99", desc: "Dot-matrix screen (4 AA batteries not included)", icon: "console" },
+          { name: "DUAL-CASSETTE BOOMBOX", price: "$64.99", desc: "High-speed dubbing & Mega-Bass boost button", icon: "boombox" }
         ]
       }
     ];
 
+    // State: isOpen = false (starts closed showing festive cover!), pageIdx = 0..7
+    let catalogueIsOpen = false;
     let cataloguePageIdx = 0;
+    let coverLiftAnim = 0; // 0 = closed, 1 = lifted/open
+
+    const catCoverCanvas = document.createElement('canvas');
+    catCoverCanvas.width = 384;
+    catCoverCanvas.height = 512;
+    const catCoverCtx = catCoverCanvas.getContext('2d');
+    const catCoverTex = new THREE.CanvasTexture(catCoverCanvas);
+    catCoverTex.magFilter = THREE.LinearFilter;
+    catCoverTex.minFilter = THREE.LinearFilter;
+
+    function renderCatalogueCover() {
+      const g = catCoverCtx;
+      const W = 384, H = 512;
+
+      // Rich Terracotta & Forest Holiday Wish Book Cover
+      g.fillStyle = '#8f2924';
+      g.fillRect(0, 0, W, H);
+      g.strokeStyle = '#f6c65b';
+      g.lineWidth = 10;
+      g.strokeRect(10, 10, W - 20, H - 20);
+
+      // Top Department Store Masthead
+      g.fillStyle = '#145338';
+      g.fillRect(20, 20, W - 40, 86);
+      g.strokeStyle = '#f6c65b';
+      g.lineWidth = 3;
+      g.strokeRect(20, 20, W - 40, 86);
+
+      g.fillStyle = '#f6c65b';
+      g.font = 'bold 15px "Courier New", monospace';
+      g.textAlign = 'center';
+      g.fillText('GRIZDEN DEPARTMENT STORES', W / 2, 46);
+
+      g.fillStyle = '#ffffff';
+      g.font = 'bold 30px "Courier New", monospace';
+      g.fillText('1997 WISH BOOK', W / 2, 84);
+
+      // Center Illustrated Wreath + Grizzly Bear & Football Holiday Emblem
+      g.fillStyle = '#f7f1e3';
+      g.fillRect(36, 122, W - 72, 240);
+      g.strokeStyle = '#145338';
+      g.lineWidth = 4;
+      g.strokeRect(36, 122, W - 72, 240);
+
+      // Festive Pine Wreath Ring
+      g.strokeStyle = '#1f6e3c';
+      g.lineWidth = 18;
+      g.beginPath();
+      g.arc(W / 2, 242, 86, 0, Math.PI * 2);
+      g.stroke();
+
+      // Red Holly Berries around wreath
+      g.fillStyle = '#c82028';
+      for (let a = 0; a < Math.PI * 2; a += Math.PI / 4) {
+        g.beginPath();
+        g.arc(W / 2 + Math.cos(a) * 86, 242 + Math.sin(a) * 86, 6, 0, Math.PI * 2);
+        g.fill();
+      }
+
+      // Cute 90s Grizzly Bear in Santa Hat holding a Football in Center
+      g.fillStyle = '#9c5a2b';
+      g.beginPath(); g.arc(W / 2, 248, 44, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(W / 2 - 34, 212, 16, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(W / 2 + 34, 212, 16, 0, Math.PI * 2); g.fill();
+      // Santa Hat
+      g.fillStyle = '#c82028';
+      g.beginPath(); g.moveTo(W / 2 - 34, 212); g.lineTo(W / 2 + 34, 212); g.lineTo(W / 2 + 12, 166); g.closePath(); g.fill();
+      g.fillStyle = '#ffffff';
+      g.fillRect(W / 2 - 38, 206, 76, 12);
+      g.beginPath(); g.arc(W / 2 + 14, 164, 9, 0, Math.PI * 2); g.fill();
+      // Snout & Eyes
+      g.fillStyle = '#e6c39c';
+      g.beginPath(); g.ellipse(W / 2, 258, 20, 14, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#111';
+      g.beginPath(); g.arc(W / 2, 252, 6, 0, Math.PI * 2); g.fill();
+      g.fillRect(W / 2 - 18, 232, 6, 6);
+      g.fillRect(W / 2 + 12, 232, 6, 6);
+
+      // Bottom Promotional Banner
+      g.fillStyle = '#1b1410';
+      g.fillRect(24, 378, W - 48, 106);
+      g.fillStyle = '#f6c65b';
+      g.font = 'bold 17px "Courier New", monospace';
+      g.fillText('HOTDISHES • APPAREL • TOYLAND', W / 2, 408);
+      g.fillStyle = '#ffffff';
+      g.font = 'bold 14px "Courier New", monospace';
+      g.fillText('8 FULL PAGES OF HOLIDAY CHEER', W / 2, 434);
+      g.fillStyle = '#39ff14';
+      g.font = 'bold 15px "Courier New", monospace';
+      g.fillText('TAP COVER TO LIFT & BROWSE', W / 2, 464);
+
+      catCoverTex.needsUpdate = true;
+    }
+    renderCatalogueCover();
+
     const catCanvas = document.createElement('canvas');
     catCanvas.width = 512;
     catCanvas.height = 384;
@@ -1849,6 +2013,17 @@
           g.fillStyle = cols[i];
           g.fillRect(x + 14 + i * 18, cy - 6 + (i % 2) * 8, 8, 12);
         }
+      } else if (icon === 'casserole' || icon === 'urn') {
+        g.fillStyle = '#B55D44';
+        g.fillRect(cx - 24, cy - 8, 48, 22);
+        g.fillStyle = '#f6c65b';
+        g.fillRect(cx - 28, cy - 12, 56, 5);
+        g.fillRect(cx - 6, cy - 17, 12, 5);
+      } else if (icon === 'mitt' || icon === 'carver') {
+        g.fillStyle = '#9c5a2b';
+        g.beginPath(); g.arc(cx, cy + 2, 18, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#111';
+        g.fillRect(cx - 10, cy - 14, 4, 8); g.fillRect(cx - 2, cy - 16, 4, 8); g.fillRect(cx + 6, cy - 14, 4, 8);
       } else if (icon === 'sweater' || icon === 'shirt' || icon === 'jacket') {
         g.fillStyle = icon === 'jacket' ? '#4a2e1b' : (icon === 'sweater' ? '#B55D44' : '#2b598a');
         g.fillRect(cx - 18, y + 14, 36, 40);
@@ -1895,16 +2070,13 @@
       const p = CATALOGUE_PAGES[pageIndex];
       const W = 512, H = 384;
 
-      // Warm 1997 Newsprint Paper Spread with Center Spine Crease
       catCtx.fillStyle = '#faf5eb';
       catCtx.fillRect(0, 0, W, H);
 
-      // Outer Holiday Catalog Border
       catCtx.strokeStyle = p.accent;
       catCtx.lineWidth = 8;
       catCtx.strokeRect(6, 6, W - 12, H - 12);
 
-      // Top Header Banner
       catCtx.fillStyle = p.banner;
       catCtx.fillRect(14, 14, W - 28, 44);
       catCtx.fillStyle = '#f6c65b';
@@ -1916,7 +2088,6 @@
       catCtx.font = 'bold 20px "Courier New", monospace';
       catCtx.fillText(p.title, 24, 51);
 
-      // Corner Page Number Badge
       catCtx.fillStyle = '#f6c65b';
       catCtx.fillRect(W - 96, 20, 74, 30);
       catCtx.fillStyle = '#1b1410';
@@ -1924,7 +2095,6 @@
       catCtx.textAlign = 'center';
       catCtx.fillText(`PG ${p.num}/8`, W - 59, 40);
 
-      // 2x2 Grid of Illustrated 1997 Catalogue Listings
       const cardW = 228, cardH = 140;
       p.items.forEach((item, i) => {
         const col = i % 2;
@@ -1938,10 +2108,8 @@
         catCtx.lineWidth = 2;
         catCtx.strokeRect(cx, cy, cardW, cardH);
 
-        // Product Illustration Box
         drawCatalogueIllustration(catCtx, item.icon, cx + 8, cy + 8, 86, 74);
 
-        // Price Tag Burst
         catCtx.fillStyle = '#b8292f';
         catCtx.fillRect(cx + 102, cy + 10, 116, 24);
         catCtx.fillStyle = '#ffe66d';
@@ -1949,7 +2117,6 @@
         catCtx.textAlign = 'center';
         catCtx.fillText(item.price, cx + 160, cy + 27);
 
-        // Item Title & 1997 Copy
         catCtx.fillStyle = '#1c1512';
         catCtx.font = 'bold 11px "Courier New", monospace';
         catCtx.textAlign = 'left';
@@ -1967,7 +2134,6 @@
         catCtx.fillText(line2.trim(), cx + 8, cy + 127);
       });
 
-      // Center Book Spine Crease Shadow
       const spineGrad = catCtx.createLinearGradient(W / 2 - 12, 0, W / 2 + 12, 0);
       spineGrad.addColorStop(0, 'rgba(0,0,0,0)');
       spineGrad.addColorStop(0.5, 'rgba(40,25,18,0.22)');
@@ -1975,31 +2141,29 @@
       catCtx.fillStyle = spineGrad;
       catCtx.fillRect(W / 2 - 12, 12, 24, H - 24);
 
-      // Bottom Page Turn Footer
       catCtx.fillStyle = '#2b1812';
       catCtx.font = 'bold 10px "Courier New", monospace';
       catCtx.textAlign = 'center';
-      catCtx.fillText('1997 DEPARTMENT STORE CHRISTMAS WISH BOOK • SWIPE OR TAP ARROWS', W / 2, H - 11);
+      catCtx.fillText('TAP LEFT OR RIGHT SIDE OF BOOK TO FLIP PAGES', W / 2, H - 11);
 
       catTex.needsUpdate = true;
     }
-
     renderCataloguePage(0);
 
-    // 3D Open Wish Book Mesh Resting on the Center Coffee Table
+    // 3D Wish Book Group on Left Half of Coffee Table (Starts Closed, Lifts Open on Click!)
     const catalogueGroup = new THREE.Group();
-    catalogueGroup.position.set(0.14, 0.415, 0.04);
-    catalogueGroup.rotation.y = -0.14;
+    catalogueGroup.position.set(-0.34, 0.415, 0.04);
+    catalogueGroup.rotation.y = 0.14;
     coffeeTableGroup.add(catalogueGroup);
 
-    const bookCoverBase = new THREE.Mesh(
-      new THREE.BoxGeometry(0.56, 0.016, 0.42),
-      new THREE.MeshLambertMaterial({ color: 0x8f342e })
+    const bookBackCover = new THREE.Mesh(
+      new THREE.BoxGeometry(0.50, 0.012, 0.38),
+      new THREE.MeshLambertMaterial({ color: 0x73201c })
     );
-    catalogueGroup.add(bookCoverBase);
+    catalogueGroup.add(bookBackCover);
 
     const bookPagesBlock = new THREE.Mesh(
-      new THREE.BoxGeometry(0.53, 0.018, 0.39),
+      new THREE.BoxGeometry(0.47, 0.022, 0.35),
       [
         new THREE.MeshLambertMaterial({ color: 0xebe3d5 }),
         new THREE.MeshLambertMaterial({ color: 0xebe3d5 }),
@@ -2009,15 +2173,309 @@
         new THREE.MeshLambertMaterial({ color: 0xebe3d5 })
       ]
     );
-    bookPagesBlock.position.y = 0.014;
+    bookPagesBlock.position.y = 0.016;
     catalogueGroup.add(bookPagesBlock);
 
+    // Hinged Front Cover Pivot along Left Spine Edge (x = -0.24)
+    const frontCoverPivot = new THREE.Group();
+    frontCoverPivot.position.set(-0.24, 0.028, 0);
+    catalogueGroup.add(frontCoverPivot);
+
+    const frontCoverMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(0.49, 0.010, 0.37),
+      [
+        new THREE.MeshLambertMaterial({ color: 0x8f2924 }),
+        new THREE.MeshLambertMaterial({ color: 0x8f2924 }),
+        new THREE.MeshBasicMaterial({ map: catCoverTex }),
+        new THREE.MeshLambertMaterial({ color: 0xf7f1e3 }),
+        new THREE.MeshLambertMaterial({ color: 0x8f2924 }),
+        new THREE.MeshLambertMaterial({ color: 0x8f2924 })
+      ]
+    );
+    frontCoverMesh.position.set(0.24, 0, 0);
+    frontCoverPivot.add(frontCoverMesh);
+
     const catalogueHitBox = new THREE.Mesh(
-      new THREE.BoxGeometry(0.68, 0.22, 0.54),
+      new THREE.BoxGeometry(0.58, 0.22, 0.48),
       new THREE.MeshBasicMaterial({ visible: false })
     );
     catalogueHitBox.position.y = 0.08;
     catalogueGroup.add(catalogueHitBox);
+
+    /* --- 8B. OPEN SUNDAY SPORTS NEWSPAPER WITH INTERACTIVE 5-WORD WORDSEARCH (RIGHT SIDE OF TABLE) --- */
+    const WORDSEARCH_WORDS = ["GRIZZLY", "TACKLE", "NACUA", "TOUCHDOWN", "FINS"];
+    // 10x10 Grid embedding GRIZZLY (row 0), NACUA (row 2), TOUCHDOWN (row 4), TACKLE (row 6), FINS (col 9)
+    const WS_GRID = [
+      ["G","R","I","Z","Z","L","Y","P","M","F"],
+      ["K","B","Q","W","E","R","T","Y","U","I"],
+      ["O","P","N","A","C","U","A","S","D","N"],
+      ["L","K","J","H","G","F","D","S","A","S"],
+      ["T","O","U","C","H","D","O","W","N","X"],
+      ["Z","X","C","V","B","N","M","Q","W","E"],
+      ["R","T","T","A","C","K","L","E","Y","U"],
+      ["I","O","P","A","S","D","F","G","H","J"],
+      ["K","L","Z","X","C","V","B","N","M","Q"],
+      ["W","E","R","T","Y","U","I","O","P","A"]
+    ];
+
+    const foundWords = new Set();
+    const permanentlyHighlightedCells = new Set(); // "r,c"
+    let chainedCells = []; // Array of { r, c } currently chained by user clicks
+
+    const newsCanvas = document.createElement('canvas');
+    newsCanvas.width = 512;
+    newsCanvas.height = 420;
+    const newsCtx = newsCanvas.getContext('2d');
+    const newsTex = new THREE.CanvasTexture(newsCanvas);
+    newsTex.magFilter = THREE.LinearFilter;
+    newsTex.minFilter = THREE.LinearFilter;
+
+    // Wordsearch Grid Layout Constants in 512x420 Newsprint Space
+    const WS_ORIGIN_X = 248;
+    const WS_ORIGIN_Y = 128;
+    const WS_CELL_SIZE = 23; // 10 * 23 = 230px wide & tall
+
+    function renderNewspaperCanvas() {
+      const g = newsCtx;
+      const W = 512, H = 420;
+
+      // Off-white 1997 Sunday Sports Newsprint
+      g.fillStyle = '#ece6d8';
+      g.fillRect(0, 0, W, H);
+      g.strokeStyle = '#22201e';
+      g.lineWidth = 4;
+      g.strokeRect(8, 8, W - 16, H - 16);
+
+      // Newspaper Masthead: "THE GRIZDEN SUNDAY DISPATCH • SPORTS EXTRA"
+      g.fillStyle = '#181614';
+      g.fillRect(14, 14, W - 28, 38);
+      g.fillStyle = '#f7f1e3';
+      g.font = 'bold 17px "Courier New", monospace';
+      g.textAlign = 'center';
+      g.fillText('GRIZDEN SUNDAY SPORTS EXTRA', W / 2, 33);
+      g.fillStyle = '#f6c65b';
+      g.font = 'bold 10px "Courier New", monospace';
+      g.fillText('DEC 25, 1997 • GDFFL HOLIDAY EDITION • 50¢', W / 2, 47);
+
+      // LEFT COLUMN: GDFFL WEEK 17 SPORTS SCORES & STANDINGS
+      g.fillStyle = '#22201e';
+      g.fillRect(16, 60, 212, 22);
+      g.fillStyle = '#ece6d8';
+      g.font = 'bold 12px "Courier New", monospace';
+      g.textAlign = 'left';
+      g.fillText('GDFFL SCOREBOARD', 24, 75);
+
+      const scores = [
+        { t1: "NACUA MATATA", s1: "34", t2: "TYRANTS", s2: "24" },
+        { t1: "STRAIGHT GRIZZLY", s1: "28", t2: "TIME TO COOK", s2: "21" },
+        { t1: "TEACH ME RAJI", s1: "17", t2: "KNEEL NO ONE", s2: "14" },
+        { t1: "ABRACA-TD", s1: "31", t2: "SK8EBO", s2: "27" },
+        { t1: "JAHMYRICA", s1: "24", t2: "BREES ERTZ", s2: "20" }
+      ];
+      scores.forEach((sc, idx) => {
+        const sy = 94 + idx * 34;
+        g.fillStyle = '#f7f3ea';
+        g.fillRect(16, sy - 10, 212, 28);
+        g.strokeStyle = '#9e9689';
+        g.lineWidth = 1;
+        g.strokeRect(16, sy - 10, 212, 28);
+
+        g.fillStyle = '#181614';
+        g.font = 'bold 10px "Courier New", monospace';
+        g.fillText(sc.t1, 22, sy + 1);
+        g.fillText(sc.s1, 206, sy + 1);
+
+        g.fillStyle = '#575049';
+        g.fillText(sc.t2, 22, sy + 13);
+        g.fillText(sc.s2, 206, sy + 13);
+      });
+
+      // Lower-Left Word Checklist (Crosses off matched words!)
+      g.fillStyle = '#181614';
+      g.fillRect(16, 266, 212, 20);
+      g.fillStyle = '#f6c65b';
+      g.font = 'bold 11px "Courier New", monospace';
+      g.fillText('FIND THESE 5 WORDS:', 24, 280);
+
+      WORDSEARCH_WORDS.forEach((word, wi) => {
+        const wy = 304 + wi * 20;
+        const isFound = foundWords.has(word);
+        g.fillStyle = isFound ? '#1f6e3c' : '#1c1917';
+        g.font = 'bold 13px "Courier New", monospace';
+        g.fillText((isFound ? '☑ ' : '☐ ') + word, 22, wy);
+        if (isFound) {
+          const textW = g.measureText('☑ ' + word).width;
+          g.strokeStyle = '#b8292f';
+          g.lineWidth = 3;
+          g.beginPath();
+          g.moveTo(20, wy - 4);
+          g.lineTo(24 + textW, wy - 4);
+          g.stroke();
+        }
+      });
+
+      // RIGHT COLUMN: INTERACTIVE 10x10 BEAR-FOOTBALL WORDSEARCH PUZZLE
+      g.fillStyle = '#B55D44';
+      g.fillRect(240, 60, 254, 24);
+      g.fillStyle = '#ffffff';
+      g.font = 'bold 12px "Courier New", monospace';
+      g.textAlign = 'center';
+      g.fillText('BEAR & FOOTBALL WORDSEARCH', 367, 76);
+
+      // Current Chained Letters Readout Box
+      const currentChainStr = chainedCells.map(cell => WS_GRID[cell.r][cell.c]).join('');
+      g.fillStyle = '#f7f3ea';
+      g.fillRect(244, 92, 244, 26);
+      g.strokeStyle = '#22201e';
+      g.lineWidth = 1.5;
+      g.strokeRect(244, 92, 244, 26);
+      g.fillStyle = '#181614';
+      g.font = 'bold 12px "Courier New", monospace';
+      g.fillText(currentChainStr ? `CHAIN: ${currentChainStr}` : 'TAP LETTERS IN ORDER', 366, 109);
+
+      // Draw 10x10 Letter Grid
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      for (let r = 0; r < 10; r++) {
+        for (let c = 0; c < 10; c++) {
+          const cx = WS_ORIGIN_X + c * WS_CELL_SIZE;
+          const cy = WS_ORIGIN_Y + r * WS_CELL_SIZE;
+          const key = `${r},${c}`;
+          const isChained = chainedCells.some(item => item.r === r && item.c === c);
+          const isLocked = permanentlyHighlightedCells.has(key);
+
+          if (isLocked) {
+            g.fillStyle = '#8ce0a8'; // Soft green highlighter ink for solved words
+          } else if (isChained) {
+            g.fillStyle = '#ffe066'; // Yellow highlighter ink while chaining letters
+          } else {
+            g.fillStyle = '#faf7f0';
+          }
+          g.fillRect(cx, cy, WS_CELL_SIZE, WS_CELL_SIZE);
+          g.strokeStyle = '#8f877b';
+          g.lineWidth = 1;
+          g.strokeRect(cx, cy, WS_CELL_SIZE, WS_CELL_SIZE);
+
+          g.fillStyle = '#141210';
+          g.font = 'bold 14px "Courier New", monospace';
+          g.fillText(WS_GRID[r][c], cx + WS_CELL_SIZE / 2, cy + WS_CELL_SIZE / 2 + 1);
+        }
+      }
+
+      // Draw Highlighter Connecting Line through Chained Letters
+      if (chainedCells.length > 1) {
+        g.strokeStyle = 'rgba(181, 93, 68, 0.72)';
+        g.lineWidth = 4;
+        g.beginPath();
+        chainedCells.forEach((cell, idx) => {
+          const px = WS_ORIGIN_X + cell.c * WS_CELL_SIZE + WS_CELL_SIZE / 2;
+          const py = WS_ORIGIN_Y + cell.r * WS_CELL_SIZE + WS_CELL_SIZE / 2;
+          if (idx === 0) g.moveTo(px, py);
+          else g.lineTo(px, py);
+        });
+        g.stroke();
+      }
+
+      // Center Newspaper Fold Line
+      const foldGrad = g.createLinearGradient(232, 0, 240, 0);
+      foldGrad.addColorStop(0, 'rgba(0,0,0,0)');
+      foldGrad.addColorStop(0.5, 'rgba(30,20,15,0.20)');
+      foldGrad.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = foldGrad;
+      g.fillRect(232, 12, 8, H - 24);
+
+      newsTex.needsUpdate = true;
+    }
+    renderNewspaperCanvas();
+
+    // 3D Open Newspaper Mesh Resting on Right Half of Coffee Table
+    const newspaperGroup = new THREE.Group();
+    newspaperGroup.position.set(0.32, 0.415, 0.02);
+    newspaperGroup.rotation.y = -0.10;
+    coffeeTableGroup.add(newspaperGroup);
+
+    const newspaperMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(0.62, 0.008, 0.50),
+      [
+        new THREE.MeshLambertMaterial({ color: 0xd8d0c0 }),
+        new THREE.MeshLambertMaterial({ color: 0xd8d0c0 }),
+        new THREE.MeshBasicMaterial({ map: newsTex }),
+        new THREE.MeshLambertMaterial({ color: 0xd8d0c0 }),
+        new THREE.MeshLambertMaterial({ color: 0xd8d0c0 }),
+        new THREE.MeshLambertMaterial({ color: 0xd8d0c0 })
+      ]
+    );
+    newspaperGroup.add(newspaperMesh);
+
+    const newspaperHitBox = new THREE.Mesh(
+      new THREE.BoxGeometry(0.68, 0.18, 0.56),
+      new THREE.MeshBasicMaterial({ visible: false })
+    );
+    newspaperHitBox.position.y = 0.06;
+    newspaperGroup.add(newspaperHitBox);
+
+    function handleWordsearchTap(uv) {
+      if (!uv) return;
+      // Convert UV (u: 0..1 left-to-right, v: 0..1 bottom-to-top) to 512x420 canvas pixels
+      const px = uv.x * 512;
+      const py = (1 - uv.y) * 420;
+
+      const col = Math.floor((px - WS_ORIGIN_X) / WS_CELL_SIZE);
+      const row = Math.floor((py - WS_ORIGIN_Y) / WS_CELL_SIZE);
+      if (row < 0 || row >= 10 || col < 0 || col >= 10) return;
+
+      // Ignore if tapping the exact last cell again
+      const last = chainedCells[chainedCells.length - 1];
+      if (last && last.r === row && last.c === col) {
+        // Tapping the same cell toggles it off
+        chainedCells.pop();
+        AudioFX.pencilTick(420);
+        renderNewspaperCanvas();
+        return;
+      }
+
+      // Enforce straight-line adjacency (horizontal, vertical, or diagonal step of 1)
+      if (chainedCells.length > 0) {
+        const dr = row - last.r;
+        const dc = col - last.c;
+        const isAdjacent = Math.abs(dr) <= 1 && Math.abs(dc) <= 1;
+        let sameDirection = true;
+        if (chainedCells.length >= 2) {
+          const prev = chainedCells[chainedCells.length - 2];
+          const prevDr = last.r - prev.r;
+          const prevDc = last.c - prev.c;
+          sameDirection = (dr === prevDr && dc === prevDc);
+        }
+        if (!isAdjacent || !sameDirection) {
+          // Start a fresh chain at the newly tapped letter
+          chainedCells = [];
+        }
+      }
+
+      chainedCells.push({ r: row, c: col });
+      AudioFX.pencilTick(480 + chainedCells.length * 45);
+
+      const candidate = chainedCells.map(c => WS_GRID[c.r][c.c]).join('');
+      const reversed = candidate.split('').reverse().join('');
+      const matched = WORDSEARCH_WORDS.find(w => !foundWords.has(w) && (w === candidate || w === reversed));
+
+      if (matched) {
+        foundWords.add(matched);
+        chainedCells.forEach(c => permanentlyHighlightedCells.add(`${c.r},${c.c}`));
+        chainedCells = [];
+        AudioFX.wordFoundChime();
+        document.getElementById('news-found-ind').textContent = `WORDS FOUND: ${foundWords.size} / 5`;
+      }
+
+      renderNewspaperCanvas();
+    }
+
+    document.getElementById('btn-news-clear').addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      chainedCells = [];
+      AudioFX.pencilTick(360);
+      renderNewspaperCanvas();
+    });
 
     /* =========================================================================
        9. REGULAR BOWED PRESENT UNDER THE RIGHT-SIDE TREE (UNWRAPS TO GDFFL)
@@ -2538,14 +2996,15 @@
 
     /* =========================================================================
        11. STATE MACHINE & PURE TOUCH-DRAG INTERACTION
-           (CATALOGUE IN CENTER, TV LEFT, TREE & PRESENT RIGHT)
        ========================================================================= */
     let state = 'ROOM_OVERVIEW';
 
     const CAM_POSES = {
       room:      { pos: new THREE.Vector3(0.0, 1.50, 2.02),   look: new THREE.Vector3(0.0, 1.02, -1.85) },
       tvWatch:   { pos: new THREE.Vector3(-0.98, 1.14, -0.42), look: new THREE.Vector3(-1.60, 0.98, -2.10) },
-      catalogue: { pos: new THREE.Vector3(-0.04, 1.02, -0.58), look: new THREE.Vector3(-0.05, 0.42, -1.03) },
+      tablePick: { pos: new THREE.Vector3(-0.10, 1.15, -0.32), look: new THREE.Vector3(-0.10, 0.42, -1.03) },
+      catalogue: { pos: new THREE.Vector3(-0.44, 0.96, -0.64), look: new THREE.Vector3(-0.44, 0.42, -1.01) },
+      newspaper: { pos: new THREE.Vector3(0.22, 0.98, -0.62),  look: new THREE.Vector3(0.22, 0.42, -1.03) },
       gift:      { pos: new THREE.Vector3(0.88, 0.98, -0.26),  look: new THREE.Vector3(1.12, 0.24, -1.28) },
       reveal:    { pos: new THREE.Vector3(0.88, 0.88, -0.18),  look: new THREE.Vector3(1.12, 0.52, -0.96) },
       crt:       { pos: new THREE.Vector3(-1.32, 1.35, -1.12), look: new THREE.Vector3(-1.65, 1.35, -2.15) }
@@ -2567,17 +3026,50 @@
     const pointerNDC = new THREE.Vector2();
     const giftTagCard = document.getElementById('gift-tag-card');
     const catControls = document.getElementById('cat-controls');
+    const newsControls = document.getElementById('news-controls');
     const backRoomBtn = document.getElementById('back-room-btn');
     const btnCatPrev = document.getElementById('btn-cat-prev');
     const btnCatNext = document.getElementById('btn-cat-next');
 
     function updateCatalogueUI() {
-      document.getElementById('cat-page-ind').textContent = `PAGE ${cataloguePageIdx + 1} / 8`;
-      btnCatPrev.disabled = (cataloguePageIdx === 0);
-      btnCatNext.disabled = (cataloguePageIdx === CATALOGUE_PAGES.length - 1);
+      if (!catalogueIsOpen) {
+        document.getElementById('cat-page-ind').textContent = 'COVER';
+        btnCatPrev.disabled = true;
+        btnCatNext.disabled = false;
+        btnCatNext.textContent = 'OPEN ▶';
+      } else {
+        document.getElementById('cat-page-ind').textContent = `PAGE ${cataloguePageIdx + 1} / 8`;
+        btnCatPrev.disabled = false;
+        btnCatNext.disabled = (cataloguePageIdx === CATALOGUE_PAGES.length - 1);
+        btnCatNext.textContent = 'NEXT ▶';
+      }
+    }
+
+    function openCatalogueCover() {
+      if (catalogueIsOpen) return;
+      catalogueIsOpen = true;
+      cataloguePageIdx = 0;
+      AudioFX.pageFlip();
+      renderCataloguePage(0);
+      updateCatalogueUI();
+    }
+
+    function closeCatalogueCover() {
+      if (!catalogueIsOpen) return;
+      catalogueIsOpen = false;
+      AudioFX.pageFlip();
+      updateCatalogueUI();
     }
 
     function flipCataloguePage(delta) {
+      if (!catalogueIsOpen) {
+        if (delta > 0) openCatalogueCover();
+        return;
+      }
+      if (delta < 0 && cataloguePageIdx === 0) {
+        closeCatalogueCover();
+        return;
+      }
       const next = cataloguePageIdx + delta;
       if (next < 0 || next >= CATALOGUE_PAGES.length) return;
       cataloguePageIdx = next;
@@ -2612,8 +3104,20 @@
       yawLook = 0; pitchLook = 0;
       giftTagCard.style.display = 'none';
       catControls.style.display = 'none';
+      newsControls.style.display = 'none';
       backRoomBtn.style.display = 'inline-block';
       channelOsdTimer = 2.6;
+    }
+
+    function zoomToTablePick() {
+      state = 'TABLE_OVERVIEW';
+      targetCamPos.copy(CAM_POSES.tablePick.pos);
+      targetLookAt.copy(CAM_POSES.tablePick.look);
+      yawLook = 0; pitchLook = 0;
+      giftTagCard.style.display = 'none';
+      catControls.style.display = 'none';
+      newsControls.style.display = 'none';
+      backRoomBtn.style.display = 'inline-block';
     }
 
     function zoomToCatalogue() {
@@ -2622,9 +3126,21 @@
       targetLookAt.copy(CAM_POSES.catalogue.look);
       yawLook = 0; pitchLook = 0;
       giftTagCard.style.display = 'none';
+      newsControls.style.display = 'none';
       catControls.style.display = 'flex';
       backRoomBtn.style.display = 'inline-block';
       updateCatalogueUI();
+    }
+
+    function zoomToNewspaper() {
+      state = 'NEWSPAPER_VIEW';
+      targetCamPos.copy(CAM_POSES.newspaper.pos);
+      targetLookAt.copy(CAM_POSES.newspaper.look);
+      yawLook = 0; pitchLook = 0;
+      giftTagCard.style.display = 'none';
+      catControls.style.display = 'none';
+      newsControls.style.display = 'flex';
+      backRoomBtn.style.display = 'inline-block';
       AudioFX.pageFlip();
     }
 
@@ -2633,6 +3149,7 @@
       targetLookAt.copy(CAM_POSES.gift.look);
       yawLook = 0; pitchLook = 0;
       catControls.style.display = 'none';
+      newsControls.style.display = 'none';
       backRoomBtn.style.display = 'inline-block';
 
       if (!ribbonGroup.userData.removed) {
@@ -2653,6 +3170,7 @@
       state = 'GAME_REVEALED';
       giftTagCard.style.display = 'none';
       catControls.style.display = 'none';
+      newsControls.style.display = 'none';
       targetCamPos.copy(CAM_POSES.reveal.pos);
       targetLookAt.copy(CAM_POSES.reveal.look);
       scene.attach(snesGameBox);
@@ -2667,6 +3185,7 @@
       yawLook = 0; pitchLook = 0;
       giftTagCard.style.display = 'none';
       catControls.style.display = 'none';
+      newsControls.style.display = 'none';
       backRoomBtn.style.display = 'none';
     });
 
@@ -2707,7 +3226,7 @@
           if (frames < 48) {
             requestAnimationFrame(drawStaticFrame);
           } else {
-            window.location.href = GIFT_CONFIG.targetGameUrl;
+            navigateSafely(GIFT_CONFIG.targetGameUrl);
           }
         }
         drawStaticFrame();
@@ -2741,7 +3260,7 @@
       dragAccum += stepDist;
       lastPt = { x: e.clientX, y: e.clientY };
 
-      if (state === 'ROOM_OVERVIEW' || state === 'TV_WATCH') {
+      if (state === 'ROOM_OVERVIEW' || state === 'TV_WATCH' || state === 'TABLE_OVERVIEW') {
         yawLook = THREE.MathUtils.clamp(yawLook - dx * 0.0025, -0.45, 0.45);
         pitchLook = THREE.MathUtils.clamp(pitchLook - dy * 0.0018, -0.20, 0.25);
       }
@@ -2793,7 +3312,7 @@
       isTouching = false;
       updatePointerNDC(e);
 
-      // Horizontal swipe flips pages when inspecting the 1997 Christmas Catalogue!
+      // 1. Catalogue View Interaction (Lift cover if closed, or flip left/right on click/swipe)
       if (state === 'CATALOGUE_VIEW') {
         const swipeDx = e.clientX - startTouchX;
         if (Math.abs(swipeDx) > 36) {
@@ -2801,12 +3320,38 @@
           else flipCataloguePage(-1);
           return;
         }
-        // Tapping right or left half of the open Wish Book also turns the page!
         if (totalDragDist < 14) {
           raycaster.setFromCamera(pointerNDC, camera);
+          // Allow switching straight to Newspaper if user taps it on the right
+          if (raycaster.intersectObject(newspaperHitBox, false).length > 0) {
+            zoomToNewspaper();
+            return;
+          }
           if (raycaster.intersectObject(catalogueHitBox, false).length > 0) {
-            if (e.clientX >= window.innerWidth * 0.5) flipCataloguePage(1);
-            else flipCataloguePage(-1);
+            if (!catalogueIsOpen) {
+              openCatalogueCover();
+            } else {
+              // Left side vs Right side input flips backward or forward accordingly
+              if (e.clientX >= window.innerWidth * 0.5) flipCataloguePage(1);
+              else flipCataloguePage(-1);
+            }
+          }
+        }
+        return;
+      }
+
+      // 2. Newspaper Wordsearch View Interaction
+      if (state === 'NEWSPAPER_VIEW') {
+        if (totalDragDist < 14) {
+          raycaster.setFromCamera(pointerNDC, camera);
+          // Allow switching straight to Catalogue if user taps it on the left
+          if (raycaster.intersectObject(catalogueHitBox, false).length > 0) {
+            zoomToCatalogue();
+            return;
+          }
+          const newsHits = raycaster.intersectObject(newspaperMesh, false);
+          if (newsHits.length > 0) {
+            handleWordsearchTap(newsHits[0].uv);
           }
         }
         return;
@@ -2815,7 +3360,7 @@
       if (totalDragDist < 14 && state !== 'CRT_ZOOM_LAUNCH') {
         raycaster.setFromCamera(pointerNDC, camera);
 
-        // 1. Check physical CRT Bezel Channel Up / Channel Down buttons
+        // Check physical CRT Bezel Channel Up / Channel Down buttons
         if (raycaster.intersectObject(chUpHit, false).length > 0) {
           changeTVChannel(1);
           return;
@@ -2825,7 +3370,7 @@
           return;
         }
 
-        // 2. Check SNES Console / Generic Football Cart click
+        // Check SNES Console / Generic Football Cart click
         if (raycaster.intersectObjects([consoleHitBox, genericFootballCart], false).length > 0) {
           if (currentChannel === 1) {
             toggleRetroConsolePower();
@@ -2836,7 +3381,7 @@
           return;
         }
 
-        // 3. Tap CRT screen to kick when playing 8-bit Field Goal on CH 01
+        // Tap CRT screen to kick when playing 8-bit Field Goal on CH 01
         if (currentChannel === 1 && retroConsoleOn) {
           if (raycaster.intersectObjects([crtGlassMesh, crtCabinet], false).length > 0) {
             handleFieldGoalTap();
@@ -2844,10 +3389,18 @@
           }
         }
 
-        // 4. Room Overview interactions (Catalogue in center, TV on left, Present on right)
-        if (state === 'ROOM_OVERVIEW') {
+        // Room Overview & Table Overview Selection
+        if (state === 'ROOM_OVERVIEW' || state === 'TABLE_OVERVIEW') {
           if (raycaster.intersectObject(catalogueHitBox, false).length > 0) {
             zoomToCatalogue();
+            return;
+          }
+          if (raycaster.intersectObject(newspaperHitBox, false).length > 0) {
+            zoomToNewspaper();
+            return;
+          }
+          if (raycaster.intersectObject(tableTop, false).length > 0 && state === 'ROOM_OVERVIEW') {
+            zoomToTablePick();
             return;
           }
           if (raycaster.intersectObjects([crtGlassMesh, crtCabinet], false).length > 0) {
@@ -2901,6 +3454,11 @@
       const t = clock.getElapsedTime();
       const dt = Math.min(0.05, Math.max(0.001, t - prevTime));
       prevTime = t;
+
+      // Smoothly animate Catalogue Front Cover lifting open / closing on its spine hinge
+      const targetCoverLift = catalogueIsOpen ? 1 : 0;
+      coverLiftAnim = THREE.MathUtils.lerp(coverLiftAnim, targetCoverLift, 0.14);
+      frontCoverPivot.rotation.z = coverLiftAnim * (Math.PI * 0.94);
 
       if (chUpPressAnim > 0) {
         chUpPressAnim = Math.max(0, chUpPressAnim - dt * 6);

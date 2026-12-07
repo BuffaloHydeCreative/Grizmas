@@ -179,7 +179,7 @@
   <!-- Minimal Touch HUD -->
   <div id="hud">
     <div class="hud-top">
-      <div class="addr-pill" id="btn-street-block" role="button">◀ 07 GRIZDEN WAY</div>
+      <div class="addr-pill" id="btn-street-block" role="button">◀ 07 GRIZDEN WAY • HE WAS A SK8EBO</div>
       <div class="sound-pill" id="btn-sound" role="button">SOUND: ON</div>
     </div>
 
@@ -1347,6 +1347,79 @@
     rightWall.position.set(4.2, 2.2, 0);
     scene.add(rightWall);
 
+    /* --- WALL STRING LIGHTS & PAPER-LINK STREAMERS (COSMETIC ATMOSPHERE) --- */
+    const wallBulbs = [];
+    const cordMat = new THREE.MeshBasicMaterial({ color: 0x162419 });
+    const linkColors = [0xb8292f, 0x1f5c3a, 0xf6c65b, 0x28666e, 0xf2ede2];
+    const linkMats = linkColors.map(c => new THREE.MeshLambertMaterial({ color: c }));
+    const wallBulbPalette = [0xff4d4d, 0x4dff79, 0xffe04d, 0x4db8ff, 0xff85d0];
+
+    function buildWallGarlandRun(startPt, endPt, swagCount, sagDepth) {
+      const grp = new THREE.Group();
+      const totalBulbs = swagCount * 5;
+      const totalLinks = swagCount * 14;
+
+      // 1. String Lights (Catenary cord segments + twinkling colored bulbs)
+      let prevBulbPos = null;
+      for (let i = 0; i <= totalBulbs; i++) {
+        const u = i / totalBulbs;
+        const swagPhase = (u * swagCount) % 1;
+        const sag = Math.sin(swagPhase * Math.PI) * sagDepth;
+        const pos = new THREE.Vector3().lerpVectors(startPt, endPt, u);
+        pos.y -= sag;
+
+        if (prevBulbPos) {
+          const mid = new THREE.Vector3().addVectors(prevBulbPos, pos).multiplyScalar(0.5);
+          const dist = prevBulbPos.distanceTo(pos);
+          const seg = new THREE.Mesh(new THREE.BoxGeometry(dist, 0.014, 0.014), cordMat);
+          seg.position.copy(mid);
+          seg.lookAt(pos);
+          seg.rotateY(Math.PI / 2);
+          grp.add(seg);
+        }
+        prevBulbPos = pos.clone();
+
+        const bColor = wallBulbPalette[i % wallBulbPalette.length];
+        const bulb = new THREE.Mesh(
+          new THREE.SphereGeometry(0.036, 6, 5),
+          new THREE.MeshBasicMaterial({ color: bColor })
+        );
+        bulb.position.copy(pos);
+        bulb.position.y -= 0.032;
+        bulb.userData.phase = i * 0.65;
+        grp.add(bulb);
+        wallBulbs.push(bulb);
+      }
+
+      // 2. Interlocking Construction-Paper Link Streamer Chain (hung slightly lower)
+      for (let j = 0; j < totalLinks; j++) {
+        const u = (j + 0.5) / totalLinks;
+        const swagPhase = (u * swagCount) % 1;
+        const sag = Math.sin(swagPhase * Math.PI) * (sagDepth + 0.14);
+        const pos = new THREE.Vector3().lerpVectors(startPt, endPt, u);
+        pos.y -= (sag + 0.09);
+
+        const link = new THREE.Mesh(
+          new THREE.TorusGeometry(0.048, 0.015, 5, 10),
+          linkMats[j % linkMats.length]
+        );
+        link.position.copy(pos);
+        // Orient chain along wall plane and alternate each link 90 degrees like real paper loops
+        const dir = new THREE.Vector3().subVectors(endPt, startPt).normalize();
+        const wallYaw = Math.atan2(dir.x, dir.z) + Math.PI / 2;
+        link.rotation.y = wallYaw + (j % 2 === 0 ? 0.25 : -0.25);
+        link.rotation.x = (j % 2 === 0) ? 0.18 : (Math.PI * 0.42);
+        grp.add(link);
+      }
+
+      scene.add(grp);
+    }
+
+    // Drape across Back Wall (above TV, Fireplace Wreath & Tree) + Left & Right Side Walls
+    buildWallGarlandRun(new THREE.Vector3(-4.05, 3.85, -3.52), new THREE.Vector3(4.05, 3.85, -3.52), 4, 0.34);
+    buildWallGarlandRun(new THREE.Vector3(-4.12, 3.85, 1.40),  new THREE.Vector3(-4.12, 3.85, -3.45), 3, 0.30);
+    buildWallGarlandRun(new THREE.Vector3(4.12, 3.85, -3.45),  new THREE.Vector3(4.12, 3.85, 1.40),  3, 0.30);
+
     const oakMat = new THREE.MeshLambertMaterial({ color: 0x5c381e });
 
     // Snowy Evening Picture Window on Far-Left Wall
@@ -1391,6 +1464,56 @@
     const mantel = new THREE.Mesh(new THREE.BoxGeometry(2.38, 0.14, 0.78), oakMat);
     mantel.position.y = 1.92;
     fireplace.add(mantel);
+
+    // Decorative Holiday Wreath Above Hearth / Mantel (Non-interactive cosmetic)
+    const mantelWreathGroup = new THREE.Group();
+    mantelWreathGroup.position.set(0, 2.58, 0.04);
+    fireplace.add(mantelWreathGroup);
+
+    const wreathRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.36, 0.095, 8, 18),
+      new THREE.MeshLambertMaterial({ color: 0x1b5e34, flatShading: true })
+    );
+    mantelWreathGroup.add(wreathRing);
+
+    const wreathInnerRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.32, 0.06, 6, 14),
+      new THREE.MeshLambertMaterial({ color: 0x267546, flatShading: true })
+    );
+    wreathInnerRing.position.z = 0.03;
+    mantelWreathGroup.add(wreathInnerRing);
+
+    // Holly Berries & Gold Ornaments Around Wreath
+    const berryMat = new THREE.MeshLambertMaterial({ color: 0xd92626 });
+    const wreathGoldMat = new THREE.MeshLambertMaterial({ color: 0xf6c65b });
+    for (let i = 0; i < 10; i++) {
+      const ang = (i / 10) * Math.PI * 2;
+      if (Math.abs(Math.sin(ang) + 1) < 0.25) continue; // Leave bottom clear for bow
+      const dec = new THREE.Mesh(
+        new THREE.SphereGeometry(0.032, 6, 5),
+        i % 2 === 0 ? berryMat : wreathGoldMat
+      );
+      dec.position.set(Math.cos(ang) * 0.36, Math.sin(ang) * 0.36, 0.09);
+      mantelWreathGroup.add(dec);
+    }
+
+    // Festive Red & Gold Bow at Bottom of Wreath
+    const wreathBowMat = new THREE.MeshLambertMaterial({ color: 0xb8292f });
+    const bowCenter = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.06), wreathBowMat);
+    bowCenter.position.set(0, -0.35, 0.09);
+    mantelWreathGroup.add(bowCenter);
+
+    [-1, 1].forEach(dir => {
+      const loop = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.024, 6, 10), wreathBowMat);
+      loop.position.set(dir * 0.085, -0.34, 0.09);
+      loop.rotation.z = dir * -0.35;
+      mantelWreathGroup.add(loop);
+
+      const tail = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.18, 0.02), wreathBowMat);
+      tail.position.set(dir * 0.055, -0.46, 0.08);
+      tail.rotation.z = dir * 0.22;
+      mantelWreathGroup.add(tail);
+    });
 
     const fireBox = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.86, 0.25), new THREE.MeshBasicMaterial({ color: 0x1a0d0a }));
     fireBox.position.set(0, 0.48, 0.24);
@@ -1641,7 +1764,6 @@
     snesConsoleGroup.add(genericFootballCart);
 
     // Wrapped Cord Controllers Leaning Beside the Console in Top Bay
-    const cordMat = new THREE.MeshLambertMaterial({ color: 0x16171a });
     [
       { x: 0.44, z: 0.16, rotY: -0.35, tiltZ: -0.22 },
       { x: 0.62, z: 0.12, rotY: -0.52, tiltZ: -0.32 }
@@ -3462,6 +3584,9 @@
       starTopper.rotation.y = t * 0.9;
       fairyBulbs.forEach(b => {
         b.scale.setScalar(0.65 + Math.sin(t * 4.2 + b.userData.phase) * 0.35);
+      });
+      wallBulbs.forEach(wb => {
+        wb.scale.setScalar(0.75 + Math.sin(t * 3.6 + wb.userData.phase) * 0.25);
       });
 
       // Fireplace Flicker & Outdoor Snowfall

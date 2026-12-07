@@ -1,1 +1,3185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>December 25, 1997 — 10 GrizDen Way</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --brass: #C5A059;
+      --brass-light: #ebd197;
+      --brass-dark: #7a5c24;
+      --cream: #f7f1e3;
+      --berry: #9e2228;
+      --forest: #183d2e;
+      --panel: rgba(16, 13, 10, 0.92);
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      touch-action: none;
+      background: #080605;
+      font-family: 'Courier New', Courier, monospace;
+      color: var(--cream);
+    }
+    #webgl-container {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      touch-action: none;
+    }
 
+    /* Diegetic HUD */
+    #hud {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(12px, env(safe-area-inset-top)) 14px max(14px, env(safe-area-inset-bottom)) 14px;
+    }
+    .hud-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .room-plaque {
+      background: var(--panel);
+      border: 1.5px solid var(--brass);
+      padding: 6px 11px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: bold;
+      color: var(--brass-light);
+      letter-spacing: 0.6px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.7);
+    }
+    .hud-actions-top {
+      display: flex;
+      gap: 8px;
+      pointer-events: auto;
+    }
+    .sound-pill {
+      background: var(--panel);
+      border: 1.5px solid var(--brass);
+      color: var(--cream);
+      padding: 7px 11px;
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    /* Bottom Controls & Gift Tag */
+    .hud-bottom {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+    }
+    #gift-tag-card {
+      background: rgba(247, 241, 227, 0.97);
+      color: #261c16;
+      border: 2px solid var(--brass-dark);
+      border-radius: 5px;
+      padding: 9px 18px;
+      min-width: 220px;
+      max-width: 310px;
+      text-align: left;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.75);
+      display: none;
+      position: relative;
+    }
+    #gift-tag-card::before {
+      content: "";
+      position: absolute;
+      left: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #261c16;
+      border: 1px solid var(--brass-dark);
+    }
+    .tag-row {
+      padding-left: 10px;
+      font-size: 13px;
+      font-weight: bold;
+      letter-spacing: 0.4px;
+      line-height: 1.55;
+    }
+    .tag-label {
+      color: var(--berry);
+    }
+    #back-room-btn {
+      pointer-events: auto;
+      display: none;
+      background: rgba(20, 15, 11, 0.94);
+      color: var(--brass-light);
+      border: 1.5px solid var(--brass);
+      padding: 7px 15px;
+      border-radius: 14px;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    /* Full-Viewport CRT Input-Switch Static Layer */
+    #crt-transition-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: none;
+      background: #000;
+      overflow: hidden;
+    }
+    #static-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      image-rendering: pixelated;
+    }
+    #osd-channel {
+      position: absolute;
+      top: max(26px, env(safe-area-inset-top));
+      left: 28px;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 22px;
+      font-weight: bold;
+      color: #39ff14;
+      text-shadow: 2px 2px 0 #000;
+      letter-spacing: 2px;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="webgl-container"></div>
+
+  <!-- Minimal Diegetic HUD -->
+  <div id="hud">
+    <div class="hud-top">
+      <div class="room-plaque">10 GRIZDEN WAY • STRAIGHT GRIZZLY</div>
+      <div class="hud-actions-top">
+        <div class="sound-pill" id="btn-sound" role="button">SOUND: ON</div>
+      </div>
+    </div>
+
+    <div class="hud-bottom">
+      <div id="gift-tag-card">
+        <div class="tag-row"><span class="tag-label">TO:</span> <span id="tag-to-val"></span></div>
+        <div class="tag-row"><span class="tag-label">FROM:</span> <span id="tag-from-val"></span></div>
+      </div>
+      <div id="back-room-btn" role="button">▼ BACK TO PARLOR</div>
+    </div>
+  </div>
+
+  <!-- Full-Screen CRT Input-Switch Static Transition -->
+  <div id="crt-transition-layer">
+    <canvas id="static-canvas" width="240" height="180"></canvas>
+    <div id="osd-channel">CH 01 • GAME INPUT</div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    /* =========================================================================
+       1. PERSONALIZED GIFT CONFIGURATION — 10 GRIZDEN WAY (SKIPPER)
+       ========================================================================= */
+    const GIFT_CONFIG = {
+      giftNumber: 10,
+      address: "10 GrizDen Way",
+      recipientName: "SKIPPER",
+      teamName: "Straight Grizzly",
+      fromName: "BUFFALOHYDE CREATIVE",
+      themeAccent: "#C5A059",                                    // Antique Brass
+      wrapPrimaryColor: "#C5A059",                               // Metallic Antique Brass gold paper
+      wrapStripeColor: "#8c1d24",                                // Deep crimson satin stripe
+      ribbonColor: "#f7f1e3",                                    // Ivory cream bow
+      targetGameUrl: "https://buffalohydecreative.github.io/TackleFootball/"
+    };
+
+    document.getElementById('tag-to-val').textContent = GIFT_CONFIG.recipientName + ' (' + GIFT_CONFIG.teamName + ')';
+    document.getElementById('tag-from-val').textContent = GIFT_CONFIG.fromName;
+
+    /* =========================================================================
+       2. EMBEDDED 16-BIT SNES LOGO ENGINES (GDFFL CREST + BUFFALOHYDE SUB-BRAND)
+       ========================================================================= */
+    const BAYER_4X4 = [
+      [ 0,  8,  2, 10],
+      [12,  4, 14,  6],
+      [ 3, 11,  1,  9],
+      [15,  7, 13,  5]
+    ];
+
+    function q555(v) {
+      const clamped = v < 0 ? 0 : (v > 255 ? 255 : v);
+      const fiveBit = Math.round((clamped / 255) * 31);
+      return Math.round((fiveBit / 31) * 255);
+    }
+
+    function bayerThreshold(px, py) {
+      return (BAYER_4X4[py & 3][px & 3] / 16.0) - 0.5;
+    }
+
+    function samplePaletteRamp(ramp, t, px, py, ditherStrength = 0.65) {
+      const maxIdx = ramp.length - 1;
+      const scaled = Math.max(0, Math.min(maxIdx, t * maxIdx + bayerThreshold(px, py) * ditherStrength));
+      const idx = Math.max(0, Math.min(maxIdx, Math.round(scaled)));
+      return ramp[idx];
+    }
+
+    function generateGDFFLCrestCanvas(W = 224, H = 214) {
+      const c = document.createElement('canvas');
+      c.width = W; c.height = H;
+      const ctx = c.getContext('2d');
+
+      const CANON_W = 384, CANON_H = 368, CX = 192, Y_TOP = 24, SH = 316, SW = 162;
+      const PALETTE = {
+        outline: [12, 14, 18],
+        chrome: [[68,74,82],[98,105,114],[136,143,152],[168,175,184],[204,210,218],[234,240,246],[252,254,255]],
+        pearl: [[164,170,178],[198,204,212],[226,231,236],[244,248,252]],
+        charcoal: [[18,20,24],[26,29,34],[34,38,45],[46,52,62]],
+        orange: [[132,44,10],[168,60,16],[198,78,22],[222,98,32],[240,120,44],[250,152,68]],
+        rayLight: [[198,204,210],[214,219,225],[228,232,237],[240,244,248]],
+        rayGrey: [[118,124,132],[134,140,148],[148,155,163],[164,170,178]],
+        fang: [[182,192,204],[224,232,240],[248,252,255]]
+      };
+
+      function sdPolygon(px, py, v) {
+        const n = v.length;
+        let d = (px - v[0][0]) ** 2 + (py - v[0][1]) ** 2;
+        let s = 1.0;
+        for (let i = 0, j = n - 1; i < n; j = i++) {
+          const ex = v[j][0] - v[i][0], ey = v[j][1] - v[i][1];
+          const wx = px - v[i][0], wy = py - v[i][1];
+          const denom = ex * ex + ey * ey;
+          const t = denom > 1e-6 ? Math.max(0, Math.min(1, (wx * ex + wy * ey) / denom)) : 0;
+          const bx = wx - ex * t, by = wy - ey * t;
+          const distSq = bx * bx + by * by;
+          if (distSq < d) d = distSq;
+          const c1 = py >= v[i][1], c2 = py < v[j][1], c3 = ex * wy > ey * wx;
+          if ((c1 && c2 && c3) || (!c1 && !c2 && !c3)) s = -s;
+        }
+        return s * Math.sqrt(d);
+      }
+      function sdBox(px, py, x0, y0, x1, y1) {
+        const cx = (x0 + x1) * 0.5, cy = (y0 + y1) * 0.5;
+        const hx = (x1 - x0) * 0.5, hy = (y1 - y0) * 0.5;
+        const dx = Math.abs(px - cx) - hx, dy = Math.abs(py - cy) - hy;
+        return Math.hypot(Math.max(dx, 0), Math.max(dy, 0)) + Math.min(Math.max(dx, dy), 0);
+      }
+      function sdCircle(px, py, cx, cy, r) { return Math.hypot(px - cx, py - cy) - r; }
+      function sdEllipseApprox(px, py, cx, cy, rx, ry, angle = 0) {
+        const dx = px - cx, dy = py - cy;
+        const cs = Math.cos(-angle), sn = Math.sin(-angle);
+        const lx = (dx * cs - dy * sn) / rx, ly = (dx * sn + dy * cs) / ry;
+        return (Math.hypot(lx, ly) - 1.0) * Math.min(rx, ry);
+      }
+      function sdTaperedCapsule(px, py, ax, ay, bx, by, ra, rb) {
+        const pax = px - ax, pay = py - ay, bax = bx - ax, bay = by - ay;
+        const denom = bax * bax + bay * bay;
+        const h = denom > 1e-6 ? Math.max(0, Math.min(1, (pax * bax + pay * bay) / denom)) : 0;
+        return Math.hypot(pax - bax * h, pay - bay * h) - (ra + (rb - ra) * h);
+      }
+      function smin(a, b, k) {
+        const h = Math.max(k - Math.abs(a - b), 0.0) / k;
+        return Math.min(a, b) - h * h * k * 0.25;
+      }
+
+      const shieldPoly = [];
+      for (let i = 0; i <= 22; i++) {
+        const u = -1 + (2 * i) / 22;
+        shieldPoly.push([u * 140, 21.0 * (u * u)]);
+      }
+      const waistY = 170;
+      shieldPoly.push([162, waistY]);
+      for (let i = 1; i <= 26; i++) {
+        const t = i / 26;
+        shieldPoly.push([SW * (1.0 - Math.pow(t, 1.33)), waistY + (SH - waistY) * t]);
+      }
+      for (let i = 25; i >= 0; i--) {
+        const t = i / 26;
+        shieldPoly.push([-SW * (1.0 - Math.pow(t, 1.33)), waistY + (SH - waistY) * t]);
+      }
+
+      const upperBannerPoly = [];
+      for (let i = 0; i <= 18; i++) {
+        const u = -1 + (2 * i) / 18;
+        upperBannerPoly.push([u * 118, 24.5 + 14.5 * (u * u)]);
+      }
+      for (let i = 18; i >= 0; i--) {
+        const u = -1 + (2 * i) / 18;
+        upperBannerPoly.push([u * 126, 76.5 + 14.5 * (u * u)]);
+      }
+
+      const lowerBasinPoly = [];
+      const lbStartY = 179.0, lbBotY = 294.0;
+      for (let i = 0; i <= 20; i++) {
+        const u = -1 + (2 * i) / 20;
+        lowerBasinPoly.push([u * 135.5, 155.0 + (lbStartY - 155.0) * (u * u)]);
+      }
+      for (let i = 1; i <= 22; i++) {
+        const t = i / 22;
+        lowerBasinPoly.push([135.5 * (1.0 - Math.pow(t, 1.29)), lbStartY + (lbBotY - lbStartY) * t]);
+      }
+      for (let i = 21; i >= 1; i--) {
+        const t = i / 22;
+        lowerBasinPoly.push([-135.5 * (1.0 - Math.pow(t, 1.29)), lbStartY + (lbBotY - lbStartY) * t]);
+      }
+
+      const bearFacePoly = [[0,12.5],[27,15.5],[39.5,31],[38.5,63],[0,92.5],[-38.5,63],[-39.5,31],[-27,15.5]];
+      const bearLeftEyePoly = [[-6.5,36.5],[-21.5,36.5],[-13.5,48.5]];
+      const bearRightEyePoly = [[6.5,36.5],[21.5,36.5],[13.5,48.5]];
+      const bearNoseOuterPoly = [[0,46.5],[12,51.5],[0,62.5],[-12,51.5]];
+      const bearNoseInnerPoly = [[0,49.0],[9.0,52.2],[0,59.8],[-9.0,52.2]];
+      const bearMouthOuterPoly = [[0,64.0],[13.5,73.5],[0,83.0],[-13.5,73.5]];
+      const bearMouthInnerPoly = [[0,66.4],[10.6,73.5],[0,80.6],[-10.6,73.5]];
+      const letterDOuter = [[-75.5,0],[-19.5,0],[-19.5,8.0],[-62.0,50.0],[-75.5,50.0]];
+      const letterDInner = [[-63.0,11.5],[-36.5,11.5],[-63.0,36.8]];
+      const letterGSpur = [[-108.0,20.5],[-84.0,20.5],[-84.0,31.5],[-114.5,31.5]];
+
+      const footballPoly = [];
+      const fbCos = Math.cos(-0.67), fbSin = Math.sin(-0.67);
+      for (let i = 0; i < 26; i++) {
+        const th = (i / 26) * Math.PI * 2;
+        const u = Math.cos(th), side = Math.sin(th) >= 0 ? 1 : -1;
+        const lx = u * 15.6;
+        const ly = side * Math.pow(Math.max(0, 1 - u * u), 0.72) * Math.abs(Math.sin(th)) * 8.8;
+        footballPoly.push([-53.0 + lx * fbCos - ly * fbSin, 176.0 + lx * fbSin + ly * fbCos]);
+      }
+      const qbTorsoPoly = [[-31,207],[-2,196],[33,201],[23,228],[19,248],[25,292],[-26,292],[-22,266],[-15,248],[-19,230]];
+
+      function evalBearHeadSDF(x, y) {
+        return Math.min(sdPolygon(x, y, bearFacePoly), sdCircle(x, y, -32.5, 19.0, 11.2), sdCircle(x, y, 32.5, 19.0, 11.2));
+      }
+      function evalBearPawSDF(x, y) {
+        const dx = Math.abs(x) - 76.5, dy = y - 60.5;
+        const cs = Math.cos(0.20), sn = Math.sin(0.20);
+        const lx = dx * cs - dy * sn, ly = dx * sn + dy * cs;
+        let dPalm = smin(sdEllipseApprox(lx, ly, 0.0, 5.8, 7.6, 5.0, 0), Math.min(sdCircle(lx, ly, -5.0, 6.8, 4.2), sdCircle(lx, ly, 5.0, 6.8, 4.2)), 2.5);
+        dPalm = Math.max(dPalm, -sdCircle(lx, ly, 0.0, 13.0, 4.8));
+        let dToes = 999;
+        [-0.62, -0.31, 0.0, 0.31, 0.62].forEach(fa => {
+          const sinA = Math.sin(fa), cosA = Math.cos(fa);
+          const tx = sinA * 11.2, ty = 5.5 - cosA * 9.8;
+          const dToe = sdEllipseApprox(lx, ly, tx, ty, 2.05, 3.0, fa * 0.85);
+          const dClaw = sdTaperedCapsule(lx, ly, tx + sinA * 2.8, ty - cosA * 2.8, tx + sinA * 8.2, ty - cosA * 8.0, 1.35, 0.25);
+          dToes = Math.min(dToes, dToe, dClaw);
+        });
+        return Math.min(dPalm, dToes);
+      }
+      function evalGDFFLWordmarkSDF(x, y) {
+        if (y < 90 || y > 174 || Math.abs(x) > 146) return 20;
+        const u = x / 136.0;
+        const yTopBand = 96.5 + 15.5 * (u * u), yBotBand = 142.0 + 25.0 * (u * u);
+        const bandH = yBotBand - yTopBand;
+        const ly = ((y - yTopBand) / bandH) * 50.0;
+        if (ly < -8 || ly > 58) return 15;
+        const lx = x / (1.0 + 0.045 * ((ly / 50.0) - 0.5));
+        let d = 999;
+        if (lx < -76) {
+          d = Math.min(d, sdBox(lx, ly, -135, 0, -122, 50), sdBox(lx, ly, -135, 0, -84, 11.5), sdBox(lx, ly, -135, 38.5, -84, 50), sdBox(lx, ly, -96.5, 20.5, -84, 50), sdPolygon(lx, ly, letterGSpur));
+        }
+        if (lx > -83 && lx < -12) {
+          d = Math.min(d, Math.max(sdPolygon(lx, ly, letterDOuter), -sdPolygon(lx, ly, letterDInner)));
+        }
+        if (lx > -23 && lx < 36) {
+          d = Math.min(d, sdBox(lx, ly, -15, 0, -2.2, 50), sdBox(lx, ly, -15, 0, 29, 11.5), sdBox(lx, ly, -15, 20, 21, 30.8));
+        }
+        if (lx > 28 && lx < 88) {
+          d = Math.min(d, sdBox(lx, ly, 36, 0, 48.8, 50), sdBox(lx, ly, 36, 0, 80, 11.5), sdBox(lx, ly, 36, 20, 72, 30.8));
+        }
+        if (lx > 79) {
+          d = Math.min(d, sdBox(lx, ly, 87, 0, 100, 50), sdBox(lx, ly, 87, 38.5, 135, 50));
+        }
+        return d * (bandH / 50.0);
+      }
+      function evalQuarterbackSDF(x, y) {
+        if (y < 154 || y > 296 || Math.abs(x) > 88) return { d: 20, isBall: false };
+        let dBody = smin(sdEllipseApprox(x, y, -2.0, 175.5, 11.4, 14.4, 0.08), sdTaperedCapsule(x, y, -2.0, 185.0, -2.5, 199.0, 7.0, 8.2), 3.0);
+        dBody = smin(dBody, sdPolygon(x, y, qbTorsoPoly) - 2.2, 4.0);
+        dBody = smin(dBody, sdTaperedCapsule(x, y, -4.0, 198.0, -35.0, 206.5, 9.5, 8.2), 4.5);
+        dBody = smin(dBody, sdTaperedCapsule(x, y, 3.0, 196.5, 37.0, 200.0, 10.2, 8.8), 4.5);
+        dBody = smin(dBody, sdTaperedCapsule(x, y, -16.0, 254.0, -23.0, 272.0, 4.5, 5.5), 3.0);
+        dBody = smin(dBody, sdTaperedCapsule(x, y, -35.0, 206.5, -64.0, 210.5, 8.0, 6.2), 3.2);
+        dBody = smin(dBody, sdTaperedCapsule(x, y, -64.0, 210.5, -57.0, 186.5, 6.0, 4.3), 2.2);
+        dBody = smin(dBody, sdTaperedCapsule(x, y, -57.0, 186.5, -50.5, 181.5, 4.5, 3.6), 2.0);
+        dBody = smin(dBody, sdTaperedCapsule(x, y, 37.0, 200.0, 71.5, 204.5, 8.6, 6.0), 3.2);
+        dBody = smin(dBody, sdTaperedCapsule(x, y, 71.5, 204.5, 45.0, 179.0, 5.8, 4.1), 2.2);
+        dBody = smin(dBody, sdCircle(x, y, 39.0, 175.5, 4.8), 2.5);
+        const dFingers = Math.min(
+          sdTaperedCapsule(x, y, 36.5, 177.5, 24.5, 181.0, 2.1, 1.15),
+          sdTaperedCapsule(x, y, 35.5, 173.5, 23.5, 169.0, 1.9, 1.05),
+          sdTaperedCapsule(x, y, 37.0, 171.5, 26.8, 163.0, 1.9, 1.05),
+          sdTaperedCapsule(x, y, 39.0, 170.8, 32.5, 161.5, 1.8, 1.0),
+          sdTaperedCapsule(x, y, 41.5, 171.8, 39.5, 163.5, 1.6, 0.95)
+        );
+        dBody = Math.min(dBody, dFingers);
+        const dBall = sdPolygon(x, y, footballPoly);
+        return { d: Math.min(dBody, dBall), isBall: dBall < dBody };
+      }
+
+      const imgData = ctx.createImageData(W, H);
+      const data = imgData.data;
+      const scaleX = CANON_W / W, scaleY = CANON_H / H, pxScale = (scaleX + scaleY) * 0.5;
+
+      for (let py = 0; py < H; py++) {
+        const y = (py + 0.5) * scaleY - Y_TOP;
+        for (let px = 0; px < W; px++) {
+          const x = (px + 0.5) * scaleX - CX;
+          const outIdx = (py * W + px) * 4;
+          const dShield = sdPolygon(x, y, shieldPoly);
+          const dBear = (y >= 4 && y <= 98 && Math.abs(x) <= 50) ? evalBearHeadSDF(x, y) : 50;
+          const dOuterEnvelope = Math.min(dShield, dBear - 3.6);
+          if (dOuterEnvelope >= 1.8 * pxScale) continue;
+
+          let rgb = PALETTE.outline;
+          if (dShield < 0 || dBear < 2.2) {
+            if (dShield >= -7.4) {
+              const dR = sdPolygon(x + 1.2, y, shieldPoly), dD = sdPolygon(x, y + 1.2, shieldPoly);
+              const nx = dR - dShield, ny = dD - dShield, nLen = Math.hypot(nx, ny) || 1;
+              const light = ((-nx * 0.55 - ny * 0.83) / nLen) * 0.5 + 0.5;
+              let rimT = light * 0.72 + (1.0 - y / SH) * 0.22;
+              if (dShield > -1.8) rimT += 0.16 * light;
+              if (dShield < -5.8) rimT -= 0.22;
+              rgb = samplePaletteRamp(PALETTE.chrome, rimT, px, py, 0.55);
+            } else if (dShield >= -9.2) {
+              rgb = PALETTE.outline;
+            } else {
+              rgb = samplePaletteRamp(PALETTE.charcoal, 0.28 + (1.0 - y / SH) * 0.22 - (Math.abs(x) / SW) * 0.12, px, py, 0.5);
+            }
+
+            if (y >= 18 && y <= 96 && Math.abs(x) <= 132) {
+              const dUB = sdPolygon(x, y, upperBannerPoly);
+              if (dUB < 1.3) {
+                if (dUB >= 0) rgb = PALETTE.outline;
+                else if (dUB >= -4.2) rgb = samplePaletteRamp(PALETTE.chrome, y < 52 ? 0.66 : 0.38, px, py, 0.45);
+                else if (dUB >= -8.2) rgb = samplePaletteRamp(PALETTE.pearl, y < 56 ? 0.88 : 0.58, px, py, 0.35);
+                else if (dUB >= -9.6) rgb = PALETTE.orange[0];
+                else {
+                  rgb = samplePaletteRamp(PALETTE.orange, 0.78 - ((y - 30) / 56.0) * 0.42, px, py, 0.65);
+                  if (Math.abs(x) > 44 && Math.abs(x) < 108) {
+                    const dPaw = evalBearPawSDF(x, y);
+                    if (dPaw < 0) {
+                      const dPawShift = evalBearPawSDF(x + 0.9, y + 0.9);
+                      rgb = samplePaletteRamp(PALETTE.charcoal, (dPaw > -1.4 && dPawShift < dPaw) ? 0.72 : 0.25, px, py, 0.35);
+                    } else if (dPaw < 1.2 && y > 56) rgb = PALETTE.orange[1];
+                  }
+                }
+              }
+            }
+
+            if (y >= 150 && y <= 298 && Math.abs(x) <= 142) {
+              const dLB = sdPolygon(x, y, lowerBasinPoly);
+              if (dLB < 1.4) {
+                if (dLB >= 0) rgb = PALETTE.outline;
+                else if (dLB >= -4.2) rgb = samplePaletteRamp(PALETTE.chrome, (y < 185 || x < 0) ? 0.58 : 0.35, px, py, 0.45);
+                else if (dLB >= -7.8) rgb = samplePaletteRamp(PALETTE.pearl, y < 195 ? 0.92 : 0.66, px, py, 0.35);
+                else {
+                  const dy = Math.max(0, y - 155.0);
+                  const spread = 1.0 + 0.0118 * dy + 0.000092 * dy * dy;
+                  const laneCoord = Math.abs(x) / spread;
+                  const isGreyRay = (laneCoord >= 21.5 && laneCoord <= 39.5) || (laneCoord >= 55.0 && laneCoord <= 78.5);
+                  const radialFade = 0.88 - (dy / 138.0) * 0.45;
+                  rgb = isGreyRay
+                    ? samplePaletteRamp(PALETTE.rayGrey, radialFade, px, py, 0.65)
+                    : samplePaletteRamp(PALETTE.rayLight, radialFade + 0.08, px, py, 0.6);
+                  if (dLB > -9.3 && y < 188) rgb = PALETTE.rayGrey[0];
+
+                  const qb = evalQuarterbackSDF(x, y);
+                  if (qb.d < 0.85 * pxScale) {
+                    if (qb.d >= -0.85 * pxScale) rgb = PALETTE.orange[0];
+                    else {
+                      const qbR = evalQuarterbackSDF(x + 1.4, y + 1.4).d;
+                      let qbShade = 0.62 - ((y - 165.0) / 125.0) * 0.26 - (x / 160.0) * 0.08 + ((qb.d > -3.2 && qbR > qb.d + 0.6) ? 0.26 : 0);
+                      if (qb.isBall && qb.d > -3.5 && y < 176) qbShade += 0.22;
+                      rgb = samplePaletteRamp(PALETTE.orange, qbShade, px, py, 0.55);
+                    }
+                  }
+                }
+              }
+            }
+
+            if (y >= 92 && y <= 172 && Math.abs(x) <= 145) {
+              const dTxt = evalGDFFLWordmarkSDF(x, y);
+              if (dTxt < 0) {
+                const dTxtR = evalGDFFLWordmarkSDF(x + 1.1, y), dTxtD = evalGDFFLWordmarkSDF(x, y + 1.1);
+                const tnx = dTxtR - dTxt, tny = dTxtD - dTxt, tnLen = Math.hypot(tnx, tny) || 1;
+                const bevelLight = ((-tnx * 0.52 - tny * 0.85) / tnLen) * 0.5 + 0.5;
+                const u = x / 136.0;
+                const yTopBand = 96.5 + 15.5 * (u * u), yBotBand = 142.0 + 25.0 * (u * u);
+                const vNorm = (y - yTopBand) / (yBotBand - yTopBand);
+                let chromeT = vNorm < 0.48 ? (0.82 - vNorm * 0.52) : (vNorm < 0.58 ? 0.28 : 0.36 + (vNorm - 0.58) * 0.62);
+                if (dTxt > -2.1) chromeT = bevelLight * 0.88 + 0.08;
+                rgb = samplePaletteRamp(PALETTE.chrome, chromeT, px, py, 0.48);
+              } else if (evalGDFFLWordmarkSDF(x - 1.8, y - 2.0) < 0 && dTxt < 2.8) {
+                rgb = PALETTE.outline;
+              }
+            }
+
+            if (dBear < 3.8) {
+              if (dBear >= 1.6) {
+                if (y < 36 || y > 74) rgb = samplePaletteRamp(PALETTE.chrome, y < 36 ? 0.68 : 0.42, px, py, 0.4);
+              } else if (dBear >= -2.5) {
+                rgb = PALETTE.charcoal[0];
+              } else {
+                const dEarInnerL = sdCircle(x, y, -32.5, 19.0, 6.2), dEarInnerR = sdCircle(x, y, 32.5, 19.0, 6.2);
+                const dFaceCore = sdPolygon(x, y, bearFacePoly);
+                const isLeft = x < 0;
+                const furShade = 0.76 - ((y - 14.0) / 78.0) * 0.36 + (Math.abs(x) / 42.0) * 0.08;
+                rgb = isLeft
+                  ? samplePaletteRamp(PALETTE.orange, furShade, px, py, 0.55)
+                  : samplePaletteRamp(PALETTE.charcoal, 0.25 + (1.0 - (y - 14.0) / 78.0) * 0.42 * (x > 26 ? 1.15 : 0.7), px, py, 0.55);
+
+                if (dEarInnerL < 0 && dFaceCore > -1.2) rgb = PALETTE.charcoal[1];
+                if (dEarInnerR < 0 && dFaceCore > -1.2) rgb = samplePaletteRamp(PALETTE.orange, 0.65, px, py, 0.4);
+
+                if (isLeft) {
+                  if (sdBox(x, y, -26.5, 33.2, -3.0, 37.8) < 0 || sdPolygon(x, y, bearLeftEyePoly) < 0) rgb = PALETTE.charcoal[1];
+                } else {
+                  if (sdBox(x, y, 2.5, 33.2, 26.5, 37.8) < 0 || sdBox(x, y, 0.0, 33.2, 5.2, 43.5) < 0 || sdPolygon(x, y, bearRightEyePoly) < 0) {
+                    rgb = samplePaletteRamp(PALETTE.orange, 0.68, px, py, 0.45);
+                  }
+                }
+
+                if (sdPolygon(x, y, bearNoseOuterPoly) < 0) {
+                  if (isLeft) rgb = PALETTE.charcoal[1];
+                  else rgb = sdPolygon(x, y, bearNoseInnerPoly) >= 0 ? samplePaletteRamp(PALETTE.orange, 0.65, px, py, 0.4) : PALETTE.charcoal[0];
+                }
+
+                if (sdPolygon(x, y, bearMouthOuterPoly) < 0) {
+                  if (sdPolygon(x, y, bearMouthInnerPoly) >= 0) {
+                    rgb = isLeft ? PALETTE.charcoal[0] : samplePaletteRamp(PALETTE.orange, 0.62, px, py, 0.35);
+                  } else {
+                    rgb = PALETTE.outline;
+                    const ax = Math.abs(x);
+                    const topToothY = 67.2 + ax * 0.55, botToothY = 79.8 - ax * 0.55;
+                    if ((ax < 7.2 && y >= topToothY - 1.6 && y <= topToothY + 1.9) || (ax < 7.2 && y >= botToothY - 1.9 && y <= botToothY + 1.6)) {
+                      rgb = samplePaletteRamp(PALETTE.fang, ax < 3.5 ? 0.95 : 0.55, px, py, 0.25);
+                    }
+                  }
+                }
+              }
+            }
+          }
+
+          data[outIdx] = q555(rgb[0]);
+          data[outIdx + 1] = q555(rgb[1]);
+          data[outIdx + 2] = q555(rgb[2]);
+          data[outIdx + 3] = 255;
+        }
+      }
+      ctx.putImageData(imgData, 0, 0);
+      return c;
+    }
+
+    function generateBuffaloHydeLogoCanvas() {
+      const LOGICAL_W = 360, LOGICAL_H = 360;
+      const c = document.createElement('canvas');
+      c.width = LOGICAL_W; c.height = LOGICAL_H;
+      const baseCtx = c.getContext('2d', { willReadFrequently: true });
+      baseCtx.imageSmoothingEnabled = false;
+
+      function fillPoly(ctx, points, fillStyle, strokeStyle = null, lineWidth = 2) {
+        ctx.save(); ctx.beginPath(); ctx.moveTo(points[0][0], points[0][1]);
+        for (let i = 1; i < points.length; i++) ctx.lineTo(points[i][0], points[i][1]);
+        ctx.closePath();
+        if (fillStyle) { ctx.fillStyle = fillStyle; ctx.fill(); }
+        if (strokeStyle) { ctx.strokeStyle = strokeStyle; ctx.lineWidth = lineWidth; ctx.lineJoin = 'miter'; ctx.stroke(); }
+        ctx.restore();
+      }
+      function drawCircle(ctx, cx, cy, r, fill, stroke = null, lw = 2) {
+        ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+        if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+        ctx.restore();
+      }
+      function drawBeadworkPetal(ctx, cx, cy, angleRad, length, width, fill, stroke, lw = 2.2) {
+        ctx.save(); ctx.translate(cx, cy); ctx.rotate(angleRad); ctx.beginPath(); ctx.moveTo(0, 0);
+        ctx.bezierCurveTo(length * 0.35, -width, length * 0.85, -width * 0.85, length, 0);
+        ctx.bezierCurveTo(length * 0.85, width * 0.85, length * 0.35, width, 0, 0);
+        ctx.closePath();
+        if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+        if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+        ctx.restore();
+      }
+      function drawFeatheredStem(ctx, p0, p1, p2, barbCount, barbLen, color = '#F0ECE1') {
+        ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = 1.25; ctx.lineCap = 'square';
+        ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.quadraticCurveTo(p1[0], p1[1], p2[0], p2[1]); ctx.stroke();
+        for (let i = 1; i <= barbCount; i++) {
+          const t = i / (barbCount + 1), invT = 1 - t;
+          const bx = invT * invT * p0[0] + 2 * invT * t * p1[0] + t * t * p2[0];
+          const by = invT * invT * p0[1] + 2 * invT * t * p1[1] + t * t * p2[1];
+          const tx = 2 * invT * (p1[0] - p0[0]) + 2 * t * (p2[0] - p1[0]);
+          const ty = 2 * invT * (p1[1] - p0[1]) + 2 * t * (p2[1] - p1[1]);
+          const ang = Math.atan2(ty, tx), spread = 0.68;
+          ctx.beginPath();
+          ctx.moveTo(bx, by); ctx.lineTo(bx - Math.cos(ang - spread) * barbLen, by - Math.sin(ang - spread) * barbLen);
+          ctx.moveTo(bx, by); ctx.lineTo(bx - Math.cos(ang + spread) * barbLen, by - Math.sin(ang + spread) * barbLen);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      const sunX = 180, sunY = 126, sunR = 104;
+      drawCircle(baseCtx, sunX, sunY, sunR + 2, '#07090C');
+      baseCtx.save();
+      baseCtx.beginPath(); baseCtx.moveTo(sunX, sunY); baseCtx.arc(sunX, sunY, sunR, Math.PI * 0.5, Math.PI * 1.5, false); baseCtx.closePath();
+      baseCtx.fillStyle = '#00A8A8'; baseCtx.fill();
+      baseCtx.beginPath(); baseCtx.arc(sunX, sunY, sunR - 1.5, Math.PI * 0.55, Math.PI * 1.45, false);
+      baseCtx.strokeStyle = '#48E8E0'; baseCtx.lineWidth = 1.5; baseCtx.stroke();
+
+      baseCtx.beginPath(); baseCtx.moveTo(sunX, sunY); baseCtx.arc(sunX, sunY, sunR, -Math.PI * 0.5, Math.PI * 0.5, false); baseCtx.closePath();
+      baseCtx.fillStyle = '#B81D24'; baseCtx.fill();
+      baseCtx.beginPath(); baseCtx.arc(sunX, sunY, sunR - 1.5, -Math.PI * 0.45, Math.PI * 0.45, false);
+      baseCtx.strokeStyle = '#E63946'; baseCtx.lineWidth = 1.5; baseCtx.stroke();
+      baseCtx.restore();
+
+      const discR = sunR - 6;
+      const discGrad = baseCtx.createRadialGradient(sunX, sunY - 12, 10, sunX, sunY, discR);
+      discGrad.addColorStop(0, '#22262A'); discGrad.addColorStop(0.65, '#17191C'); discGrad.addColorStop(1, '#101214');
+      drawCircle(baseCtx, sunX, sunY, discR, discGrad, '#090A0C', 1.5);
+
+      baseCtx.save();
+      baseCtx.beginPath(); baseCtx.arc(sunX, sunY, discR - 1, 0, Math.PI * 2); baseCtx.clip();
+      drawFeatheredStem(baseCtx, [154, 42], [180, 34], [206, 42], 5, 4.5);
+      drawFeatheredStem(baseCtx, [145, 46], [126, 54], [112, 68], 4, 4.2);
+      drawFeatheredStem(baseCtx, [215, 46], [234, 54], [248, 68], 4, 4.2);
+      drawFeatheredStem(baseCtx, [156, 51], [156, 61], [161, 69], 2, 3.8);
+      drawFeatheredStem(baseCtx, [204, 51], [204, 61], [199, 69], 2, 3.8);
+      drawFeatheredStem(baseCtx, [104, 96], [100, 110], [101, 121], 3, 4.0);
+      drawFeatheredStem(baseCtx, [256, 96], [260, 110], [259, 121], 3, 4.0);
+      drawFeatheredStem(baseCtx, [125, 95], [138, 104], [150, 108], 3, 3.8);
+      drawFeatheredStem(baseCtx, [235, 95], [222, 104], [210, 108], 3, 3.8);
+
+      [{ x: 155, y: 42 }, { x: 205, y: 42 }].forEach(ros => {
+        drawCircle(baseCtx, ros.x, ros.y, 11, '#C82028', '#0D0F12', 1.2);
+        drawCircle(baseCtx, ros.x, ros.y, 6.5, '#00A8A8');
+        drawCircle(baseCtx, ros.x, ros.y + 1.5, 3.5, '#262B2E');
+        drawCircle(baseCtx, ros.x, ros.y - 0.5, 2.0, '#00A8A8');
+      });
+      [{ x: 102, y: 132, petals: 10, rOuter: 15, rInner: 4.8 }, { x: 258, y: 132, petals: 10, rOuter: 15, rInner: 4.8 }].forEach(d => {
+        for (let i = 0; i < d.petals; i++) drawBeadworkPetal(baseCtx, d.x, d.y, (i / d.petals) * Math.PI * 2, d.rOuter, 3.4, '#141618', '#C82028', 1.35);
+        drawCircle(baseCtx, d.x, d.y, d.rInner, '#141618', '#00A8A8', 1.3);
+      });
+      drawBeadworkPetal(baseCtx, 118, 86, -2.15, 24, 7.5, '#C82028', '#0D0F12', 1.2);
+      drawBeadworkPetal(baseCtx, 122, 88, -2.85, 26, 8.2, '#16191C', '#00A8A8', 2.1);
+      drawBeadworkPetal(baseCtx, 122, 88, -1.55, 27, 8.5, '#16191C', '#00A8A8', 2.1);
+      drawCircle(baseCtx, 122, 89, 7.2, '#343B3B', '#00A8A8', 1.8);
+
+      drawBeadworkPetal(baseCtx, 242, 86, -0.99, 24, 7.5, '#C82028', '#0D0F12', 1.2);
+      drawBeadworkPetal(baseCtx, 238, 88, -0.29, 26, 8.2, '#16191C', '#00A8A8', 2.1);
+      drawBeadworkPetal(baseCtx, 238, 88, -1.59, 27, 8.5, '#16191C', '#00A8A8', 2.1);
+      drawCircle(baseCtx, 238, 89, 7.2, '#343B3B', '#00A8A8', 1.8);
+
+      const cfX = 180, cfY = 88;
+      fillPoly(baseCtx, [[cfX, cfY + 12], [cfX - 42, cfY + 5], [cfX - 18, cfY + 28], [cfX - 2, cfY + 26]], '#0D0F12', '#C82028', 2.0);
+      fillPoly(baseCtx, [[cfX, cfY + 12], [cfX + 42, cfY + 5], [cfX + 18, cfY + 28], [cfX + 2, cfY + 26]], '#0D0F12', '#C82028', 2.0);
+      [[-11, -10], [11, -10], [-11, 10], [11, 10]].forEach(([ox, oy]) => drawCircle(baseCtx, cfX + ox, cfY + oy, 13.5, '#384040', '#00A8A8', 2.3));
+      drawCircle(baseCtx, cfX, cfY, 9.5, '#C82028', '#0D0F12', 2.0);
+      baseCtx.restore();
+
+      const bisonOuterPoly = [
+        [166,121],[184,108],[204,99],[225,99],[244,107],[260,121],[274,136],[292,148],[307,158],[315,169],
+        [315,185],[307,198],[293,203],[286,217],[281,210],[275,215],[269,211],[265,232],[261,253],[262,261],
+        [247,261],[235,244],[232,224],[228,229],[225,221],[194,212],[167,212],[184,241],[188,257],[172,257],
+        [162,247],[144,212],[116,228],[104,235],[113,255],[116,263],[97,263],[85,242],[81,208],[75,218],
+        [71,207],[78,183],[96,154],[111,136],[140,129]
+      ];
+      fillPoly(baseCtx, bisonOuterPoly, '#07090C', '#07090C', 6.5);
+      fillPoly(baseCtx, bisonOuterPoly, '#0C0E11', '#00A8A8', 4.2);
+
+      baseCtx.save();
+      baseCtx.beginPath(); baseCtx.moveTo(bisonOuterPoly[0][0], bisonOuterPoly[0][1]);
+      for (let i = 1; i < bisonOuterPoly.length; i++) baseCtx.lineTo(bisonOuterPoly[i][0], bisonOuterPoly[i][1]);
+      baseCtx.closePath(); baseCtx.clip();
+
+      const hindGrad = baseCtx.createLinearGradient(110, 120, 175, 240);
+      hindGrad.addColorStop(0, '#2B313A'); hindGrad.addColorStop(0.35, '#1B1F24'); hindGrad.addColorStop(1, '#101216');
+      baseCtx.fillStyle = hindGrad; baseCtx.fillRect(68, 96, 155, 174);
+
+      const headGrad = baseCtx.createRadialGradient(225, 128, 12, 248, 165, 108);
+      headGrad.addColorStop(0, '#1E232B'); headGrad.addColorStop(0.45, '#0D0F13'); headGrad.addColorStop(1, '#07080B');
+      fillPoly(baseCtx, [[184,96],[322,96],[322,268],[225,268],[226,208],[217,195],[225,182],[218,168],[228,154],[215,138],[209,120],[200,104]], headGrad);
+
+      baseCtx.strokeStyle = '#00A8A8'; baseCtx.lineWidth = 3.0; baseCtx.beginPath();
+      baseCtx.moveTo(196, 102); baseCtx.lineTo(209, 120); baseCtx.lineTo(215, 138); baseCtx.lineTo(228, 154);
+      baseCtx.lineTo(217, 168); baseCtx.lineTo(225, 182); baseCtx.lineTo(216, 196); baseCtx.lineTo(227, 211); baseCtx.lineTo(232, 224);
+      baseCtx.stroke();
+      fillPoly(baseCtx, [[232,241],[243,247],[252,244],[263,256],[263,263],[246,263]], '#B8F0F0', '#00A8A8', 2.2);
+      fillPoly(baseCtx, [[78,186],[82,199],[76,216],[72,206]], '#C7F1EF', '#00A8A8', 1.8);
+      baseCtx.restore();
+
+      fillPoly(baseCtx, [[284,148],[291,159],[292,169],[285,173],[278,170],[275,161],[279,154]], '#C7F1EF', '#00A8A8', 2.4);
+
+      baseCtx.save();
+      baseCtx.textAlign = 'center'; baseCtx.textBaseline = 'middle';
+      const mainText = 'BUFFALOHYDE', mainX = 180, mainY = 296;
+      baseCtx.font = 'bold 22px "Press Start 2P", "Courier New", monospace';
+      baseCtx.fillStyle = '#07090C';
+      for (let ox = -2; ox <= 2; ox++) for (let oy = -2; oy <= 3; oy++) baseCtx.fillText(mainText, mainX + ox, mainY + oy);
+      baseCtx.fillStyle = '#AD1C21'; baseCtx.fillText(mainText, mainX, mainY);
+
+      const subText = 'CREATIVE', subY = 325;
+      baseCtx.font = 'bold 13px "Press Start 2P", "Courier New", monospace';
+      baseCtx.fillStyle = '#07090C';
+      for (let ox = -2; ox <= 2; ox++) for (let oy = -2; oy <= 2; oy++) baseCtx.fillText(subText, mainX + ox, subY + oy);
+      baseCtx.fillStyle = '#E8F4F4'; baseCtx.fillText(subText, mainX, subY);
+      baseCtx.fillStyle = '#00A8A8'; baseCtx.fillRect(58, subY - 2, 34, 3);
+      baseCtx.fillStyle = '#AD1C21'; baseCtx.fillRect(268, subY - 2, 34, 3);
+      baseCtx.restore();
+
+      const raw = baseCtx.getImageData(0, 0, LOGICAL_W, LOGICAL_H);
+      const d = raw.data;
+      for (let y = 0; y < LOGICAL_H; y++) {
+        for (let x = 0; x < LOGICAL_W; x++) {
+          const i = (y * LOGICAL_W + x) * 4;
+          if (d[i + 3] < 128) { d[i + 3] = 0; continue; }
+          d[i + 3] = 255;
+          const thr = (BAYER_4X4[y & 3][x & 3] - 7.5) * 0.95;
+          d[i] = q555(d[i] + thr); d[i + 1] = q555(d[i + 1] + thr); d[i + 2] = q555(d[i + 2] + thr);
+        }
+      }
+      baseCtx.putImageData(raw, 0, 0);
+      return c;
+    }
+
+    const gdfflCrestSprite = generateGDFFLCrestCanvas(224, 214);
+    const buffaloHydeSprite = generateBuffaloHydeLogoCanvas();
+
+    function makeSNESFrontBoxTexture() {
+      const c = document.createElement('canvas');
+      c.width = 320; c.height = 232;
+      const g = c.getContext('2d');
+      g.imageSmoothingEnabled = false;
+
+      g.fillStyle = '#101216';
+      g.fillRect(0, 0, 320, 232);
+      g.strokeStyle = '#C5A059';
+      g.lineWidth = 2;
+      g.strokeRect(3, 3, 314, 226);
+
+      g.fillStyle = '#1b1e24';
+      g.fillRect(6, 6, 48, 220);
+      g.fillStyle = '#b8292f';
+      g.fillRect(8, 8, 42, 42);
+      g.fillStyle = '#f6c65b';
+      g.font = 'bold 9px "Courier New", monospace';
+      g.fillText('16-BIT', 11, 24);
+      g.fillStyle = '#ffffff';
+      g.fillText('PRO', 18, 38);
+
+      g.save();
+      g.translate(33, 198);
+      g.rotate(-Math.PI / 2);
+      g.fillStyle = '#d8dee9';
+      g.font = 'bold 11px "Courier New", monospace';
+      g.fillText('SUPER ENTERTAINMENT', 0, 0);
+      g.restore();
+
+      g.fillStyle = '#0a1428';
+      g.fillRect(56, 6, 258, 220);
+
+      g.fillStyle = '#16294d';
+      g.fillRect(56, 6, 258, 72);
+      [[82, 18], [286, 18]].forEach(([lx, ly]) => {
+        g.fillStyle = 'rgba(255, 246, 204, 0.20)';
+        g.fillRect(lx - 16, ly - 6, 32, 24);
+        g.fillStyle = '#fff5cc';
+        g.fillRect(lx - 6, ly, 12, 5);
+      });
+
+      g.fillStyle = '#185928';
+      g.fillRect(56, 168, 258, 58);
+      g.fillStyle = '#217336';
+      for (let y = 172; y < 224; y += 10) g.fillRect(56, y, 258, 5);
+      g.fillStyle = 'rgba(255,255,255,0.45)';
+      for (let x = 68; x < 310; x += 28) g.fillRect(x, 170, 2, 56);
+
+      g.drawImage(gdfflCrestSprite, 94, 8, 178, 170);
+
+      g.fillStyle = '#0d1015';
+      g.fillRect(88, 182, 190, 36);
+      g.strokeStyle = '#C5A059';
+      g.lineWidth = 2;
+      g.strokeRect(89, 183, 188, 34);
+      g.fillStyle = '#ffffff';
+      g.font = 'bold 15px "Courier New", monospace';
+      g.textAlign = 'center';
+      g.fillText('TACKLE FOOTBALL', 183, 200);
+      g.fillStyle = '#ebd197';
+      g.font = 'bold 9px "Courier New", monospace';
+      g.fillText('STRAIGHT GRIZZLY EDITION', 183, 212);
+
+      g.fillStyle = '#07090c';
+      g.fillRect(244, 154, 66, 68);
+      g.strokeStyle = '#00A8A8';
+      g.lineWidth = 2;
+      g.strokeRect(245, 155, 64, 66);
+      g.drawImage(buffaloHydeSprite, 247, 157, 60, 60);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.magFilter = THREE.NearestFilter;
+      tex.minFilter = THREE.NearestFilter;
+      return tex;
+    }
+
+    function makeSNESBackBoxTexture() {
+      const c = document.createElement('canvas');
+      c.width = 320; c.height = 232;
+      const g = c.getContext('2d');
+      g.imageSmoothingEnabled = false;
+
+      g.fillStyle = '#12151c';
+      g.fillRect(0, 0, 320, 232);
+      g.strokeStyle = '#C5A059';
+      g.lineWidth = 2;
+      g.strokeRect(4, 4, 312, 224);
+
+      g.fillStyle = '#c84b18';
+      g.fillRect(10, 10, 300, 24);
+      g.fillStyle = '#ffffff';
+      g.font = 'bold 13px "Courier New", monospace';
+      g.fillText('GDFFL TACKLE FOOTBALL — 16-BIT', 18, 26);
+
+      g.fillStyle = '#1d6930';
+      g.fillRect(14, 44, 142, 96);
+      g.strokeStyle = '#ffffff';
+      g.strokeRect(14, 44, 142, 96);
+      for (let x = 26; x < 150; x += 20) {
+        g.fillStyle = 'rgba(255,255,255,0.5)';
+        g.fillRect(x, 46, 2, 92);
+      }
+      g.fillStyle = '#f26419';
+      g.fillRect(54, 82, 8, 10); g.fillRect(72, 74, 8, 10); g.fillRect(70, 96, 8, 10);
+      g.fillStyle = '#ffffff';
+      g.fillRect(96, 80, 8, 10); g.fillRect(112, 90, 8, 10);
+
+      g.fillStyle = '#07090c';
+      g.fillRect(172, 44, 134, 134);
+      g.strokeStyle = '#00A8A8';
+      g.lineWidth = 2;
+      g.strokeRect(172, 44, 134, 134);
+      g.drawImage(buffaloHydeSprite, 177, 49, 124, 124);
+
+      g.fillStyle = '#cfd6e0';
+      g.font = 'bold 10px "Courier New", monospace';
+      g.fillText('• FULL PLAYBOOK & HARD HITS', 14, 160);
+      g.fillText('• AUTHENTIC 16-BIT GRIDIRON', 14, 176);
+      g.fillStyle = '#00A8A8';
+      g.fillText('OFFICIAL BUFFALOHYDE SEAL', 14, 206);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.magFilter = THREE.NearestFilter;
+      tex.minFilter = THREE.NearestFilter;
+      return tex;
+    }
+
+    /* =========================================================================
+       3. WEB AUDIO API GRAND PIANO & PARLOR SOUND ENGINE
+       ========================================================================= */
+    const AudioFX = {
+      ctx: null,
+      enabled: true,
+
+      init() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+      },
+
+      toggle() {
+        this.enabled = !this.enabled;
+        return this.enabled;
+      },
+
+      playPianoNotes(freqs, duration = 1.15) {
+        if (!this.enabled || !this.ctx || !freqs || !freqs.length) return;
+        const now = this.ctx.currentTime;
+        const masterScale = freqs.length > 1 ? 0.65 : 0.95;
+
+        freqs.forEach((f, idx) => {
+          const stagger = idx * 0.012;
+          const osc1 = this.ctx.createOscillator();
+          const osc2 = this.ctx.createOscillator();
+          const filter = this.ctx.createBiquadFilter();
+          const gain = this.ctx.createGain();
+
+          osc1.type = 'triangle';
+          osc1.frequency.setValueAtTime(f, now + stagger);
+
+          osc2.type = 'sine';
+          osc2.frequency.setValueAtTime(f * 2.002, now + stagger);
+
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(2200, now + stagger);
+          filter.frequency.exponentialRampToValueAtTime(480, now + stagger + duration);
+
+          const gain2 = this.ctx.createGain();
+          gain2.gain.value = 0.22;
+
+          gain.gain.setValueAtTime(0.001, now + stagger);
+          gain.gain.linearRampToValueAtTime(0.14 * masterScale, now + stagger + 0.016);
+          gain.gain.exponentialRampToValueAtTime(0.0008, now + stagger + duration);
+
+          osc1.connect(filter);
+          osc2.connect(gain2);
+          gain2.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.ctx.destination);
+
+          osc1.start(now + stagger);
+          osc2.start(now + stagger);
+          osc1.stop(now + stagger + duration + 0.04);
+          osc2.stop(now + stagger + duration + 0.04);
+        });
+      },
+
+      brassChime() {
+        if (!this.enabled || !this.ctx) return;
+        this.playPianoNotes([261.63, 329.63, 392.00, 523.25, 659.25], 1.6);
+      },
+
+      iceClink() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        [2450, 3180, 1890].forEach((freq, i) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + i * 0.035);
+          gain.gain.setValueAtTime(0.06, now + i * 0.035);
+          gain.gain.exponentialRampToValueAtTime(0.0008, now + i * 0.035 + 0.14);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now + i * 0.035);
+          osc.stop(now + i * 0.035 + 0.16);
+        });
+      },
+
+      ribbonWhoosh() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(320, now);
+        osc.frequency.exponentialRampToValueAtTime(740, now + 0.18);
+        gain.gain.setValueAtTime(0.09, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.20);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.22);
+      },
+
+      paperRip() {
+        if (!this.enabled || !this.ctx) return;
+        const dur = 0.24;
+        const now = this.ctx.currentTime;
+        const bufSize = Math.floor(this.ctx.sampleRate * dur);
+        const buf = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / bufSize);
+        const src = this.ctx.createBufferSource();
+        src.buffer = buf;
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(1600, now);
+        filter.frequency.linearRampToValueAtTime(2800, now + dur);
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.16, now);
+        gain.gain.exponentialRampToValueAtTime(0.002, now + dur);
+        src.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        src.start(now);
+      },
+
+      lidPopFanfare() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        [523.25, 659.25, 783.99, 1046.50].forEach((f, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(f, now + idx * 0.09);
+          gain.gain.setValueAtTime(0.11, now + idx * 0.09);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + 0.55);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now + idx * 0.09);
+          osc.stop(now + idx * 0.09 + 0.58);
+        });
+      },
+
+      crtStaticBurst() {
+        if (!this.enabled || !this.ctx) return;
+        const dur = 1.05;
+        const now = this.ctx.currentTime;
+        const bufSize = Math.floor(this.ctx.sampleRate * dur);
+        const buf = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buf;
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.setValueAtTime(0.14, now + 0.65);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        noise.connect(gain);
+        gain.connect(this.ctx.destination);
+        noise.start(now);
+      },
+
+      channelClick(chNum) {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const clickOsc = this.ctx.createOscillator();
+        const clickGain = this.ctx.createGain();
+        clickOsc.type = 'square';
+        clickOsc.frequency.setValueAtTime(210, now);
+        clickOsc.frequency.exponentialRampToValueAtTime(65, now + 0.035);
+        clickGain.gain.setValueAtTime(0.12, now);
+        clickGain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+        clickOsc.connect(clickGain);
+        clickGain.connect(this.ctx.destination);
+        clickOsc.start(now);
+        clickOsc.stop(now + 0.045);
+
+        const dur = chNum === 1 ? 0.22 : 0.09;
+        const bufSize = Math.floor(this.ctx.sampleRate * dur);
+        const buf = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1);
+        const src = this.ctx.createBufferSource();
+        src.buffer = buf;
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.08, now + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.015 + dur);
+        src.connect(g);
+        g.connect(this.ctx.destination);
+        src.start(now + 0.015);
+      },
+
+      consolePowerBeep(turningOn) {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const clack = this.ctx.createOscillator();
+        const cg = this.ctx.createGain();
+        clack.type = 'square';
+        clack.frequency.setValueAtTime(turningOn ? 180 : 120, now);
+        clack.frequency.exponentialRampToValueAtTime(55, now + 0.04);
+        cg.gain.setValueAtTime(0.14, now);
+        cg.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+        clack.connect(cg);
+        cg.connect(this.ctx.destination);
+        clack.start(now);
+        clack.stop(now + 0.05);
+      },
+
+      bitKickSfx(type) {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.type = 'square';
+        if (type === 'LOCK') {
+          o.frequency.setValueAtTime(660, now);
+          g.gain.setValueAtTime(0.07, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+          o.start(now); o.stop(now + 0.065);
+        } else if (type === 'KICK') {
+          o.frequency.setValueAtTime(220, now);
+          o.frequency.exponentialRampToValueAtTime(52, now + 0.12);
+          g.gain.setValueAtTime(0.14, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+          o.start(now); o.stop(now + 0.14);
+        } else if (type === 'GOOD') {
+          [523.25, 659.25, 783.99, 1046.50].forEach((f, idx) => {
+            const no = this.ctx.createOscillator();
+            const ng = this.ctx.createGain();
+            no.type = 'square';
+            no.frequency.setValueAtTime(f, now + idx * 0.07);
+            ng.gain.setValueAtTime(0.08, now + idx * 0.07);
+            ng.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.07 + 0.16);
+            no.connect(ng); ng.connect(this.ctx.destination);
+            no.start(now + idx * 0.07); no.stop(now + idx * 0.07 + 0.17);
+          });
+        } else {
+          o.frequency.setValueAtTime(160, now);
+          o.frequency.linearRampToValueAtTime(85, now + 0.25);
+          g.gain.setValueAtTime(0.09, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+          o.start(now); o.stop(now + 0.27);
+        }
+        o.connect(g);
+        g.connect(this.ctx.destination);
+      }
+    };
+
+    document.getElementById('btn-sound').addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      AudioFX.init();
+      const on = AudioFX.toggle();
+      e.currentTarget.textContent = on ? 'SOUND: ON' : 'SOUND: OFF';
+    });
+
+    /* =========================================================================
+       4. THE 4-CAROL PUBLIC DOMAIN SONGBOOK (CONDENSED END-OF-BAR RESOLUTIONS)
+          Zones: 0 = Left (Low/Bass), 1 = Middle (Mid/Tenor), 2 = Right (High/Treble)
+       ========================================================================= */
+    const N = {
+      C3: 130.81, F3: 174.61, G3: 196.00, A3: 220.00, Bb3: 233.08,
+      C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.00, A4: 440.00, Bb4: 466.16, B4: 493.88,
+      C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, A5: 880.00
+    };
+
+    const CAROLS = [
+      {
+        title: "SILENT NIGHT",
+        coverColor: "#8c1d24",
+        notes: [
+          { zones: [2],       freqs: [N.G4], labels: ["", "", "G4"] },
+          { zones: [2],       freqs: [N.A4], labels: ["", "", "A4"] },
+          { zones: [1],       freqs: [N.G4], labels: ["", "G4", ""] },
+          { zones: [0],       freqs: [N.E4], labels: ["E4", "", ""] },
+          { zones: [2],       freqs: [N.G4], labels: ["", "", "G4"] },
+          { zones: [2],       freqs: [N.A4], labels: ["", "", "A4"] },
+          { zones: [1],       freqs: [N.G4], labels: ["", "G4", ""] },
+          { zones: [0, 2],    freqs: [N.C3, N.E4], labels: ["C3", "", "E4"] },
+          { zones: [2],       freqs: [N.D5], labels: ["", "", "D5"] },
+          { zones: [2],       freqs: [N.D5], labels: ["", "", "D5"] },
+          { zones: [1, 2],    freqs: [N.G3, N.B4], labels: ["", "G3", "B4"] },
+          { zones: [2],       freqs: [N.C5], labels: ["", "", "C5"] },
+          { zones: [2],       freqs: [N.C5], labels: ["", "", "C5"] },
+          { zones: [0, 1, 2], freqs: [N.C3, N.E4, N.G4], labels: ["C3", "E4", "G4"] }
+        ]
+      },
+      {
+        title: "AULD LANG SYNE",
+        coverColor: "#183d2e",
+        notes: [
+          { zones: [0],       freqs: [N.C4], labels: ["C4", "", ""] },
+          { zones: [1],       freqs: [N.F4], labels: ["", "F4", ""] },
+          { zones: [1],       freqs: [N.F4], labels: ["", "F4", ""] },
+          { zones: [2],       freqs: [N.A4], labels: ["", "", "A4"] },
+          { zones: [1],       freqs: [N.G4], labels: ["", "G4", ""] },
+          { zones: [0],       freqs: [N.F4], labels: ["F4", "", ""] },
+          { zones: [1],       freqs: [N.G4], labels: ["", "G4", ""] },
+          { zones: [2],       freqs: [N.A4], labels: ["", "", "A4"] },
+          { zones: [1],       freqs: [N.F4], labels: ["", "F4", ""] },
+          { zones: [1],       freqs: [N.F4], labels: ["", "F4", ""] },
+          { zones: [2],       freqs: [N.A4], labels: ["", "", "A4"] },
+          { zones: [2],       freqs: [N.C5], labels: ["", "", "C5"] },
+          { zones: [0, 1, 2], freqs: [N.F3, N.A4, N.D5], labels: ["F3", "A4", "D5"] }
+        ]
+      },
+      {
+        title: "GOOD KING WENCESLAS",
+        coverColor: "#1e3a5f",
+        notes: [
+          { zones: [1],       freqs: [N.F4], labels: ["", "F4", ""] },
+          { zones: [1],       freqs: [N.F4], labels: ["", "F4", ""] },
+          { zones: [1],       freqs: [N.F4], labels: ["", "F4", ""] },
+          { zones: [2],       freqs: [N.G4], labels: ["", "", "G4"] },
+          { zones: [1],       freqs: [N.F4], labels: ["", "F4", ""] },
+          { zones: [1],       freqs: [N.F4], labels: ["", "F4", ""] },
+          { zones: [0],       freqs: [N.C4], labels: ["C4", "", ""] },
+          { zones: [1],       freqs: [N.D4], labels: ["", "D4", ""] },
+          { zones: [0],       freqs: [N.C4], labels: ["C4", "", ""] },
+          { zones: [1],       freqs: [N.D4], labels: ["", "D4", ""] },
+          { zones: [1],       freqs: [N.E4], labels: ["", "E4", ""] },
+          { zones: [0, 2],    freqs: [N.F3, N.F4], labels: ["F3", "", "F4"] },
+          { zones: [0, 1, 2], freqs: [N.F3, N.C4, N.F4], labels: ["F3", "C4", "F4"] }
+        ]
+      },
+      {
+        title: "JINGLE BELLS",
+        coverColor: "#63223b",
+        notes: [
+          { zones: [2],       freqs: [N.E4], labels: ["", "", "E4"] },
+          { zones: [2],       freqs: [N.E4], labels: ["", "", "E4"] },
+          { zones: [0, 2],    freqs: [N.C3, N.E4], labels: ["C3", "", "E4"] },
+          { zones: [2],       freqs: [N.E4], labels: ["", "", "E4"] },
+          { zones: [2],       freqs: [N.E4], labels: ["", "", "E4"] },
+          { zones: [0, 2],    freqs: [N.C3, N.E4], labels: ["C3", "", "E4"] },
+          { zones: [2],       freqs: [N.E4], labels: ["", "", "E4"] },
+          { zones: [2],       freqs: [N.G4], labels: ["", "", "G4"] },
+          { zones: [0],       freqs: [N.C4], labels: ["C4", "", ""] },
+          { zones: [1],       freqs: [N.D4], labels: ["", "D4", ""] },
+          { zones: [0, 1, 2], freqs: [N.C3, N.G4, N.E4], labels: ["C3", "G4", "E4"] }
+        ]
+      }
+    ];
+
+    /* =========================================================================
+       5. PROCEDURAL N64 DIMLY LIT ANTIQUE BRASS PARLOR TEXTURES
+       ========================================================================= */
+    function makeN64Texture(drawFn, w = 128, h = 128) {
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      drawFn(c.getContext('2d'), w, h);
+      const tex = new THREE.CanvasTexture(c);
+      tex.magFilter = THREE.LinearFilter;
+      tex.minFilter = THREE.LinearFilter;
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    // Dimmer, Warm Vintage Taupe/Cream Damask Parlor Wallpaper + Mahogany Wainscoting
+    const parlorWallTex = makeN64Texture((g, w, h) => {
+      g.fillStyle = '#a89b84'; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#998b73';
+      for (let y = 12; y < h - 46; y += 24) {
+        for (let x = 12; x < w; x += 24) {
+          g.fillRect(x - 3, y, 6, 2);
+          g.fillRect(x, y - 3, 2, 6);
+        }
+      }
+      g.fillStyle = '#C5A059'; g.fillRect(0, h - 44, w, 3);
+      g.fillStyle = '#2d1a11'; g.fillRect(0, h - 41, w, 41);
+      g.strokeStyle = '#452a1c'; g.lineWidth = 2;
+      g.strokeRect(6, h - 35, w - 12, 29);
+    });
+    parlorWallTex.repeat.set(5, 1);
+
+    // Rich Dark Walnut/Mahogany Hardwood Floor
+    const hardwoodTex = makeN64Texture((g, w, h) => {
+      g.fillStyle = '#472b1a'; g.fillRect(0, 0, w, h);
+      for (let y = 0; y < h; y += 16) {
+        g.fillStyle = '#361f12'; g.fillRect(0, y, w, 2);
+        g.fillStyle = '#573621'; g.fillRect(0, y + 2, w, 2);
+      }
+    });
+    hardwoodTex.repeat.set(8, 8);
+
+    // Deep Burgundy & Antique Brass Bordered Plush Rug
+    const parlorRugTex = makeN64Texture((g, w, h) => {
+      g.fillStyle = '#4f151b'; g.fillRect(0, 0, w, h);
+      g.strokeStyle = '#C5A059'; g.lineWidth = 6;
+      g.strokeRect(8, 8, w - 16, h - 16);
+      g.strokeStyle = '#143628'; g.lineWidth = 3;
+      g.strokeRect(15, 15, w - 30, h - 30);
+    }, 128, 128);
+
+    const brickTex = makeN64Texture((g, w, h) => {
+      g.fillStyle = '#5c241e'; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#857b70';
+      for (let y = 0; y < h; y += 16) {
+        g.fillRect(0, y, w, 2);
+        const off = (y / 16) % 2 === 0 ? 0 : 16;
+        for (let x = off; x < w; x += 32) g.fillRect(x, y, 2, 16);
+      }
+    });
+    brickTex.repeat.set(2, 2);
+
+    const wrapTex = makeN64Texture((g, w, h) => {
+      g.fillStyle = GIFT_CONFIG.wrapPrimaryColor; g.fillRect(0, 0, w, h);
+      g.fillStyle = GIFT_CONFIG.wrapStripeColor;
+      for (let i = 0; i < w; i += 32) {
+        g.fillRect(i, 0, 10, h);
+        g.fillRect(0, i, w, 10);
+      }
+      g.fillStyle = 'rgba(255, 245, 220, 0.55)';
+      for (let i = 14; i < w; i += 32) {
+        g.fillRect(i, 0, 2, h);
+        g.fillRect(0, i, w, 2);
+      }
+    });
+
+    /* =========================================================================
+       6. THREE.JS DIM-LIT ANTIQUE BRASS HOME PARLOR SCENE
+          Left Corner: Fireplace + Grand Piano in front (No Recliner)
+          Center: Grand Holiday Tree + Skipper's Gift
+          Right Wall & Corner: Parlor-Island Bar + High Corner Shelf CRT TV
+       ========================================================================= */
+    const container = document.getElementById('webgl-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0b0806);
+    scene.fog = new THREE.FogExp2(0x0b0806, 0.044);
+
+    const camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 0.08, 50);
+    const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
+    container.appendChild(renderer.domElement);
+
+    // Intimate, Dimmer Evening Parlor Ambient + Localized Warm Pools of Light
+    scene.add(new THREE.AmbientLight(0xd9bfa0, 0.34));
+
+    const hearthLight = new THREE.PointLight(0xff6b22, 0.85, 7.5);
+    hearthLight.position.set(-3.1, 0.95, -2.2);
+    scene.add(hearthLight);
+
+    const pianoLampLight = new THREE.PointLight(0xffd07a, 0.85, 6.5);
+    pianoLampLight.position.set(-2.05, 2.15, -1.25);
+    scene.add(pianoLampLight);
+
+    const treeLight = new THREE.PointLight(0xffcf78, 0.92, 7.5);
+    treeLight.position.set(0.05, 2.0, -2.35);
+    scene.add(treeLight);
+
+    const barSconceLight = new THREE.PointLight(0xffc978, 0.72, 6.5);
+    barSconceLight.position.set(2.85, 2.15, -0.75);
+    scene.add(barSconceLight);
+
+    const tvGlowLight = new THREE.PointLight(0x8cb8ff, 0.45, 5.0);
+    tvGlowLight.position.set(2.85, 2.15, -2.45);
+    scene.add(tvGlowLight);
+
+    // Parlor Floor, Plush Rug & Damask Walls
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(13, 12), new THREE.MeshLambertMaterial({ map: hardwoodTex }));
+    floor.rotation.x = -Math.PI / 2;
+    scene.add(floor);
+
+    const plushRug = new THREE.Mesh(
+      new THREE.PlaneGeometry(5.2, 3.3),
+      new THREE.MeshLambertMaterial({ map: parlorRugTex })
+    );
+    plushRug.rotation.x = -Math.PI / 2;
+    plushRug.position.set(-0.25, 0.01, -1.35);
+    scene.add(plushRug);
+
+    const wallMat = new THREE.MeshLambertMaterial({ map: parlorWallTex });
+    const backWall = new THREE.Mesh(new THREE.PlaneGeometry(13, 4.5), wallMat);
+    backWall.position.set(0, 2.25, -3.7);
+    scene.add(backWall);
+
+    const leftWall = new THREE.Mesh(new THREE.PlaneGeometry(12, 4.5), wallMat);
+    leftWall.rotation.y = Math.PI / 2;
+    leftWall.position.set(-4.3, 2.25, 0);
+    scene.add(leftWall);
+
+    const rightWall = new THREE.Mesh(new THREE.PlaneGeometry(12, 4.5), wallMat);
+    rightWall.rotation.y = -Math.PI / 2;
+    rightWall.position.set(4.3, 2.25, 0);
+    scene.add(rightWall);
+
+    const brassMat = new THREE.MeshLambertMaterial({ color: 0xC5A059 });
+    const brassBrightMat = new THREE.MeshBasicMaterial({ color: 0xebd197 });
+    const mahoganyMat = new THREE.MeshLambertMaterial({ color: 0x3b1d12 });
+    const ebonyMat = new THREE.MeshLambertMaterial({ color: 0x141212 });
+
+    // Vintage Antique Brass Wall Sconces
+    [[-1.65, 2.55, -3.64], [1.65, 2.55, -3.64]].forEach(([sx, sy, sz]) => {
+      const sconce = new THREE.Group();
+      sconce.position.set(sx, sy, sz);
+      const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.10, 0.03, 10), brassMat);
+      plate.rotation.x = Math.PI / 2;
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.03, 0.16), brassMat);
+      arm.position.z = 0.08;
+      const shade = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.18, 8), new THREE.MeshBasicMaterial({ color: 0xffe6a3 }));
+      shade.position.set(0, 0.12, 0.14);
+      sconce.add(plate, arm, shade);
+      scene.add(sconce);
+    });
+
+    /* =========================================================================
+       7. LEFT CORNER: BRASS-SCREENED FIREPLACE + GRAND PIANO IN FRONT (NO RECLINER)
+       ========================================================================= */
+    const fireplace = new THREE.Group();
+    fireplace.position.set(-3.92, 0, -2.15);
+    fireplace.rotation.y = Math.PI / 2;
+    scene.add(fireplace);
+
+    const hearthBody = new THREE.Mesh(new THREE.BoxGeometry(2.15, 1.88, 0.65), new THREE.MeshLambertMaterial({ map: brickTex }));
+    hearthBody.position.y = 0.94;
+    fireplace.add(hearthBody);
+
+    const mantel = new THREE.Mesh(new THREE.BoxGeometry(2.38, 0.15, 0.80), mahoganyMat);
+    mantel.position.y = 1.92;
+    fireplace.add(mantel);
+
+    // Evergreen Garland, Gold Ribbon & Brass Bells Across Mantel
+    const garland = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.08, 0.08, 2.25, 8),
+      new THREE.MeshLambertMaterial({ color: 0x16422b })
+    );
+    garland.rotation.z = Math.PI / 2;
+    garland.position.set(0, 1.88, 0.42);
+    fireplace.add(garland);
+
+    [-0.75, 0, 0.75].forEach(bx => {
+      const bell = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.10, 7), brassBrightMat);
+      bell.position.set(bx, 1.78, 0.44);
+      fireplace.add(bell);
+    });
+
+    [-0.92, 0.92].forEach(cx => {
+      const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.07, 0.22, 8), brassMat);
+      stick.position.set(cx, 2.08, 0.15);
+      const candle = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.16, 6), new THREE.MeshLambertMaterial({ color: 0xf7f1e3 }));
+      candle.position.set(cx, 2.26, 0.15);
+      fireplace.add(stick, candle);
+    });
+
+    const fireBox = new THREE.Mesh(new THREE.BoxGeometry(1.10, 0.88, 0.24), new THREE.MeshBasicMaterial({ color: 0x170b08 }));
+    fireBox.position.set(0, 0.48, 0.24);
+    fireplace.add(fireBox);
+
+    const flameMesh = new THREE.Mesh(new THREE.ConeGeometry(0.30, 0.50, 6), new THREE.MeshBasicMaterial({ color: 0xff7b1c }));
+    flameMesh.position.set(0, 0.38, 0.28);
+    fireplace.add(flameMesh);
+
+    // Gleaming Antique Brass (#C5A059) Folding Mesh Fireplace Screen
+    const screenGroup = new THREE.Group();
+    screenGroup.position.set(0, 0.44, 0.42);
+    [
+      { x: 0, w: 0.68, rotY: 0 },
+      { x: -0.46, w: 0.34, rotY: 0.45 },
+      { x: 0.46, w: 0.34, rotY: -0.45 }
+    ].forEach(panel => {
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(panel.w, 0.82, 0.025), brassMat);
+      const meshInner = new THREE.Mesh(
+        new THREE.PlaneGeometry(panel.w - 0.05, 0.74),
+        new THREE.MeshBasicMaterial({ color: 0x2e2313, transparent: true, opacity: 0.48, side: THREE.DoubleSide })
+      );
+      meshInner.position.z = 0.015;
+      const pGrp = new THREE.Group();
+      pGrp.position.set(panel.x, 0, 0);
+      pGrp.rotation.y = panel.rotY;
+      pGrp.add(frame, meshInner);
+      screenGroup.add(pGrp);
+    });
+    fireplace.add(screenGroup);
+
+    [-0.45, 0.45].forEach((sx, i) => {
+      const stGrp = new THREE.Group();
+      stGrp.position.set(sx, 1.62, 0.43);
+      const cuff = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.10, 0.07), new THREE.MeshLambertMaterial({ color: 0xf7f1e3 }));
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.30, 0.06), new THREE.MeshLambertMaterial({ color: i === 0 ? 0x9e2228 : 0x183d2e }));
+      leg.position.y = -0.19;
+      stGrp.add(cuff, leg);
+      fireplace.add(stGrp);
+    });
+
+    // HARDCOVER SONGBOOK STACK NEATLY STACKED ON THE MANTEL
+    const mantelSongbookStack = new THREE.Group();
+    mantelSongbookStack.position.set(0.0, 2.00, 0.16);
+    fireplace.add(mantelSongbookStack);
+
+    const bookStackMeshes = [];
+    CAROLS.forEach((carol, idx) => {
+      const bW = 0.36 - idx * 0.012;
+      const bD = 0.26 - idx * 0.01;
+      const bH = 0.036;
+      const bookGrp = new THREE.Group();
+      bookGrp.position.set(0, idx * bH + bH / 2, 0);
+      bookGrp.rotation.y = (idx % 2 === 0 ? 0.06 : -0.05);
+
+      const coverMat = new THREE.MeshLambertMaterial({ color: carol.coverColor });
+      const pageMat = new THREE.MeshBasicMaterial({ color: 0xf5efe0 });
+
+      const topCover = new THREE.Mesh(new THREE.BoxGeometry(bW, 0.007, bD), coverMat);
+      topCover.position.y = bH / 2 - 0.0035;
+      const botCover = new THREE.Mesh(new THREE.BoxGeometry(bW, 0.007, bD), coverMat);
+      botCover.position.y = -bH / 2 + 0.0035;
+      const spine = new THREE.Mesh(new THREE.BoxGeometry(0.012, bH, bD), coverMat);
+      spine.position.x = -bW / 2 + 0.006;
+      const pages = new THREE.Mesh(new THREE.BoxGeometry(bW - 0.018, bH - 0.014, bD - 0.014), pageMat);
+      pages.position.x = 0.004;
+      const brassCorner = new THREE.Mesh(new THREE.BoxGeometry(0.03, bH + 0.002, 0.03), brassBrightMat);
+      brassCorner.position.set(bW / 2 - 0.015, 0, bD / 2 - 0.015);
+
+      bookGrp.add(topCover, botCover, spine, pages, brassCorner);
+      mantelSongbookStack.add(bookGrp);
+      bookStackMeshes.push(bookGrp);
+    });
+
+    const songbookStackHit = new THREE.Mesh(
+      new THREE.BoxGeometry(0.56, 0.32, 0.44),
+      new THREE.MeshBasicMaterial({ visible: false })
+    );
+    songbookStackHit.position.set(0, 0.12, 0);
+    mantelSongbookStack.add(songbookStackHit);
+
+    // GLOSSY EBONY BABY GRAND PIANO IN LEFT CORNER, SLIGHTLY IN FRONT OF FIREPLACE
+    const pianoGroup = new THREE.Group();
+    pianoGroup.position.set(-2.15, 0, -1.15);
+    pianoGroup.rotation.y = 0.58;
+    scene.add(pianoGroup);
+
+    const pianoBody = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.23, 1.24), ebonyMat);
+    pianoBody.position.set(0, 0.80, 0);
+    pianoGroup.add(pianoBody);
+
+    const pianoTail = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.23, 14), ebonyMat);
+    pianoTail.position.set(-0.16, 0.80, -0.48);
+    pianoGroup.add(pianoTail);
+
+    const pianoBrassStrip = new THREE.Mesh(new THREE.BoxGeometry(1.50, 0.025, 1.26), brassMat);
+    pianoBrassStrip.position.set(0, 0.70, 0);
+    pianoGroup.add(pianoBrassStrip);
+
+    [[-0.60, 0.45], [0.60, 0.45], [-0.16, -0.82]].forEach(([lx, lz]) => {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.036, 0.68, 8), ebonyMat);
+      leg.position.set(lx, 0.34, lz);
+      const caster = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 0.05, 8), brassMat);
+      caster.position.set(lx, 0.025, lz);
+      pianoGroup.add(leg, caster);
+    });
+
+    const pedalLyre = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.54, 0.05), ebonyMat);
+    pedalLyre.position.set(0, 0.36, 0.22);
+    const pedals = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.03, 0.11), brassBrightMat);
+    pedals.position.set(0, 0.09, 0.26);
+    pianoGroup.add(pedalLyre, pedals);
+
+    const soundboard = new THREE.Mesh(new THREE.BoxGeometry(1.34, 0.03, 1.10), brassMat);
+    soundboard.position.set(0, 0.925, -0.02);
+    pianoGroup.add(soundboard);
+
+    const grandLid = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.04, 1.24), ebonyMat);
+    grandLid.position.set(-0.20, 1.20, -0.05);
+    grandLid.rotation.z = 0.42;
+    pianoGroup.add(grandLid);
+
+    const lidPropStick = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.58, 6), brassMat);
+    lidPropStick.position.set(0.44, 1.14, 0.12);
+    lidPropStick.rotation.z = -0.18;
+    pianoGroup.add(lidPropStick);
+
+    const keybedDeck = new THREE.Mesh(new THREE.BoxGeometry(1.40, 0.07, 0.26), ebonyMat);
+    keybedDeck.position.set(0, 0.73, 0.64);
+    pianoGroup.add(keybedDeck);
+
+    // 3D INTERACTIVE KEYBED SPLIT INTO 3 SECTIONS (LOW [0] - MID [1] - HIGH [2])
+    const pianoKeySectionMeshes = [];
+    const pianoKeySectionHits = [];
+    const blackKeyMat = new THREE.MeshBasicMaterial({ color: 0x111111 });
+    const blackPattern = [1, 1, 0, 1, 1, 1, 0];
+
+    [0, 1, 2].forEach(zIdx => {
+      const secGroup = new THREE.Group();
+      const centerX = (zIdx - 1) * 0.44;
+      secGroup.position.set(centerX, 0.77, 0.66);
+      pianoGroup.add(secGroup);
+
+      const secMat = new THREE.MeshBasicMaterial({ color: 0xfaf6eb });
+      const whiteSlab = new THREE.Mesh(new THREE.BoxGeometry(0.425, 0.036, 0.19), secMat);
+      secGroup.add(whiteSlab);
+
+      // Individual key divider lines & ebony sharp keys within this section
+      const keysInSec = 10;
+      const kw = 0.425 / keysInSec;
+      for (let k = 0; k < keysInSec; k++) {
+        const kx = -0.2125 + (k + 0.5) * kw;
+        if (k > 0) {
+          const slit = new THREE.Mesh(new THREE.BoxGeometry(0.003, 0.038, 0.192), new THREE.MeshBasicMaterial({ color: 0x998e7a }));
+          slit.position.set(-0.2125 + k * kw, 0.001, 0);
+          secGroup.add(slit);
+        }
+        if (k < keysInSec - 1 && blackPattern[(zIdx * 3 + k) % 7] === 1) {
+          const bk = new THREE.Mesh(new THREE.BoxGeometry(kw * 0.62, 0.026, 0.105), blackKeyMat);
+          bk.position.set(kx + kw * 0.5, 0.024, -0.04);
+          secGroup.add(bk);
+        }
+      }
+
+      // Thin antique brass divider strip between Low / Mid / High sections
+      if (zIdx < 2) {
+        const divBar = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.042, 0.205), brassMat);
+        divBar.position.set(centerX + 0.22, 0.772, 0.66);
+        pianoGroup.add(divBar);
+      }
+
+      // Generous invisible touch collider for each 3D piano section
+      const hitMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(0.44, 0.24, 0.34),
+        new THREE.MeshBasicMaterial({ visible: false })
+      );
+      hitMesh.position.set(centerX, 0.80, 0.68);
+      hitMesh.userData = { zoneIndex: zIdx };
+      pianoGroup.add(hitMesh);
+
+      pianoKeySectionMeshes.push({ group: secGroup, mat: secMat, baseY: 0.77 });
+      pianoKeySectionHits.push(hitMesh);
+    });
+
+    // Brass Music Desk & Live Dynamic Sheet Music Canvas Showing Next Notes
+    const musicStand = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.28, 0.025), brassMat);
+    musicStand.position.set(0, 1.02, 0.50);
+    musicStand.rotation.x = -0.22;
+    pianoGroup.add(musicStand);
+
+    const sheetCanvas = document.createElement('canvas');
+    sheetCanvas.width = 320;
+    sheetCanvas.height = 140;
+    const sheetCtx = sheetCanvas.getContext('2d');
+    const sheetTex = new THREE.CanvasTexture(sheetCanvas);
+    sheetTex.magFilter = THREE.LinearFilter;
+    sheetTex.minFilter = THREE.LinearFilter;
+
+    const sheetPages = new THREE.Mesh(
+      new THREE.BoxGeometry(0.68, 0.24, 0.02),
+      new THREE.MeshBasicMaterial({ map: sheetTex })
+    );
+    sheetPages.position.set(0, 1.03, 0.515);
+    sheetPages.rotation.x = -0.22;
+    pianoGroup.add(sheetPages);
+
+    const velvetMat = new THREE.MeshLambertMaterial({ color: 0x691d24 });
+    const benchGroup = new THREE.Group();
+    benchGroup.position.set(0, 0, 1.04);
+    const benchCushion = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.09, 0.38), velvetMat);
+    benchCushion.position.y = 0.48;
+    const benchFrame = new THREE.Mesh(new THREE.BoxGeometry(0.90, 0.06, 0.40), ebonyMat);
+    benchFrame.position.y = 0.42;
+    [[-0.38, -0.14], [0.38, -0.14], [-0.38, 0.14], [0.38, 0.14]].forEach(([bx, bz]) => {
+      const bLeg = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.42, 0.05), ebonyMat);
+      bLeg.position.set(bx, 0.21, bz);
+      benchGroup.add(bLeg);
+    });
+    benchGroup.add(benchCushion, benchFrame);
+    pianoGroup.add(benchGroup);
+
+    const pianoHitBox = new THREE.Mesh(
+      new THREE.BoxGeometry(1.70, 1.35, 1.60),
+      new THREE.MeshBasicMaterial({ visible: false })
+    );
+    pianoHitBox.position.set(0, 0.68, 0.15);
+    pianoGroup.add(pianoHitBox);
+
+    /* =========================================================================
+       8. CENTER ZONE: GRAND HOLIDAY TREE & SKIPPER'S PRESENT
+       ========================================================================= */
+    const treeGroup = new THREE.Group();
+    treeGroup.position.set(0.05, 0, -2.35);
+    scene.add(treeGroup);
+
+    const treeSkirt = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.15, 0.03, 18), new THREE.MeshLambertMaterial({ color: 0x8c1d24 }));
+    treeSkirt.position.y = 0.02;
+    treeGroup.add(treeSkirt);
+
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 0.65, 8), new THREE.MeshLambertMaterial({ color: 0x4a2e1b }));
+    trunk.position.y = 0.32;
+    treeGroup.add(trunk);
+
+    const pineMat = new THREE.MeshLambertMaterial({ color: 0x16472e, flatShading: true });
+    [
+      { r: 1.22, h: 0.98, y: 0.85 },
+      { r: 1.05, h: 0.92, y: 1.40 },
+      { r: 0.88, h: 0.84, y: 1.92 },
+      { r: 0.70, h: 0.76, y: 2.38 },
+      { r: 0.52, h: 0.66, y: 2.80 },
+      { r: 0.34, h: 0.56, y: 3.18 }
+    ].forEach((t, idx) => {
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(t.r, t.h, 9), pineMat);
+      cone.position.y = t.y;
+      cone.rotation.y = idx * 0.35;
+      treeGroup.add(cone);
+    });
+
+    const starTopper = new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), brassBrightMat);
+    starTopper.position.y = 3.54;
+    treeGroup.add(starTopper);
+
+    const fairyBulbs = [];
+    for (let i = 0; i < 56; i++) {
+      const frac = i / 56;
+      const y = 0.55 + frac * 2.72;
+      const radius = (1 - frac * 0.78) * 1.06;
+      const angle = i * 0.85;
+      const ox = Math.cos(angle) * radius, oz = Math.sin(angle) * radius;
+      if (i % 2 === 0) {
+        const orn = new THREE.Mesh(
+          new THREE.SphereGeometry(0.068, 8, 6),
+          i % 4 === 0 ? brassMat : new THREE.MeshLambertMaterial({ color: 0x9e2228 })
+        );
+        orn.position.set(ox, y, oz);
+        treeGroup.add(orn);
+      } else {
+        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.032, 6, 5), new THREE.MeshBasicMaterial({ color: 0xfff0c2 }));
+        bulb.position.set(ox, y, oz);
+        bulb.userData.phase = i * 0.65;
+        treeGroup.add(bulb);
+        fairyBulbs.push(bulb);
+      }
+    }
+
+    // Secondary Decorative Gifts Around the Centered Tree
+    [
+      { x: -0.68, z: -2.05, w: 0.38, h: 0.25, d: 0.34, c: 0x8c1d24 },
+      { x: 0.78,  z: -2.15, w: 0.36, h: 0.30, d: 0.36, c: 0xf7f1e3 },
+      { x: 0.62,  z: -1.65, w: 0.40, h: 0.22, d: 0.32, c: 0xC5A059 }
+    ].forEach(g => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(g.w, g.h, g.d), new THREE.MeshLambertMaterial({ color: g.c }));
+      m.position.set(g.x, g.h / 2, g.z);
+      m.rotation.y = (g.x * 1.7) % 0.6;
+      scene.add(m);
+    });
+
+    // SKIPPER'S FEATURED GIFT IN FRONT OF THE CENTERED TREE (Always Ready to Unwrap!)
+    const heroGiftRoot = new THREE.Group();
+    heroGiftRoot.position.set(0.02, 0.02, -1.25);
+    heroGiftRoot.rotation.y = -0.18;
+    scene.add(heroGiftRoot);
+
+    const BOX_W = 0.80, BOX_H = 0.34, BOX_D = 0.60;
+    const flyingDebris = [];
+
+    const innerTray = new THREE.Mesh(
+      new THREE.BoxGeometry(BOX_W - 0.03, BOX_H - 0.04, BOX_D - 0.03),
+      new THREE.MeshLambertMaterial({ color: 0xe6dfd3 })
+    );
+    innerTray.position.y = (BOX_H - 0.04) / 2;
+    heroGiftRoot.add(innerTray);
+
+    const frontArtMat = new THREE.MeshLambertMaterial({ map: makeSNESFrontBoxTexture() });
+    const backArtMat = new THREE.MeshLambertMaterial({ map: makeSNESBackBoxTexture() });
+    const boxEdgeMat = new THREE.MeshLambertMaterial({ color: 0x15171c });
+    const snesGameBox = new THREE.Mesh(
+      new THREE.BoxGeometry(0.66, 0.11, 0.48),
+      [boxEdgeMat, boxEdgeMat, frontArtMat, backArtMat, boxEdgeMat, boxEdgeMat]
+    );
+    snesGameBox.position.set(0, 0.12, 0);
+    heroGiftRoot.add(snesGameBox);
+
+    const boxLid = new THREE.Mesh(
+      new THREE.BoxGeometry(BOX_W, 0.09, BOX_D),
+      new THREE.MeshLambertMaterial({ color: 0xf7f1e3 })
+    );
+    boxLid.position.y = BOX_H - 0.02;
+    heroGiftRoot.add(boxLid);
+
+    const wrapMat = new THREE.MeshLambertMaterial({ map: wrapTex, side: THREE.DoubleSide });
+    const paperPanels = [];
+    [
+      { w: BOX_W + 0.02, h: BOX_D + 0.02, pos: [0, BOX_H + 0.032, 0], rot: [-Math.PI / 2, 0, 0], vel: [0.02, 0.11, -0.06] },
+      { w: BOX_W + 0.02, h: BOX_H + 0.03, pos: [0, BOX_H / 2, BOX_D / 2 + 0.012], rot: [0, 0, 0], vel: [0, 0.07, 0.11] },
+      { w: BOX_D + 0.02, h: BOX_H + 0.03, pos: [-BOX_W / 2 - 0.012, BOX_H / 2, 0], rot: [0, -Math.PI / 2, 0], vel: [-0.11, 0.07, 0] },
+      { w: BOX_D + 0.02, h: BOX_H + 0.03, pos: [BOX_W / 2 + 0.012, BOX_H / 2, 0], rot: [0, Math.PI / 2, 0], vel: [0.11, 0.07, 0] }
+    ].forEach(pd => {
+      const pMesh = new THREE.Mesh(new THREE.PlaneGeometry(pd.w, pd.h), wrapMat);
+      pMesh.position.set(...pd.pos);
+      pMesh.rotation.set(...pd.rot);
+      pMesh.userData.burstVel = new THREE.Vector3(...pd.vel);
+      heroGiftRoot.add(pMesh);
+      paperPanels.push(pMesh);
+    });
+
+    const ribbonGroup = new THREE.Group();
+    const ribbonMat = new THREE.MeshLambertMaterial({ color: GIFT_CONFIG.ribbonColor });
+    const ribBandX = new THREE.Mesh(new THREE.BoxGeometry(BOX_W + 0.035, BOX_H + 0.075, 0.09), ribbonMat);
+    ribBandX.position.y = BOX_H / 2 + 0.005;
+    const ribBandZ = new THREE.Mesh(new THREE.BoxGeometry(0.09, BOX_H + 0.08, BOX_D + 0.035), ribbonMat);
+    ribBandZ.position.y = BOX_H / 2 + 0.005;
+    ribbonGroup.add(ribBandX, ribBandZ);
+
+    for (let b = 0; b < 4; b++) {
+      const loop = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.028, 6, 12), ribbonMat);
+      loop.position.set(Math.cos(b * Math.PI / 2) * 0.08, BOX_H + 0.09, Math.sin(b * Math.PI / 2) * 0.08);
+      loop.rotation.y = b * Math.PI / 2;
+      loop.rotation.x = 0.55;
+      ribbonGroup.add(loop);
+    }
+    heroGiftRoot.add(ribbonGroup);
+
+    const giftHitBox = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.72, 0.90), new THREE.MeshBasicMaterial({ visible: false }));
+    giftHitBox.position.y = 0.25;
+    heroGiftRoot.add(giftHitBox);
+
+    /* =========================================================================
+       9. RIGHT CORNER & RIGHT WALL: HIGH CORNER SHELF CRT TV + PARLOR-ISLAND BAR
+       ========================================================================= */
+    // A. HIGH CORNER SHELF CRT TV & SNES CONSOLE IN BACK-RIGHT CORNER
+    const highCornerUnit = new THREE.Group();
+    highCornerUnit.position.set(2.95, 0, -2.85);
+    highCornerUnit.rotation.y = -0.58;
+    scene.add(highCornerUnit);
+
+    // Open-Front Mahogany Corner Hutch Supporting the TV Up High (Left/Right/Back/Shelves)
+    const hutchLeft = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.56, 0.74), mahoganyMat);
+    hutchLeft.position.set(-0.67, 0.78, 0);
+    const hutchRight = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.56, 0.74), mahoganyMat);
+    hutchRight.position.set(0.67, 0.78, 0);
+    const hutchBack = new THREE.Mesh(new THREE.BoxGeometry(1.34, 1.56, 0.05), new THREE.MeshLambertMaterial({ color: 0x26120b }));
+    hutchBack.position.set(0, 0.78, -0.34);
+    const hutchBottom = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.06, 0.76), mahoganyMat);
+    hutchBottom.position.set(0, 0.04, 0);
+    const hutchLowerShelf = new THREE.Mesh(new THREE.BoxGeometry(1.30, 0.05, 0.70), mahoganyMat);
+    hutchLowerShelf.position.set(0, 0.62, 0);
+    const hutchConsoleShelf = new THREE.Mesh(new THREE.BoxGeometry(1.30, 0.05, 0.72), mahoganyMat);
+    hutchConsoleShelf.position.set(0, 1.16, 0.01);
+    const highShelfTop = new THREE.Mesh(new THREE.BoxGeometry(1.50, 0.07, 0.80), brassMat);
+    highShelfTop.position.set(0, 1.58, 0);
+    highCornerUnit.add(hutchLeft, hutchRight, hutchBack, hutchBottom, hutchLowerShelf, hutchConsoleShelf, highShelfTop);
+
+    // VHS Tapes & Books in Lower Hutch Shelves
+    for (let v = 0; v < 6; v++) {
+      const vhs = new THREE.Mesh(
+        new THREE.BoxGeometry(0.10, 0.22, 0.16),
+        new THREE.MeshLambertMaterial({ color: v % 2 === 0 ? 0x1c1e22 : 0x3b261c })
+      );
+      vhs.position.set(-0.48 + v * 0.12, 0.75, 0.22);
+      highCornerUnit.add(vhs);
+    }
+
+    // FULL RENDERED SNES-ESQ CONSOLE, UPRIGHT 8-BIT FOOTBALL CART & WRAPPED CONTROLLERS
+    const snesConsoleGroup = new THREE.Group();
+    snesConsoleGroup.position.set(-0.20, 1.185, 0.12);
+    highCornerUnit.add(snesConsoleGroup);
+
+    const snesBodyMat = new THREE.MeshLambertMaterial({ color: 0xc8c4d0 });
+    const snesTrimMat = new THREE.MeshLambertMaterial({ color: 0x8f8a9c });
+    const snesPurpleMat = new THREE.MeshLambertMaterial({ color: 0x5c4b8a });
+    const snesLightPurpMat = new THREE.MeshLambertMaterial({ color: 0x9b89c7 });
+
+    // Lower & Upper Console Chassis + Center Dark Cartridge Well
+    const snesBase = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.055, 0.42), snesTrimMat);
+    snesBase.position.y = 0.028;
+    const snesDeck = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.042, 0.38), snesBodyMat);
+    snesDeck.position.y = 0.076;
+    const cartSlotWell = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.015, 0.07), new THREE.MeshBasicMaterial({ color: 0x18181c }));
+    cartSlotWell.position.set(0, 0.098, -0.02);
+
+    // Purple POWER & RESET Slide Switches + EJECT Bar + Glowing Red Power LED
+    const pwrSwitch = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.022, 0.05), snesPurpleMat);
+    pwrSwitch.position.set(-0.13, 0.104, 0.09);
+    const rstSwitch = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.022, 0.05), snesPurpleMat);
+    rstSwitch.position.set(-0.04, 0.104, 0.09);
+    const ejectBar = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.018, 0.04), snesLightPurpMat);
+    ejectBar.position.set(0.10, 0.102, 0.09);
+
+    const consolePowerLed = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.015, 0.015), new THREE.MeshBasicMaterial({ color: 0x3b1212 }));
+    consolePowerLed.position.set(-0.13, 0.100, 0.16);
+
+    // Front Controller Port Plugs
+    const cordMat = new THREE.MeshLambertMaterial({ color: 0x16171a });
+    [-0.10, 0.10].forEach(px => {
+      const port = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.032, 0.025), cordMat);
+      port.position.set(px, 0.035, 0.212);
+      snesConsoleGroup.add(port);
+    });
+
+    // Upright 8-Bit "FOOTBALL" Cartridge Standing in Slot
+    function make8BitGenericCartLabel() {
+      const lc = document.createElement('canvas');
+      lc.width = 64; lc.height = 48;
+      const lg = lc.getContext('2d');
+      lg.imageSmoothingEnabled = false;
+      lg.fillStyle = '#0e1b33'; lg.fillRect(0, 0, 64, 48);
+      lg.fillStyle = '#e8ecf2'; lg.fillRect(3, 3, 58, 12);
+      lg.fillStyle = '#111111'; lg.font = 'bold 8px "Courier New", monospace';
+      lg.fillText('FOOTBALL', 8, 12);
+      lg.fillStyle = '#1f6e32'; lg.fillRect(3, 17, 58, 28);
+      lg.fillStyle = '#ffffff';
+      lg.fillRect(30, 19, 2, 12); lg.fillRect(24, 24, 14, 2);
+      lg.fillRect(24, 18, 2, 7); lg.fillRect(36, 18, 2, 7);
+      lg.fillStyle = '#8c4218'; lg.fillRect(26, 33, 10, 6);
+      lg.fillStyle = '#ffffff'; lg.fillRect(29, 35, 4, 2);
+      const tex = new THREE.CanvasTexture(lc);
+      tex.magFilter = THREE.NearestFilter;
+      tex.minFilter = THREE.NearestFilter;
+      return tex;
+    }
+
+    const cartShellMat = new THREE.MeshLambertMaterial({ color: 0x8a8796 });
+    const cartLabelMat = new THREE.MeshLambertMaterial({ map: make8BitGenericCartLabel() });
+    const genericFootballCart = new THREE.Mesh(
+      new THREE.BoxGeometry(0.24, 0.16, 0.04),
+      [cartShellMat, cartShellMat, cartShellMat, cartShellMat, cartLabelMat, cartShellMat]
+    );
+    genericFootballCart.position.set(0, 0.155, -0.02);
+    snesConsoleGroup.add(snesBase, snesDeck, cartSlotWell, pwrSwitch, rstSwitch, ejectBar, consolePowerLed, genericFootballCart);
+
+    // Two Wrapped-Cord SNES Controllers Leaning Beside the Console on the Shelf
+    [
+      { x: 0.22, z: 0.15, rotY: -0.35, tiltZ: -0.22 },
+      { x: 0.38, z: 0.11, rotY: -0.52, tiltZ: -0.32 }
+    ].forEach(ctrl => {
+      const cGrp = new THREE.Group();
+      cGrp.position.set(ctrl.x, 1.185, ctrl.z);
+      cGrp.rotation.y = ctrl.rotY;
+      cGrp.rotation.z = ctrl.tiltZ;
+
+      const padBody = new THREE.Mesh(new THREE.BoxGeometry(0.038, 0.13, 0.24), snesBodyMat);
+      padBody.position.y = 0.075;
+      cGrp.add(padBody);
+
+      const dpadV = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.038, 0.014), cordMat);
+      dpadV.position.set(0.021, 0.082, 0.068);
+      const dpadH = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.014, 0.038), cordMat);
+      dpadH.position.set(0.021, 0.082, 0.068);
+      cGrp.add(dpadV, dpadH);
+
+      const btnCols = [0x5c4b8a, 0x9b89c7, 0x3b7a57, 0xc82828];
+      [[0.016, 0], [-0.016, 0], [0, 0.016], [0, -0.016]].forEach(([dy, dz], bi) => {
+        const b = new THREE.Mesh(
+          new THREE.BoxGeometry(0.01, 0.014, 0.014),
+          new THREE.MeshLambertMaterial({ color: btnCols[bi] })
+        );
+        b.position.set(0.021, 0.082 + dy, -0.068 + dz);
+        cGrp.add(b);
+      });
+
+      for (let w = 0; w < 3; w++) {
+        const wrapLoop = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.007, 6, 12), cordMat);
+        wrapLoop.rotation.y = Math.PI / 2;
+        wrapLoop.position.set(0, 0.075, -0.01 + w * 0.013);
+        cGrp.add(wrapLoop);
+      }
+      highCornerUnit.add(cGrp);
+    });
+
+    const consoleHitBox = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.32, 0.56), new THREE.MeshBasicMaterial({ visible: false }));
+    consoleHitBox.position.set(-0.04, 1.32, 0.16);
+    highCornerUnit.add(consoleHitBox);
+
+    // 32-Inch Family CRT TV Sitting High on the Corner Shelf (y = 1.62 .. 2.58)
+    const crtCabinet = new THREE.Mesh(new THREE.BoxGeometry(1.28, 0.98, 0.76), new THREE.MeshLambertMaterial({ color: 0x242529 }));
+    crtCabinet.position.set(0, 2.10, 0);
+    highCornerUnit.add(crtCabinet);
+
+    const tvBrassTrim = new THREE.Mesh(new THREE.BoxGeometry(1.10, 0.02, 0.03), brassMat);
+    tvBrassTrim.position.set(0, 1.66, 0.385);
+    highCornerUnit.add(tvBrassTrim);
+
+    function makeBezelBtnTex(label) {
+      const bc = document.createElement('canvas');
+      bc.width = 96; bc.height = 48;
+      const bg = bc.getContext('2d');
+      bg.fillStyle = '#383b42'; bg.fillRect(0, 0, 96, 48);
+      bg.strokeStyle = '#C5A059'; bg.lineWidth = 4; bg.strokeRect(2, 2, 92, 44);
+      bg.fillStyle = '#f2ede2'; bg.font = 'bold 21px "Courier New", monospace';
+      bg.textAlign = 'center'; bg.textBaseline = 'middle';
+      bg.fillText(label, 48, 25);
+      const tex = new THREE.CanvasTexture(bc);
+      tex.magFilter = THREE.NearestFilter;
+      return tex;
+    }
+
+    const chDownBtnMesh = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.058, 0.03), new THREE.MeshLambertMaterial({ map: makeBezelBtnTex('CH ▼') }));
+    chDownBtnMesh.position.set(0.14, 1.69, 0.39);
+    const chUpBtnMesh = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.058, 0.03), new THREE.MeshLambertMaterial({ map: makeBezelBtnTex('CH ▲') }));
+    chUpBtnMesh.position.set(0.30, 1.69, 0.39);
+    highCornerUnit.add(chDownBtnMesh, chUpBtnMesh);
+
+    const chDownHit = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.14, 0.14), new THREE.MeshBasicMaterial({ visible: false }));
+    chDownHit.position.set(0.14, 1.69, 0.40);
+    const chUpHit = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.14, 0.14), new THREE.MeshBasicMaterial({ visible: false }));
+    chUpHit.position.set(0.30, 1.69, 0.40);
+    highCornerUnit.add(chDownHit, chUpHit);
+
+    const tvScreenCanvas = document.createElement('canvas');
+    tvScreenCanvas.width = 200; tvScreenCanvas.height = 150;
+    const tvCtx = tvScreenCanvas.getContext('2d');
+    const tvScreenTex = new THREE.CanvasTexture(tvScreenCanvas);
+    tvScreenTex.magFilter = THREE.NearestFilter;
+    tvScreenTex.minFilter = THREE.NearestFilter;
+
+    const crtGlassMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.02, 0.72), new THREE.MeshBasicMaterial({ map: tvScreenTex }));
+    crtGlassMesh.position.set(0, 2.14, 0.385);
+    highCornerUnit.add(crtGlassMesh);
+
+    // B. RIGHT WALL: PARLOR-ISLAND BAR WITH MIDWEST WHISKEY CUPS, ICE BUCKET & GARNISH PLATE
+    const barIslandGroup = new THREE.Group();
+    barIslandGroup.position.set(3.15, 0, -0.35);
+    barIslandGroup.rotation.y = -Math.PI / 2;
+    scene.add(barIslandGroup);
+
+    // Mahogany Paneled Island Bar Counter + Antique Brass Footrail & Counter Trim
+    const barCabinet = new THREE.Mesh(new THREE.BoxGeometry(2.35, 1.02, 0.78), mahoganyMat);
+    barCabinet.position.y = 0.51;
+    barIslandGroup.add(barCabinet);
+
+    // Recessed Front Wainscot Panels on Bar
+    [-0.72, 0, 0.72].forEach(px => {
+      const panel = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.68, 0.04), new THREE.MeshLambertMaterial({ color: 0x29130b }));
+      panel.position.set(px, 0.52, 0.395);
+      const brassBorder = new THREE.Mesh(new THREE.BoxGeometry(0.60, 0.72, 0.02), brassMat);
+      brassBorder.position.set(px, 0.52, 0.388);
+      barIslandGroup.add(brassBorder, panel);
+    });
+
+    // Polished Dark Marble / Brass-Edged Bar Countertop
+    const barTop = new THREE.Mesh(new THREE.BoxGeometry(2.48, 0.07, 0.90), ebonyMat);
+    barTop.position.set(0, 1.055, 0.04);
+    const barBrassEdge = new THREE.Mesh(new THREE.BoxGeometry(2.50, 0.035, 0.92), brassMat);
+    barBrassEdge.position.set(0, 1.045, 0.04);
+    barIslandGroup.add(barTop, barBrassEdge);
+
+    // Antique Brass Footrail Along the Front of the Island Bar
+    const footRail = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 2.36, 8), brassMat);
+    footRail.rotation.z = Math.PI / 2;
+    footRail.position.set(0, 0.18, 0.54);
+    barIslandGroup.add(footRail);
+    [-0.95, 0.95].forEach(bx => {
+      const bracket = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.04, 0.18), brassMat);
+      bracket.position.set(bx, 0.18, 0.46);
+      barIslandGroup.add(bracket);
+    });
+
+    // Two Brass & Velvet Barstools Tucked Along the Parlor Bar
+    [-0.65, 0.65].forEach(sx => {
+      const stool = new THREE.Group();
+      stool.position.set(sx, 0, 0.68);
+      const sBase = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 0.04, 10), brassMat);
+      sBase.position.y = 0.02;
+      const sPole = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.72, 8), brassMat);
+      sPole.position.y = 0.36;
+      const sSeat = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.21, 0.09, 12), velvetMat);
+      sSeat.position.y = 0.74;
+      stool.add(sBase, sPole, sSeat);
+      barIslandGroup.add(stool);
+    });
+
+    // BARWARE PROPS ON COUNTERTOP:
+    // 1. Classic Midwest Cut-Glass Whiskey Decanter & Heavy-Base Rocks Glasses
+    const glassMat = new THREE.MeshLambertMaterial({ color: 0xdff2f5, transparent: true, opacity: 0.62 });
+    const amberWhiskeyMat = new THREE.MeshLambertMaterial({ color: 0xc96a18 });
+
+    // Square Crystal Whiskey Decanter
+    const decanter = new THREE.Group();
+    decanter.position.set(-0.78, 1.09, -0.05);
+    const decBody = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.22, 0.14), glassMat);
+    decBody.position.y = 0.11;
+    const decLiquid = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.14, 0.11), amberWhiskeyMat);
+    decLiquid.position.y = 0.08;
+    const decStopper = new THREE.Mesh(new THREE.OctahedronGeometry(0.045, 0), glassMat);
+    decStopper.position.y = 0.25;
+    decanter.add(decBody, decLiquid, decStopper);
+    barIslandGroup.add(decanter);
+
+    // 3 Classic Midwest Lowball / Old Fashioned Whiskey Cups with Ice Cubes & Amber Pour
+    [
+      { x: -0.52, z: 0.12 },
+      { x: -0.34, z: 0.02 },
+      { x: -0.42, z: 0.24 }
+    ].forEach(pos => {
+      const cup = new THREE.Group();
+      cup.position.set(pos.x, 1.09, pos.z);
+      const tumbler = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.046, 0.11, 10), glassMat);
+      tumbler.position.y = 0.055;
+      const pour = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.042, 0.055, 10), amberWhiskeyMat);
+      pour.position.y = 0.035;
+      const iceCube = new THREE.Mesh(
+        new THREE.BoxGeometry(0.032, 0.032, 0.032),
+        new THREE.MeshBasicMaterial({ color: 0xf0faff })
+      );
+      iceCube.position.set(0.008, 0.062, -0.006);
+      iceCube.rotation.set(0.3, 0.5, 0.2);
+      cup.add(tumbler, pour, iceCube);
+      barIslandGroup.add(cup);
+    });
+
+    // 2. Antique Brass & Ribbed Glass Ice Bucket + Brass Tongs
+    const iceBucket = new THREE.Group();
+    iceBucket.position.set(0.08, 1.09, 0.04);
+    const bucketBody = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.095, 0.19, 12), brassMat);
+    bucketBody.position.y = 0.095;
+    const bucketRim = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.012, 6, 14), brassBrightMat);
+    bucketRim.rotation.x = Math.PI / 2;
+    bucketRim.position.y = 0.19;
+    const iceMound = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.095, 0.095, 0.04, 10),
+      new THREE.MeshBasicMaterial({ color: 0xe6f5ff })
+    );
+    iceMound.position.y = 0.18;
+    const tongs = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.14, 0.03), brassBrightMat);
+    tongs.position.set(0.13, 0.08, 0.04);
+    tongs.rotation.z = -0.35;
+    iceBucket.add(bucketBody, bucketRim, iceMound, tongs);
+    barIslandGroup.add(iceBucket);
+
+    // 3. Brass-Rimmed Garnish Plate (Orange Slices, Maraschino Cherries & Cocktail Picks)
+    const garnishPlate = new THREE.Group();
+    garnishPlate.position.set(0.55, 1.09, 0.10);
+    const plateDish = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.16, 0.13, 0.022, 14),
+      new THREE.MeshLambertMaterial({ color: 0xf7f1e3 })
+    );
+    plateDish.position.y = 0.011;
+    const plateBrassTrim = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.008, 6, 16), brassMat);
+    plateBrassTrim.rotation.x = Math.PI / 2;
+    plateBrassTrim.position.y = 0.022;
+    garnishPlate.add(plateDish, plateBrassTrim);
+
+    // Orange Twist Wedges & Dark Red Maraschino Cherries on the Garnish Plate
+    const orangeSliceMat = new THREE.MeshLambertMaterial({ color: 0xf2791d });
+    const cherryMat = new THREE.MeshLambertMaterial({ color: 0x8f111b });
+    [[-0.05, -0.04, 0.2], [0.02, -0.06, -0.4], [-0.03, 0.04, 0.8]].forEach(([ox, oz, ry]) => {
+      const wedge = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.016, 8, 1, false, 0, Math.PI), orangeSliceMat);
+      wedge.position.set(ox, 0.03, oz);
+      wedge.rotation.set(Math.PI / 2, ry, 0);
+      garnishPlate.add(wedge);
+    });
+    [[0.06, 0.04], [0.09, -0.01], [0.04, 0.08]].forEach(([cx, cz]) => {
+      const cherry = new THREE.Mesh(new THREE.SphereGeometry(0.018, 7, 6), cherryMat);
+      cherry.position.set(cx, 0.032, cz);
+      garnishPlate.add(cherry);
+    });
+    barIslandGroup.add(garnishPlate);
+
+    // Interactive Touch Hit-Box for the Parlor Bar (Zooms over & clinks ice/glasses!)
+    const barHitBox = new THREE.Mesh(
+      new THREE.BoxGeometry(2.45, 1.35, 1.05),
+      new THREE.MeshBasicMaterial({ visible: false })
+    );
+    barHitBox.position.set(0, 0.72, 0.08);
+    barIslandGroup.add(barHitBox);
+
+    /* =========================================================================
+       10. IN-WORLD 3D GRAND PIANO & SHEET MUSIC ENGINE (NO 2D POPUP)
+       ========================================================================= */
+    let activeCarolIdx = 0;
+    let noteCursor = 0;
+    const zonePressed = [false, false, false];
+    const recentChordHits = new Set();
+    let chordHitWindowTimer = 0;
+    let songbookCycleAnim = 0;
+
+    function renderSheetMusicCanvas() {
+      const W = sheetCanvas.width, H = sheetCanvas.height;
+      const carol = CAROLS[activeCarolIdx];
+      const step = carol.notes[noteCursor];
+      const targetZones = step ? step.zones : [];
+      const labels = step ? step.labels : ["", "", ""];
+
+      // Warm parchment sheet music background
+      sheetCtx.fillStyle = '#f5eedc';
+      sheetCtx.fillRect(0, 0, W, H);
+
+      // Antique brass frame border & center spine crease
+      sheetCtx.strokeStyle = '#7a5c24';
+      sheetCtx.lineWidth = 4;
+      sheetCtx.strokeRect(2, 2, W - 4, H - 4);
+      sheetCtx.fillStyle = 'rgba(122, 92, 36, 0.25)';
+      sheetCtx.fillRect(W / 2 - 1, 6, 2, H - 12);
+
+      // Carol Title Header + Bar Progress
+      sheetCtx.fillStyle = '#24170e';
+      sheetCtx.font = 'bold 14px "Courier New", monospace';
+      sheetCtx.textAlign = 'center';
+      sheetCtx.fillText(carol.title, W / 2, 22);
+
+      // Musical Treble/Bass Staff Lines Across Page
+      sheetCtx.strokeStyle = 'rgba(45, 32, 20, 0.35)';
+      sheetCtx.lineWidth = 1.5;
+      for (let sy = 36; sy <= 68; sy += 8) {
+        sheetCtx.beginPath();
+        sheetCtx.moveTo(16, sy);
+        sheetCtx.lineTo(W - 16, sy);
+        sheetCtx.stroke();
+      }
+
+      // Draw Musical Noteheads on Staff for the Immediate Note/Chord
+      const colW = (W - 24) / 3;
+      [0, 1, 2].forEach(zIdx => {
+        const cx = 12 + (zIdx + 0.5) * colW;
+        const isTarget = targetZones.includes(zIdx);
+
+        if (isTarget) {
+          // Note stem & oval notehead on staff
+          const noteY = zIdx === 0 ? 64 : (zIdx === 1 ? 52 : 40);
+          sheetCtx.fillStyle = '#8c1d24';
+          sheetCtx.beginPath();
+          sheetCtx.ellipse(cx, noteY, 8, 5.5, -0.25, 0, Math.PI * 2);
+          sheetCtx.fill();
+          sheetCtx.fillRect(cx + 6, noteY - 22, 2.5, 22);
+        }
+
+        // 3-Section Callout Box Aligned Directly Above Low | Mid | High Piano Sections
+        const bx = 12 + zIdx * colW + 4;
+        const bw = colW - 8;
+        const by = 80;
+        const bh = 46;
+
+        sheetCtx.fillStyle = isTarget ? '#C5A059' : 'rgba(197, 160, 89, 0.16)';
+        sheetCtx.fillRect(bx, by, bw, bh);
+        sheetCtx.strokeStyle = isTarget ? '#24170e' : 'rgba(122, 92, 36, 0.45)';
+        sheetCtx.lineWidth = isTarget ? 2.5 : 1;
+        sheetCtx.strokeRect(bx, by, bw, bh);
+
+        sheetCtx.fillStyle = isTarget ? '#140c06' : '#7a6852';
+        sheetCtx.font = 'bold 10px "Courier New", monospace';
+        const regNames = ['LOW', 'MID', 'HIGH'];
+        sheetCtx.fillText(regNames[zIdx], cx, by + 14);
+
+        sheetCtx.font = isTarget ? 'bold 18px "Courier New", monospace' : 'bold 13px "Courier New", monospace';
+        sheetCtx.fillText(isTarget ? (labels[zIdx] || 'PLAY') : '—', cx, by + 34);
+      });
+
+      sheetTex.needsUpdate = true;
+    }
+
+    function update3DPianoVisuals() {
+      const carol = CAROLS[activeCarolIdx];
+      const step = carol.notes[noteCursor];
+      const targetZones = step ? step.zones : [];
+
+      pianoKeySectionMeshes.forEach((sec, zIdx) => {
+        const isPressed = zonePressed[zIdx];
+        const isTarget = targetZones.includes(zIdx);
+
+        // Physically depress the 3D key section when played
+        sec.group.position.y = sec.baseY - (isPressed ? 0.016 : 0);
+
+        // Warm Antique Brass highlight on the target section(s)
+        if (isPressed) {
+          sec.mat.color.setHex(0xC5A059);
+        } else if (isTarget && state === 'PIANO_PLAY') {
+          sec.mat.color.setHex(0xf7e1a8);
+        } else {
+          sec.mat.color.setHex(0xfaf6eb);
+        }
+      });
+    }
+
+    function selectCarol(idx) {
+      activeCarolIdx = (idx + CAROLS.length) % CAROLS.length;
+      noteCursor = 0;
+      recentChordHits.clear();
+      songbookCycleAnim = 1.0;
+
+      // Highlight the active hardcover songbook on the fireplace mantel
+      bookStackMeshes.forEach((bMesh, i) => {
+        bMesh.position.z = (i === activeCarolIdx) ? 0.05 : 0;
+      });
+
+      renderSheetMusicCanvas();
+      update3DPianoVisuals();
+    }
+
+    function triggerPianoZoneInput(zIdx) {
+      AudioFX.init();
+      zonePressed[zIdx] = true;
+      update3DPianoVisuals();
+      setTimeout(() => {
+        zonePressed[zIdx] = false;
+        update3DPianoVisuals();
+      }, 150);
+
+      const carol = CAROLS[activeCarolIdx];
+      const currentNote = carol.notes[noteCursor];
+      if (!currentNote) return;
+
+      const targets = currentNote.zones;
+
+      if (targets.length === 1) {
+        if (targets[0] === zIdx) {
+          AudioFX.playPianoNotes(currentNote.freqs, 1.15);
+          noteCursor = (noteCursor + 1) % carol.notes.length;
+        } else {
+          const freeFreqs = [N.C3, N.G4, N.E5];
+          AudioFX.playPianoNotes([freeFreqs[zIdx]], 0.75);
+        }
+      } else {
+        if (targets.includes(zIdx)) {
+          recentChordHits.add(zIdx);
+          chordHitWindowTimer = 0.55;
+
+          const allSatisfied = targets.every(tz => zonePressed[tz] || recentChordHits.has(tz));
+          if (allSatisfied) {
+            recentChordHits.clear();
+            AudioFX.playPianoNotes(currentNote.freqs, 1.55);
+            noteCursor = (noteCursor + 1) % carol.notes.length;
+          } else {
+            const voiceIdx = targets.indexOf(zIdx);
+            const partialFreq = currentNote.freqs[Math.min(voiceIdx, currentNote.freqs.length - 1)];
+            AudioFX.playPianoNotes([partialFreq], 0.85);
+          }
+        } else {
+          const freeFreqs = [N.C3, N.G4, N.E5];
+          AudioFX.playPianoNotes([freeFreqs[zIdx]], 0.75);
+        }
+      }
+
+      renderSheetMusicCanvas();
+      update3DPianoVisuals();
+    }
+
+    // Desktop Keyboard Mapping: A/Left = Low, S/Down = Mid, D/Right = High
+    window.addEventListener('keydown', (e) => {
+      if (state !== 'PIANO_PLAY') return;
+      if (e.repeat) return;
+      if (e.code === 'KeyA' || e.code === 'ArrowLeft') { e.preventDefault(); triggerPianoZoneInput(0); }
+      else if (e.code === 'KeyS' || e.code === 'ArrowDown') { e.preventDefault(); triggerPianoZoneInput(1); }
+      else if (e.code === 'KeyD' || e.code === 'ArrowRight') { e.preventDefault(); triggerPianoZoneInput(2); }
+    });
+
+    /* =========================================================================
+       11. 5-CHANNEL CRT TV BROADCAST SYSTEM (FULL PARADE, GRIZZ & SITCOM DETAILS)
+       ========================================================================= */
+    let currentChannel = 2;
+    let channelStaticTimer = 0.0;
+    let channelOsdTimer = 2.8;
+    let chUpPressAnim = 0;
+    let chDownPressAnim = 0;
+    let retroConsoleOn = false;
+
+    const fgGame = {
+      phase: 'AIM', score: 0, yardLine: 25, aimPos: 0.5, aimDir: 1,
+      powerPos: 0.0, powerDir: 1, flightT: 0, ballStartX: 100, ballTargetX: 100,
+      ballPeakY: 36, isGood: false, resultMsg: '', resultTimer: 0
+    };
+
+    function resetFieldGoalAttempt(advanceYards = false) {
+      if (advanceYards) fgGame.yardLine = Math.min(55, fgGame.yardLine + 5);
+      fgGame.phase = 'AIM'; fgGame.aimPos = 0.5; fgGame.aimDir = 1;
+      fgGame.powerPos = 0.0; fgGame.powerDir = 1; fgGame.flightT = 0;
+    }
+
+    function toggleRetroConsolePower() {
+      retroConsoleOn = !retroConsoleOn;
+      AudioFX.consolePowerBeep(retroConsoleOn);
+      pwrSwitch.position.z = retroConsoleOn ? 0.11 : 0.09;
+      consolePowerLed.material.color.setHex(retroConsoleOn ? 0xff2222 : 0x3b1212);
+      if (retroConsoleOn) {
+        channelStaticTimer = 0.14;
+        fgGame.score = 0; fgGame.yardLine = 25;
+        resetFieldGoalAttempt(false);
+        zoomToTVWatch();
+      }
+    }
+
+    function handleFieldGoalTap() {
+      if (!retroConsoleOn || currentChannel !== 1) return;
+      if (fgGame.phase === 'AIM') {
+        fgGame.phase = 'POWER'; fgGame.powerPos = 0.05; fgGame.powerDir = 1;
+        AudioFX.bitKickSfx('LOCK');
+      } else if (fgGame.phase === 'POWER') {
+        fgGame.phase = 'FLIGHT'; fgGame.flightT = 0;
+        AudioFX.bitKickSfx('KICK');
+        fgGame.ballStartX = 100;
+        fgGame.ballTargetX = 48 + fgGame.aimPos * 104;
+        const minPowerNeeded = 0.34 + ((fgGame.yardLine - 25) / 30) * 0.24;
+        const withinUprights = (fgGame.ballTargetX >= 79 && fgGame.ballTargetX <= 121);
+        const enoughLeg = (fgGame.powerPos >= minPowerNeeded);
+        fgGame.isGood = withinUprights && enoughLeg;
+        fgGame.ballPeakY = Math.max(18, 92 - fgGame.powerPos * 68);
+        fgGame.resultMsg = !enoughLeg ? 'SHORT!' : (fgGame.ballTargetX < 79 ? 'WIDE LEFT!' : (fgGame.ballTargetX > 121 ? 'WIDE RIGHT!' : "IT'S GOOD! +3"));
+      } else if (fgGame.phase === 'RESULT') {
+        resetFieldGoalAttempt(fgGame.isGood);
+      }
+    }
+
+    function updateAndRender8BitFieldGoal(dt) {
+      const W = 200, H = 150;
+      const speedScale = 1 + (fgGame.yardLine - 25) * 0.025;
+      if (fgGame.phase === 'AIM') {
+        fgGame.aimPos += fgGame.aimDir * dt * 1.15 * speedScale;
+        if (fgGame.aimPos >= 1) { fgGame.aimPos = 1; fgGame.aimDir = -1; }
+        if (fgGame.aimPos <= 0) { fgGame.aimPos = 0; fgGame.aimDir = 1; }
+      } else if (fgGame.phase === 'POWER') {
+        fgGame.powerPos += fgGame.powerDir * dt * 1.55 * speedScale;
+        if (fgGame.powerPos >= 1) { fgGame.powerPos = 1; fgGame.powerDir = -1; }
+        if (fgGame.powerPos <= 0) { fgGame.powerPos = 0; fgGame.powerDir = 1; }
+      } else if (fgGame.phase === 'FLIGHT') {
+        fgGame.flightT += dt * 1.35;
+        if (fgGame.flightT >= 1.0) {
+          fgGame.flightT = 1.0; fgGame.phase = 'RESULT'; fgGame.resultTimer = 1.65;
+          if (fgGame.isGood) { fgGame.score += 3; AudioFX.bitKickSfx('GOOD'); }
+          else AudioFX.bitKickSfx('MISS');
+        }
+      } else if (fgGame.phase === 'RESULT') {
+        fgGame.resultTimer -= dt;
+        if (fgGame.resultTimer <= 0) resetFieldGoalAttempt(fgGame.isGood);
+      }
+
+      tvCtx.fillStyle = '#000000'; tvCtx.fillRect(0, 0, W, H);
+      tvCtx.fillStyle = '#ffffff'; tvCtx.fillRect(0, 0, W, 16);
+      tvCtx.fillStyle = '#000000'; tvCtx.font = 'bold 9px "Courier New", monospace';
+      tvCtx.fillText(`8-BIT FG  PTS:${fgGame.score}  ${fgGame.yardLine}YD`, 8, 11);
+
+      tvCtx.fillStyle = '#ffffff'; tvCtx.fillRect(0, 62, W, 2);
+      [74, 90, 110, 134].forEach((ly, idx) => {
+        for (let x = 6; x < W - 6; x += 6) tvCtx.fillRect(x, ly, 3, idx > 1 ? 2 : 1);
+      });
+      for (let y = 64; y < H; y += 2) {
+        const inset = Math.floor(((H - y) / (H - 64)) * 46);
+        tvCtx.fillRect(inset, y, 2, 2);
+        tvCtx.fillRect(W - inset - 2, y, 2, 2);
+      }
+
+      tvCtx.fillRect(98, 52, 4, 12); tvCtx.fillRect(76, 50, 48, 3);
+      tvCtx.fillRect(76, 22, 3, 30); tvCtx.fillRect(121, 22, 3, 30);
+
+      const cursorX = Math.round(48 + fgGame.aimPos * 104);
+      tvCtx.fillRect(cursorX - 1, 24, 2, 24);
+      tvCtx.fillRect(cursorX - 4, 35, 8, 2);
+      tvCtx.strokeStyle = '#ffffff'; tvCtx.lineWidth = 2; tvCtx.strokeRect(178, 34, 12, 84);
+      const fillH = Math.round(fgGame.powerPos * 80);
+      tvCtx.fillRect(180, 116 - fillH, 8, fillH);
+
+      let ballX = 100, ballY = 128, ballSize = 8;
+      if (fgGame.phase === 'AIM' || fgGame.phase === 'POWER') {
+        tvCtx.fillRect(82, 112, 6, 6);
+        tvCtx.fillRect(80, 118, 10, 10);
+        tvCtx.fillRect(81, 128, 3, 8);
+        tvCtx.fillRect(86, 128, 3, 8);
+      } else {
+        const ft = fgGame.flightT;
+        ballX = Math.round(fgGame.ballStartX + (fgGame.ballTargetX - fgGame.ballStartX) * ft);
+        const endY = fgGame.isGood ? 36 : 54;
+        ballY = Math.round((1 - ft) * (1 - ft) * 128 + 2 * (1 - ft) * ft * fgGame.ballPeakY + ft * ft * endY);
+        ballSize = Math.max(3, Math.round(8 - ft * 5));
+        tvCtx.fillRect(86, 110, 6, 6);
+        tvCtx.fillRect(84, 116, 10, 10);
+        tvCtx.fillRect(85, 126, 3, 8);
+        tvCtx.fillRect(91, 122, 6, 3);
+      }
+      tvCtx.fillRect(ballX - Math.floor(ballSize / 2), ballY - Math.floor(ballSize * 0.7), ballSize, Math.max(3, Math.round(ballSize * 1.4)));
+      if (ballSize >= 6) {
+        tvCtx.fillStyle = '#000000';
+        tvCtx.fillRect(ballX - 1, ballY - 2, 2, 4);
+      }
+      if (fgGame.phase === 'RESULT') {
+        tvCtx.fillStyle = '#000'; tvCtx.fillRect(34, 68, 132, 20);
+        tvCtx.strokeRect(34, 68, 132, 20);
+        tvCtx.fillStyle = '#fff'; tvCtx.textAlign = 'center';
+        tvCtx.fillText(fgGame.resultMsg, 100, 81);
+        tvCtx.textAlign = 'left';
+      }
+    }
+
+    function changeTVChannel(delta) {
+      currentChannel += delta;
+      if (currentChannel > 5) currentChannel = 1;
+      if (currentChannel < 1) currentChannel = 5;
+      channelStaticTimer = 0.18; channelOsdTimer = 2.8;
+      if (delta > 0) chUpPressAnim = 1.0; else chDownPressAnim = 1.0;
+      AudioFX.channelClick(currentChannel);
+    }
+
+    function drawPoly(ctx, pts, fill, stroke = null) {
+      ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+      ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
+      if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1; ctx.stroke(); }
+    }
+
+    // CH 02: Full Detailed GrizDen Holiday Parade
+    function renderCh02GrizdenParade(t) {
+      const W = 200, H = 150;
+      tvCtx.fillStyle = '#5a8fd6'; tvCtx.fillRect(0, 0, W, 72);
+      tvCtx.fillStyle = '#89b8f0'; tvCtx.fillRect(0, 44, W, 30);
+
+      const bldgs = [
+        { x: 0, w: 34, h: 48, c: '#6e5246', roof: '#4a352c' },
+        { x: 32, w: 40, h: 58, c: '#7a746e', roof: '#524e4a' },
+        { x: 70, w: 36, h: 44, c: '#8a4438', roof: '#592921' },
+        { x: 104, w: 46, h: 62, c: '#677482', roof: '#434d57' },
+        { x: 148, w: 54, h: 50, c: '#7d5f47', roof: '#523c2b' }
+      ];
+      bldgs.forEach(b => {
+        const topY = 74 - b.h;
+        tvCtx.fillStyle = b.c; tvCtx.fillRect(b.x, topY, b.w, b.h);
+        drawPoly(tvCtx, [[b.x, topY], [b.x + 5, topY - 5], [b.x + b.w - 5, topY - 5], [b.x + b.w, topY]], b.roof);
+        tvCtx.fillStyle = '#f7e5a6';
+        for (let wy = topY + 7; wy < 68; wy += 10) {
+          for (let wx = b.x + 5; wx < b.x + b.w - 6; wx += 9) tvCtx.fillRect(wx, wy, 4, 5);
+        }
+      });
+
+      // Holiday garland & wreaths across street
+      tvCtx.strokeStyle = '#1d5e34'; tvCtx.lineWidth = 2;
+      tvCtx.beginPath(); tvCtx.moveTo(0, 56);
+      tvCtx.quadraticCurveTo(50, 65, 100, 56);
+      tvCtx.quadraticCurveTo(150, 65, 200, 56);
+      tvCtx.stroke();
+      [50, 150].forEach(rx => { tvCtx.fillStyle = '#c82028'; tvCtx.fillRect(rx - 2, 59, 4, 4); });
+
+      // Snow-lined sidewalk & cheering crowd
+      tvCtx.fillStyle = '#e8f0f8'; tvCtx.fillRect(0, 72, W, 14);
+      const crowdCols = ['#e06824', '#2258a8', '#247a42', '#d99b26', '#c82828'];
+      for (let cx = 4; cx < W; cx += 8) {
+        const wave = Math.round(Math.sin(t * 6 + cx) * 1.5);
+        tvCtx.fillStyle = crowdCols[(cx / 8) % crowdCols.length | 0];
+        tvCtx.fillRect(cx, 70 + wave, 5, 8);
+        tvCtx.fillStyle = '#f2c6a0';
+        tvCtx.fillRect(cx + 1, 67 + wave, 3, 3);
+      }
+
+      // Street pavement & scrolling stripes
+      tvCtx.fillStyle = '#383d45'; tvCtx.fillRect(0, 84, W, 48);
+      tvCtx.fillStyle = '#f6c65b';
+      for (let lx = -((t * 28) % 24); lx < W; lx += 24) tvCtx.fillRect(lx, 107, 12, 2);
+
+      const cycleW = 340;
+      const scroll = (t * 26) % cycleW;
+
+      // Unit 1: Giant Floating Grizzly/Dino Balloon + Tether Handlers
+      const balloonX = ((270 - scroll + cycleW) % cycleW) - 70;
+      const bob = Math.sin(t * 3.1) * 3.5;
+      const by = 36 + bob;
+      tvCtx.strokeStyle = 'rgba(255,255,255,0.75)'; tvCtx.lineWidth = 1;
+      [[-12, 12], [4, 14], [18, 10]].forEach(([ox, oy]) => {
+        tvCtx.beginPath(); tvCtx.moveTo(balloonX + ox, by + oy); tvCtx.lineTo(balloonX + ox - 6, 98); tvCtx.stroke();
+        tvCtx.fillStyle = '#e8ecf2'; tvCtx.fillRect(balloonX + ox - 8, 92, 4, 8);
+      });
+      drawPoly(tvCtx, [[balloonX - 24, by + 10], [balloonX - 8, by - 4], [balloonX + 16, by - 2], [balloonX + 22, by + 12], [balloonX - 10, by + 16]], '#e06824', '#7a3108');
+      drawPoly(tvCtx, [[balloonX - 10, by + 16], [balloonX + 22, by + 12], [balloonX + 14, by + 18], [balloonX - 4, by + 18]], '#f6c65b');
+      drawPoly(tvCtx, [[balloonX + 12, by - 2], [balloonX + 24, by - 14], [balloonX + 36, by - 8], [balloonX + 30, by + 2]], '#f27930', '#7a3108');
+      drawPoly(tvCtx, [[balloonX + 12, by - 1], [balloonX + 26, by + 1], [balloonX + 22, by + 7], [balloonX + 10, by + 5]], '#1f6e3c');
+      tvCtx.fillStyle = '#111'; tvCtx.fillRect(balloonX + 26, by - 10, 2, 2);
+
+      // Unit 2: Synchronized Marching Band
+      const bandX = ((145 - scroll + cycleW) % cycleW) - 70;
+      for (let m = 0; m < 4; m++) {
+        const mx = bandX + m * 14;
+        const step = Math.sin(t * 9 + m) > 0 ? 1 : -1;
+        tvCtx.fillStyle = '#1e2430';
+        tvCtx.fillRect(mx, 100, 2, 5 + step); tvCtx.fillRect(mx + 3, 100, 2, 5 - step);
+        tvCtx.fillStyle = '#c82028'; tvCtx.fillRect(mx - 1, 93, 6, 7);
+        tvCtx.fillStyle = '#f6c65b'; tvCtx.fillRect(mx - 5, 94, 5, 3);
+        tvCtx.fillStyle = '#ffffff'; tvCtx.fillRect(mx, 87, 4, 4);
+      }
+
+      // Unit 3: Santa Sleigh Holiday Float
+      const floatX = ((35 - scroll + cycleW) % cycleW) - 70;
+      drawPoly(tvCtx, [[floatX - 28, 114], [floatX + 32, 114], [floatX + 36, 100], [floatX - 24, 100]], '#b8242a', '#f6c65b');
+      drawPoly(tvCtx, [[floatX - 22, 100], [floatX + 30, 100], [floatX + 26, 94], [floatX - 18, 94]], '#f5efe2');
+      drawPoly(tvCtx, [[floatX + 16, 76], [floatX + 8, 94], [floatX + 24, 94]], '#1b6338');
+      drawPoly(tvCtx, [[floatX - 16, 94], [floatX + 4, 94], [floatX + 8, 85], [floatX - 12, 85]], '#8c2020', '#f6c65b');
+      tvCtx.fillStyle = '#d92626'; tvCtx.fillRect(floatX - 6, 78, 7, 8);
+      tvCtx.fillStyle = '#ffffff'; tvCtx.fillRect(floatX - 6, 75, 6, 4);
+
+      // Foreground Snowflakes
+      tvCtx.fillStyle = '#ffffff';
+      for (let s = 0; s < 16; s++) {
+        tvCtx.fillRect(((s * 37 + t * 12) % W) | 0, ((s * 29 + t * 22) % 126) | 0, 2, 2);
+      }
+
+      tvCtx.fillStyle = 'rgba(14, 24, 48, 0.92)'; tvCtx.fillRect(0, 128, W, 22);
+      tvCtx.fillStyle = '#c82028'; tvCtx.fillRect(0, 126, W, 3);
+      tvCtx.fillStyle = '#f6c65b'; tvCtx.font = 'bold 8px "Courier New", monospace';
+      tvCtx.fillText('CH 02 LIVE • GRIZDEN HOLIDAY PARADE', 6, 141);
+    }
+
+    // CH 03: Full Detailed Grizz Hacksaw Sports Desk Update
+    function renderCh03SportsDesk(t) {
+      const W = 200, H = 150;
+      tvCtx.fillStyle = '#0d1930'; tvCtx.fillRect(0, 0, W, H);
+      for (let i = -60; i < W; i += 24) {
+        drawPoly(tvCtx, [[i, 0], [i + 10, 0], [i + 48, 96], [i + 38, 96]], '#15284a');
+      }
+
+      // Over-the-Shoulder Highlight Monitor (Alternates GDFFL Crest & Turf Touchdown Run)
+      tvCtx.fillStyle = '#09101d'; tvCtx.fillRect(10, 12, 82, 66);
+      tvCtx.strokeStyle = '#C5A059'; tvCtx.lineWidth = 2; tvCtx.strokeRect(10, 12, 82, 66);
+
+      if (Math.floor(t / 3.5) % 2 === 0) {
+        tvCtx.drawImage(gdfflCrestSprite, 24, 15, 54, 52);
+        tvCtx.fillStyle = '#f6c65b'; tvCtx.font = 'bold 7px "Courier New", monospace';
+        tvCtx.fillText('PLAYOFF BLITZ', 18, 74);
+      } else {
+        tvCtx.fillStyle = '#1f6e32'; tvCtx.fillRect(12, 14, 78, 62);
+        tvCtx.fillStyle = 'rgba(255,255,255,0.45)';
+        for (let x = 20; x < 88; x += 16) tvCtx.fillRect(x, 14, 2, 62);
+        const runnerX = 22 + ((t * 28) % 54);
+        tvCtx.fillStyle = '#f26419'; tvCtx.fillRect(runnerX, 38, 7, 9);
+        tvCtx.fillStyle = '#ffffff'; tvCtx.fillRect(runnerX - 12, 42, 7, 9);
+        tvCtx.fillStyle = '#f6c65b'; tvCtx.font = 'bold 7px "Courier New", monospace';
+        tvCtx.fillText('GRIZ 28 - BAY 21', 15, 24);
+      }
+
+      // Grizz Hacksaw (Blazer, Tie, Crewcut, Thick Mustache, Headset Mic & Talking Mouth)
+      const ax = 142;
+      const headBob = Math.round(Math.sin(t * 7.5) * 1.2);
+      const mouthOpen = (Math.sin(t * 19) > 0.1) ? 3 : 1;
+
+      drawPoly(tvCtx, [[ax - 32, 98], [ax + 34, 98], [ax + 26, 66], [ax - 24, 66]], '#26354d', '#111824');
+      drawPoly(tvCtx, [[ax - 8, 66], [ax + 8, 66], [ax + 3, 96], [ax - 3, 96]], '#f2ede2');
+      drawPoly(tvCtx, [[ax - 3, 68], [ax + 3, 68], [ax + 4, 94], [ax - 4, 94]], '#e06824');
+
+      tvCtx.fillStyle = '#d99b6c'; tvCtx.fillRect(ax - 13, 36 + headBob, 26, 28);
+      tvCtx.fillStyle = '#5c381e';
+      tvCtx.fillRect(ax - 14, 31 + headBob, 28, 7);
+      tvCtx.fillRect(ax - 8, 52 + headBob, 16, 4);
+      tvCtx.fillStyle = '#111';
+      tvCtx.fillRect(ax - 8, 44 + headBob, 4, 3);
+      tvCtx.fillRect(ax + 4, 44 + headBob, 4, 3);
+      tvCtx.fillStyle = '#4a1515'; tvCtx.fillRect(ax - 5, 56 + headBob, 10, mouthOpen);
+      tvCtx.fillStyle = '#181a1f';
+      tvCtx.fillRect(ax + 12, 42 + headBob, 4, 9);
+      tvCtx.fillRect(ax + 4, 56 + headBob, 11, 2);
+
+      // Anchor Desk & Scrolling Score Ticker
+      drawPoly(tvCtx, [[0, 96], [W, 96], [W, 126], [0, 126]], '#8c2323', '#f6c65b');
+      tvCtx.fillStyle = '#141c2b'; tvCtx.fillRect(14, 101, 172, 20);
+      tvCtx.fillStyle = '#e06824'; tvCtx.font = 'bold 9px "Courier New", monospace';
+      tvCtx.fillText('GRIZZ HACKSAW SPORTS DESK', 22, 114);
+
+      tvCtx.fillStyle = '#0a0e17'; tvCtx.fillRect(0, 126, W, 24);
+      tvCtx.fillStyle = '#f6c65b'; tvCtx.fillRect(0, 125, W, 2);
+      const tickerText = 'CH 03 LIVE • GRIZZ HACKSAW UPDATE: STRAIGHT GRIZZLY CLINCHES DIVISION • KICKOFF AT NOON • ';
+      const tickOffset = Math.floor((t * 38) % (tickerText.length * 5.5));
+      tvCtx.fillStyle = '#ffffff'; tvCtx.font = 'bold 8px "Courier New", monospace';
+      tvCtx.fillText(tickerText + tickerText, 8 - tickOffset, 140);
+    }
+
+    // CH 05: Full Detailed 90s Sitcom Characters & Retro Commercials
+    function renderCh05SitcomAndCommercials(t) {
+      const W = 200, H = 150;
+      const seg = Math.floor(t / 5.5) % 4;
+
+      if (seg === 0 || seg === 2) {
+        // Apartment Sitcom Set (Purple Door w/ Yellow Frame, Brick Wall, Sofa & Gesturing Cast)
+        tvCtx.fillStyle = '#7b68a6'; tvCtx.fillRect(0, 0, 128, 118);
+        tvCtx.fillStyle = '#7d382e'; tvCtx.fillRect(128, 0, 72, 118);
+        tvCtx.fillStyle = '#5e4b8b'; tvCtx.fillRect(22, 16, 44, 88);
+        tvCtx.strokeStyle = '#3f3063'; tvCtx.strokeRect(22, 16, 44, 88);
+        tvCtx.strokeStyle = '#f6c65b'; tvCtx.lineWidth = 2; tvCtx.strokeRect(38, 32, 12, 15);
+        tvCtx.fillStyle = '#8c5832'; tvCtx.fillRect(0, 102, W, 48);
+
+        drawPoly(tvCtx, [[76, 78], [176, 78], [182, 112], [70, 112]], '#b85d28', '#6e3212');
+
+        const gesture = Math.round(Math.sin(t * 8) * 3);
+        // Character 1
+        tvCtx.fillStyle = '#265999'; tvCtx.fillRect(92, 64, 18, 22);
+        tvCtx.fillStyle = '#f0be96'; tvCtx.fillRect(95, 49, 12, 14);
+        tvCtx.fillStyle = '#241a14'; tvCtx.fillRect(93, 44, 16, 7);
+        tvCtx.fillStyle = '#f0be96'; tvCtx.fillRect(110, 66 + gesture, 8, 4);
+        // Character 2
+        tvCtx.fillStyle = '#b8292f'; tvCtx.fillRect(138, 66, 18, 20);
+        tvCtx.fillStyle = '#ebba94'; tvCtx.fillRect(141, 51, 12, 14);
+        tvCtx.fillStyle = '#3b2416'; tvCtx.fillRect(139, 46, 16, 8);
+
+        tvCtx.fillStyle = 'rgba(0, 0, 0, 0.82)'; tvCtx.fillRect(12, 122, 176, 20);
+        tvCtx.fillStyle = '#ffffff'; tvCtx.font = 'bold 8px "Courier New", monospace';
+        const line = seg === 0
+          ? '"WHAT IS THE DEAL WITH CAROLS?!"'
+          : '"COULD THIS PIANO BE ANY LOUDER?!"';
+        tvCtx.fillText(line, 18, 135);
+      } else if (seg === 1) {
+        // 90s Memphis Jazz Soda Commercial
+        tvCtx.fillStyle = '#f7f4f0'; tvCtx.fillRect(0, 0, W, H);
+        drawPoly(tvCtx, [[0, 52], [65, 34], [135, 62], [200, 38], [200, 78], [130, 96], [62, 72], [0, 88]], '#00b4b4');
+        drawPoly(tvCtx, [[0, 76], [70, 58], [138, 86], [200, 64], [200, 96], [132, 112], [65, 88], [0, 104]], '#7b2cbf');
+        const pulse = Math.round(Math.sin(t * 10) * 3);
+        tvCtx.save(); tvCtx.translate(100, 66); tvCtx.rotate(-0.22);
+        tvCtx.fillStyle = '#12AEA2'; tvCtx.fillRect(-18 - pulse / 2, -28 - pulse, 36 + pulse, 56 + pulse * 2);
+        tvCtx.fillStyle = '#ff2a85'; tvCtx.fillRect(-18, -8, 36, 16);
+        tvCtx.fillStyle = '#ffffff'; tvCtx.font = 'bold 9px "Courier New", monospace'; tvCtx.fillText('XTREME', -16, 3);
+        tvCtx.restore();
+        tvCtx.fillStyle = '#111111'; tvCtx.font = 'bold 11px "Courier New", monospace'; tvCtx.fillText('RADICAL BERRY BLAST!', 22, 22);
+        tvCtx.fillStyle = '#ff2a85'; tvCtx.fillRect(24, 122, 152, 18);
+        tvCtx.fillStyle = '#ffffff'; tvCtx.font = 'bold 9px "Courier New", monospace'; tvCtx.fillText('UNLEASH THE FIZZ! 99¢', 36, 134);
+      } else {
+        // 1-800 Holiday Hits Compilation Commercial
+        tvCtx.fillStyle = '#1438a6'; tvCtx.fillRect(0, 0, W, H);
+        tvCtx.fillStyle = '#1e4ed8'; tvCtx.fillRect(8, 8, W - 16, 94);
+        tvCtx.fillStyle = '#ffe600'; tvCtx.font = 'bold 10px "Courier New", monospace'; tvCtx.fillText('NOW THATS 90S HOLIDAY!', 22, 24);
+        tvCtx.fillStyle = '#ffffff'; tvCtx.font = 'bold 8px "Courier New", monospace';
+        const scrollY = Math.floor((t * 16) % 28);
+        tvCtx.fillText('• JINGLE BELL ROCK JAM', 24, 48 - scrollY * 0.3);
+        tvCtx.fillText('• SYNTH SLEIGH RIDE 97', 24, 62 - scrollY * 0.3);
+        tvCtx.fillText('• ELECTRIC REINDEER MIX', 24, 76 - scrollY * 0.3);
+        tvCtx.fillText('• 2 CDs OR 2 CASSETTES!', 24, 92 - scrollY * 0.3);
+        tvCtx.fillStyle = '#d92027'; tvCtx.fillRect(0, 108, W, 42);
+        tvCtx.fillStyle = (Math.floor(t * 4) % 2 === 0) ? '#ffe600' : '#ffffff';
+        tvCtx.font = 'bold 11px "Courier New", monospace'; tvCtx.fillText('1-800-555-XMAS', 42, 125);
+        tvCtx.fillStyle = '#ffffff'; tvCtx.font = 'bold 8px "Courier New", monospace'; tvCtx.fillText('NO CODs • RUSH DELIVERY', 36, 139);
+      }
+    }
+
+    function renderActiveCRTChannel(t, dt) {
+      const W = 200, H = 150;
+      tvCtx.imageSmoothingEnabled = false;
+      const labels = { 1: 'CH 01 INPUT', 2: 'CH 02 LIVE', 3: 'CH 03 SPORTS', 4: 'CH 04 OFF-AIR', 5: 'CH 05 TV-90S' };
+
+      if (channelStaticTimer > 0) {
+        channelStaticTimer = Math.max(0, channelStaticTimer - dt);
+        const img = tvCtx.createImageData(W, H);
+        for (let i = 0; i < img.data.length; i += 4) {
+          const v = Math.random() * 255;
+          img.data[i] = v; img.data[i + 1] = v; img.data[i + 2] = v; img.data[i + 3] = 255;
+        }
+        tvCtx.putImageData(img, 0, 0);
+      } else if (currentChannel === 1) {
+        if (retroConsoleOn) updateAndRender8BitFieldGoal(dt);
+        else {
+          const img = tvCtx.createImageData(W, H);
+          for (let i = 0; i < img.data.length; i += 4) {
+            const snow = Math.random() * 220;
+            img.data[i] = snow; img.data[i + 1] = snow; img.data[i + 2] = snow; img.data[i + 3] = 255;
+          }
+          tvCtx.putImageData(img, 0, 0);
+          tvCtx.fillStyle = 'rgba(0,0,0,0.75)'; tvCtx.fillRect(10, 118, 152, 20);
+          tvCtx.fillStyle = '#39ff14'; tvCtx.font = 'bold 9px "Courier New", monospace';
+          tvCtx.fillText('CH 01 INPUT • PRESS POWER', 14, 131);
+        }
+      } else if (currentChannel === 2) {
+        renderCh02GrizdenParade(t);
+      } else if (currentChannel === 3) {
+        renderCh03SportsDesk(t);
+      } else if (currentChannel === 4) {
+        const cols = ['#c0c0c0', '#c0c000', '#00c0c0', '#00c000', '#c000c0', '#c00000', '#0000c0'];
+        for (let i = 0; i < 7; i++) { tvCtx.fillStyle = cols[i]; tvCtx.fillRect(i * (W / 7), 0, Math.ceil(W / 7), 114); }
+        tvCtx.fillStyle = '#131313'; tvCtx.fillRect(0, 114, W, 36);
+        tvCtx.fillStyle = 'rgba(10, 12, 16, 0.88)'; tvCtx.fillRect(30, 44, 140, 24);
+        tvCtx.fillStyle = '#ffffff'; tvCtx.font = 'bold 9px "Courier New", monospace';
+        tvCtx.fillText('CH 04 OFF-AIR • WGRZ', 40, 59);
+      } else {
+        renderCh05SitcomAndCommercials(t);
+      }
+
+      if (channelOsdTimer > 0 && !(currentChannel === 1 && retroConsoleOn)) {
+        channelOsdTimer = Math.max(0, channelOsdTimer - dt);
+        tvCtx.fillStyle = 'rgba(0, 0, 0, 0.72)'; tvCtx.fillRect(108, 8, 84, 18);
+        tvCtx.fillStyle = '#39ff14'; tvCtx.font = 'bold 9px "Courier New", monospace';
+        tvCtx.fillText(labels[currentChannel], 113, 20);
+      }
+
+      tvCtx.fillStyle = 'rgba(0, 0, 0, 0.25)';
+      for (let y = 0; y < H; y += 3) tvCtx.fillRect(0, y, W, 1);
+      tvScreenTex.needsUpdate = true;
+    }
+
+    /* =========================================================================
+       12. STATE MACHINE & PURE IN-WORLD 3D TOUCH-DRAG INTERACTION
+       ========================================================================= */
+    let state = 'ROOM_OVERVIEW';
+
+    const CAM_POSES = {
+      room:   { pos: new THREE.Vector3(0.05, 1.52, 2.05),  look: new THREE.Vector3(0.05, 1.08, -1.75) },
+      // Seated in 3D right at the baby grand piano keybed & sheet music stand
+      piano:  { pos: new THREE.Vector3(-1.55, 1.38, -0.25), look: new THREE.Vector3(-2.15, 0.88, -1.15) },
+      bar:    { pos: new THREE.Vector3(1.55, 1.52, -0.25), look: new THREE.Vector3(3.15, 1.12, -0.35) },
+      tvWatch:{ pos: new THREE.Vector3(1.55, 1.88, -1.35), look: new THREE.Vector3(2.95, 1.78, -2.85) },
+      gift:   { pos: new THREE.Vector3(-0.35, 0.96, -0.22),look: new THREE.Vector3(0.02, 0.24, -1.25) },
+      reveal: { pos: new THREE.Vector3(-0.35, 0.88, -0.15),look: new THREE.Vector3(0.02, 0.52, -0.95) },
+      crt:    { pos: new THREE.Vector3(2.15, 2.12, -1.85), look: new THREE.Vector3(2.95, 2.12, -2.85) }
+    };
+
+    const targetCamPos = CAM_POSES.room.pos.clone();
+    const targetLookAt = CAM_POSES.room.look.clone();
+    const currentLookAt = CAM_POSES.room.look.clone();
+    camera.position.copy(targetCamPos);
+
+    let yawLook = 0, pitchLook = 0;
+    let isTouching = false;
+    let totalDragDist = 0;
+    let dragAccum = 0;
+    let lastPt = { x: 0, y: 0 };
+
+    const raycaster = new THREE.Raycaster();
+    const pointerNDC = new THREE.Vector2();
+    const giftTagCard = document.getElementById('gift-tag-card');
+    const backRoomBtn = document.getElementById('back-room-btn');
+
+    function zoomToPianoInWorld() {
+      state = 'PIANO_PLAY';
+      targetCamPos.copy(CAM_POSES.piano.pos);
+      targetLookAt.copy(CAM_POSES.piano.look);
+      yawLook = 0; pitchLook = 0;
+      giftTagCard.style.display = 'none';
+      backRoomBtn.style.display = 'inline-block';
+      renderSheetMusicCanvas();
+      update3DPianoVisuals();
+    }
+
+    function detachWithPhysics(obj, velVec, spinVec) {
+      scene.attach(obj);
+      obj.userData.vel = velVec.clone();
+      obj.userData.spin = spinVec.clone();
+      obj.userData.life = 140;
+      flyingDebris.push(obj);
+    }
+
+    function zoomToBar() {
+      state = 'BAR_VIEW';
+      targetCamPos.copy(CAM_POSES.bar.pos);
+      targetLookAt.copy(CAM_POSES.bar.look);
+      yawLook = 0; pitchLook = 0;
+      giftTagCard.style.display = 'none';
+      backRoomBtn.style.display = 'inline-block';
+      AudioFX.iceClink();
+    }
+
+    function zoomToTVWatch() {
+      state = 'TV_WATCH';
+      targetCamPos.copy(CAM_POSES.tvWatch.pos);
+      targetLookAt.copy(CAM_POSES.tvWatch.look);
+      yawLook = 0; pitchLook = 0;
+      giftTagCard.style.display = 'none';
+      backRoomBtn.style.display = 'inline-block';
+      channelOsdTimer = 2.6;
+    }
+
+    function zoomToPresent() {
+      targetCamPos.copy(CAM_POSES.gift.pos);
+      targetLookAt.copy(CAM_POSES.gift.look);
+      yawLook = 0; pitchLook = 0;
+      backRoomBtn.style.display = 'inline-block';
+
+      if (!ribbonGroup.userData.removed) {
+        state = 'UNWRAP_RIBBON';
+        giftTagCard.style.display = 'block';
+      } else if (paperPanels.length > 0) {
+        state = 'UNWRAP_PAPER';
+        giftTagCard.style.display = 'block';
+      } else if (!boxLid.userData.removed) {
+        state = 'UNWRAP_LID';
+        giftTagCard.style.display = 'none';
+      } else {
+        enterGameRevealState();
+      }
+    }
+
+    function enterGameRevealState() {
+      state = 'GAME_REVEALED';
+      giftTagCard.style.display = 'none';
+      targetCamPos.copy(CAM_POSES.reveal.pos);
+      targetLookAt.copy(CAM_POSES.reveal.look);
+      scene.attach(snesGameBox);
+    }
+
+    backRoomBtn.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      if (state === 'CRT_ZOOM_LAUNCH') return;
+      state = 'ROOM_OVERVIEW';
+      targetCamPos.copy(CAM_POSES.room.pos);
+      targetLookAt.copy(CAM_POSES.room.look);
+      yawLook = 0; pitchLook = 0;
+      giftTagCard.style.display = 'none';
+      backRoomBtn.style.display = 'none';
+      update3DPianoVisuals();
+    });
+
+    function triggerCRTLaunchSequence() {
+      if (state === 'CRT_ZOOM_LAUNCH') return;
+      state = 'CRT_ZOOM_LAUNCH';
+      retroConsoleOn = false;
+      document.getElementById('hud').style.display = 'none';
+
+      targetCamPos.copy(CAM_POSES.crt.pos);
+      targetLookAt.copy(CAM_POSES.crt.look);
+      yawLook = 0; pitchLook = 0;
+      AudioFX.crtStaticBurst();
+
+      setTimeout(() => {
+        const layer = document.getElementById('crt-transition-layer');
+        const sc = document.getElementById('static-canvas');
+        const sctx = sc.getContext('2d');
+        layer.style.display = 'block';
+
+        let frames = 0;
+        function drawStaticFrame() {
+          frames++;
+          const w = sc.width, h = sc.height;
+          const img = sctx.createImageData(w, h);
+          const buf = img.data;
+          const fade = frames > 32 ? Math.max(0, 1 - (frames - 32) / 14) : 1;
+          for (let i = 0; i < buf.length; i += 4) {
+            const v = (Math.random() * 255) * fade;
+            buf[i] = v; buf[i + 1] = v; buf[i + 2] = v; buf[i + 3] = 255;
+          }
+          sctx.putImageData(img, 0, 0);
+
+          const barY = (frames * 9) % h;
+          sctx.fillStyle = 'rgba(255,255,255,0.25)';
+          sctx.fillRect(0, barY, w, 8);
+
+          if (frames < 48) requestAnimationFrame(drawStaticFrame);
+          else window.location.href = GIFT_CONFIG.targetGameUrl;
+        }
+        drawStaticFrame();
+      }, 680);
+    }
+
+    function updatePointerNDC(e) {
+      pointerNDC.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointerNDC.y = -(e.clientY / window.innerHeight) * 2 + 1;
+    }
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      AudioFX.init();
+      isTouching = true;
+      totalDragDist = 0;
+      dragAccum = 0;
+      lastPt = { x: e.clientX, y: e.clientY };
+      updatePointerNDC(e);
+
+      // Instant zero-latency response when directly touching the 3D piano keys or mantel songbooks!
+      raycaster.setFromCamera(pointerNDC, camera);
+      const keyHits = raycaster.intersectObjects(pianoKeySectionHits, false);
+      if (keyHits.length > 0 && (state === 'PIANO_PLAY' || state === 'ROOM_OVERVIEW')) {
+        if (state === 'ROOM_OVERVIEW') zoomToPianoInWorld();
+        triggerPianoZoneInput(keyHits[0].object.userData.zoneIndex);
+        totalDragDist = 99; // Prevent duplicate firing on pointerup
+        return;
+      }
+
+      if (raycaster.intersectObject(songbookStackHit, false).length > 0) {
+        AudioFX.ribbonWhoosh();
+        selectCarol(activeCarolIdx + 1);
+        if (state === 'ROOM_OVERVIEW') zoomToPianoInWorld();
+        totalDragDist = 99;
+        return;
+      }
+    }, { passive: false });
+
+    window.addEventListener('pointermove', (e) => {
+      if (!isTouching) return;
+      e.preventDefault();
+
+      const dx = e.clientX - lastPt.x;
+      const dy = e.clientY - lastPt.y;
+      const stepDist = Math.hypot(dx, dy);
+      totalDragDist += stepDist;
+      dragAccum += stepDist;
+      lastPt = { x: e.clientX, y: e.clientY };
+
+      if (state === 'ROOM_OVERVIEW' || state === 'TV_WATCH' || state === 'BAR_VIEW') {
+        yawLook = THREE.MathUtils.clamp(yawLook - dx * 0.0025, -0.58, 0.58);
+        pitchLook = THREE.MathUtils.clamp(pitchLook - dy * 0.0018, -0.22, 0.28);
+      }
+      else if (state === 'PIANO_PLAY') {
+        // Gentle head-look toward the fireplace mantel songbook stack & sheet music
+        yawLook = THREE.MathUtils.clamp(yawLook - dx * 0.0018, -0.42, 0.42);
+        pitchLook = THREE.MathUtils.clamp(pitchLook - dy * 0.0015, -0.18, 0.28);
+      }
+      else if (state === 'UNWRAP_RIBBON') {
+        ribbonGroup.rotation.z = Math.sin(dragAccum * 0.15) * 0.08;
+        if (dragAccum > 48 && !ribbonGroup.userData.removed) {
+          ribbonGroup.userData.removed = true;
+          AudioFX.ribbonWhoosh();
+          detachWithPhysics(
+            ribbonGroup,
+            new THREE.Vector3((dx >= 0 ? 1 : -1) * 0.06, 0.13, -0.05),
+            new THREE.Vector3(0.08, 0.14, 0.09)
+          );
+          dragAccum = 0;
+          state = 'UNWRAP_PAPER';
+        }
+      }
+      else if (state === 'UNWRAP_PAPER') {
+        heroGiftRoot.rotation.y += dx * 0.004;
+        if (dragAccum > 40 && paperPanels.length > 0) {
+          dragAccum = 0;
+          const panel = paperPanels.shift();
+          AudioFX.paperRip();
+          detachWithPhysics(panel, panel.userData.burstVel, new THREE.Vector3(0.14, 0.09, 0.12));
+          if (paperPanels.length === 0) {
+            giftTagCard.style.display = 'none';
+            state = 'UNWRAP_LID';
+          }
+        }
+      }
+      else if (state === 'UNWRAP_LID') {
+        if ((dy < -6 && dragAccum > 32) || dragAccum > 60) {
+          if (!boxLid.userData.removed) {
+            boxLid.userData.removed = true;
+            AudioFX.lidPopFanfare();
+            detachWithPhysics(boxLid, new THREE.Vector3(0.03, 0.15, -0.08), new THREE.Vector3(-0.10, 0.06, 0.08));
+            enterGameRevealState();
+          }
+        }
+      }
+      else if (state === 'GAME_REVEALED') {
+        snesGameBox.rotation.y += dx * 0.013;
+        snesGameBox.rotation.x += dy * 0.011;
+      }
+    }, { passive: false });
+
+    window.addEventListener('pointerup', (e) => {
+      if (!isTouching) return;
+      isTouching = false;
+      updatePointerNDC(e);
+
+      if (totalDragDist < 14 && state !== 'CRT_ZOOM_LAUNCH') {
+        raycaster.setFromCamera(pointerNDC, camera);
+
+        if (raycaster.intersectObject(chUpHit, false).length > 0) { changeTVChannel(1); return; }
+        if (raycaster.intersectObject(chDownHit, false).length > 0) { changeTVChannel(-1); return; }
+
+        if (raycaster.intersectObjects([consoleHitBox, genericFootballCart], false).length > 0) {
+          if (currentChannel === 1) toggleRetroConsolePower();
+          else { AudioFX.consolePowerBeep(false); if (state === 'ROOM_OVERVIEW') zoomToTVWatch(); }
+          return;
+        }
+
+        if (currentChannel === 1 && retroConsoleOn) {
+          if (raycaster.intersectObjects([crtGlassMesh, crtCabinet], false).length > 0) {
+            handleFieldGoalTap();
+            return;
+          }
+        }
+
+        if (state === 'BAR_VIEW') {
+          if (raycaster.intersectObject(barHitBox, false).length > 0) {
+            AudioFX.iceClink();
+            return;
+          }
+        }
+
+        if (state === 'ROOM_OVERVIEW') {
+          if (raycaster.intersectObject(pianoHitBox, false).length > 0) {
+            AudioFX.brassChime();
+            zoomToPianoInWorld();
+            return;
+          }
+          if (raycaster.intersectObject(barHitBox, false).length > 0) {
+            zoomToBar();
+            return;
+          }
+          if (raycaster.intersectObjects([crtGlassMesh, crtCabinet], false).length > 0) {
+            zoomToTVWatch();
+            return;
+          }
+          if (raycaster.intersectObject(giftHitBox, false).length > 0) {
+            AudioFX.ribbonWhoosh();
+            zoomToPresent();
+            return;
+          }
+        }
+        else if (state === 'UNWRAP_RIBBON' && !ribbonGroup.userData.removed) {
+          if (raycaster.intersectObject(giftHitBox, false).length > 0) {
+            ribbonGroup.userData.removed = true;
+            AudioFX.ribbonWhoosh();
+            detachWithPhysics(ribbonGroup, new THREE.Vector3(0.05, 0.13, -0.05), new THREE.Vector3(0.08, 0.14, 0.09));
+            state = 'UNWRAP_PAPER';
+          }
+        }
+        else if (state === 'UNWRAP_LID' && !boxLid.userData.removed) {
+          if (raycaster.intersectObject(giftHitBox, false).length > 0) {
+            boxLid.userData.removed = true;
+            AudioFX.lidPopFanfare();
+            detachWithPhysics(boxLid, new THREE.Vector3(0.03, 0.15, -0.08), new THREE.Vector3(-0.10, 0.06, 0.08));
+            enterGameRevealState();
+          }
+        }
+        else if (state === 'GAME_REVEALED') {
+          if (raycaster.intersectObject(snesGameBox, false).length > 0) {
+            triggerCRTLaunchSequence();
+          }
+        }
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    /* =========================================================================
+       13. MAIN RENDER & ANIMATION LOOP
+       ========================================================================= */
+    const clock = new THREE.Clock();
+    let prevTime = 0;
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const t = clock.getElapsedTime();
+      const dt = Math.min(0.05, Math.max(0.001, t - prevTime));
+      prevTime = t;
+
+      if (chordHitWindowTimer > 0) {
+        chordHitWindowTimer -= dt;
+        if (chordHitWindowTimer <= 0) recentChordHits.clear();
+      }
+
+      if (songbookCycleAnim > 0) {
+        songbookCycleAnim = Math.max(0, songbookCycleAnim - dt * 4);
+        mantelSongbookStack.position.y = 2.00 + Math.sin(songbookCycleAnim * Math.PI) * 0.04;
+      }
+
+      if (chUpPressAnim > 0) {
+        chUpPressAnim = Math.max(0, chUpPressAnim - dt * 6);
+        chUpBtnMesh.position.z = 0.39 - Math.sin(chUpPressAnim * Math.PI) * 0.016;
+      }
+      if (chDownPressAnim > 0) {
+        chDownPressAnim = Math.max(0, chDownPressAnim - dt * 6);
+        chDownBtnMesh.position.z = 0.39 - Math.sin(chDownPressAnim * Math.PI) * 0.016;
+      }
+
+      starTopper.rotation.y = t * 0.9;
+      fairyBulbs.forEach(b => {
+        b.scale.setScalar(0.65 + Math.sin(t * 4.2 + b.userData.phase) * 0.35);
+      });
+      hearthLight.intensity = 0.78 + Math.sin(t * 17) * 0.10 + Math.cos(t * 29) * 0.06;
+      flameMesh.scale.y = 0.9 + Math.sin(t * 19) * 0.14;
+
+      if (state !== 'CRT_ZOOM_LAUNCH') {
+        renderActiveCRTChannel(t, dt);
+      }
+
+      if (state === 'ROOM_OVERVIEW') {
+        heroGiftRoot.position.y = 0.02 + Math.abs(Math.sin(t * 2.2)) * 0.015;
+      }
+
+      for (let i = flyingDebris.length - 1; i >= 0; i--) {
+        const d = flyingDebris[i];
+        d.position.add(d.userData.vel);
+        d.userData.vel.y -= 0.0048;
+        d.rotation.x += d.userData.spin.x;
+        d.rotation.y += d.userData.spin.y;
+        d.rotation.z += d.userData.spin.z;
+        d.userData.life--;
+        if (d.position.y < 0.04) {
+          d.position.y = 0.04;
+          d.userData.vel.multiplyScalar(0.4);
+          d.userData.spin.multiplyScalar(0.5);
+        }
+        if (d.userData.life <= 0) {
+          scene.remove(d);
+          flyingDebris.splice(i, 1);
+        }
+      }
+
+      if (state === 'GAME_REVEALED') {
+        const hoverPos = new THREE.Vector3(-0.18, 0.56 + Math.sin(t * 2.5) * 0.02, -0.95);
+        snesGameBox.position.lerp(hoverPos, 0.10);
+        if (!isTouching) {
+          snesGameBox.rotation.x = THREE.MathUtils.lerp(snesGameBox.rotation.x, Math.PI * 0.42, 0.06);
+          snesGameBox.rotation.y += 0.005;
+        }
+      }
+
+      const lerpSpeed = state === 'CRT_ZOOM_LAUNCH' ? 0.12 : 0.075;
+      camera.position.lerp(targetCamPos, lerpSpeed);
+      currentLookAt.lerp(targetLookAt, lerpSpeed);
+
+      const lookDir = new THREE.Vector3().subVectors(currentLookAt, camera.position).normalize();
+      lookDir.applyEuler(new THREE.Euler(pitchLook, yawLook, 0, 'YXZ'));
+      camera.lookAt(camera.position.clone().add(lookDir));
+
+      renderer.render(scene, camera);
+    }
+
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => {
+        const refreshedBH = generateBuffaloHydeLogoCanvas();
+        buffaloHydeSprite.getContext('2d').clearRect(0, 0, 360, 360);
+        buffaloHydeSprite.getContext('2d').drawImage(refreshedBH, 0, 0);
+        frontArtMat.map = makeSNESFrontBoxTexture();
+        backArtMat.map = makeSNESBackBoxTexture();
+        frontArtMat.needsUpdate = true;
+        backArtMat.needsUpdate = true;
+      });
+    }
+
+    selectCarol(0);
+    animate();
+  </script>
+</body>
+</html>

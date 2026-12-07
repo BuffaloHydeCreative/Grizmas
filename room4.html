@@ -59,7 +59,7 @@
     .back-street-pill {
       pointer-events: auto;
       background: var(--panel);
-      border: 1px solid rgba(246, 198, 91, 0.35);
+      border: 1px solid rgba(246, 198, 91, 0.45);
       color: var(--gold);
       padding: 7px 11px;
       border-radius: 6px;
@@ -68,6 +68,14 @@
       font-weight: bold;
       text-decoration: none;
       cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+    .back-street-pill:active {
+      transform: scale(0.96);
     }
     .sound-pill {
       pointer-events: auto;
@@ -174,7 +182,7 @@
   <!-- Minimal Touch HUD (No Unwrap Instructions, Tag Strictly TO: / FROM:) -->
   <div id="hud">
     <div class="hud-top">
-      <a class="back-street-pill" href="index.html">◀ 04 GRIZDEN WAY</a>
+      <button type="button" class="back-street-pill" id="btn-back-street">◀ 04 GRIZDEN WAY • KNEEL FOR NO ONE</button>
       <div class="sound-pill" id="btn-sound" role="button">SOUND: ON</div>
     </div>
 
@@ -204,11 +212,35 @@
       fromName: "BUFFALOHYDE CREATIVE",
       roomPrimaryHex: "#6B2737",
       tapeColor: "#e6d8ad",
+      streetMenuUrl: "index.html",
       targetGameUrl: "https://buffalohydecreative.github.io/TackleFootball/"
     };
 
     document.getElementById('tag-to-val').textContent = GIFT_CONFIG.recipientName;
     document.getElementById('tag-from-val').textContent = GIFT_CONFIG.fromName;
+
+    // Safe navigation helper (works when hosted normally and inside sandboxed preview frames)
+    function navigateSafely(url) {
+      if (!url) return;
+      try {
+        window.location.href = url;
+      } catch (err) {
+        try {
+          window.top.location.href = url;
+        } catch (err2) {
+          console.warn('Navigation blocked in sandboxed preview:', url);
+        }
+      }
+    }
+
+    document.getElementById('btn-back-street').addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      navigateSafely(GIFT_CONFIG.streetMenuUrl);
+    });
+    document.getElementById('btn-back-street').addEventListener('click', (e) => {
+      e.stopPropagation();
+      navigateSafely(GIFT_CONFIG.streetMenuUrl);
+    });
 
     /* =========================================================================
        2. EMBEDDED 16-BIT SNES LOGO ENGINES (GDFFL CREST + BUFFALOHYDE SUB-BRAND)
@@ -1191,7 +1223,7 @@
     });
     brickTex.repeat.set(2, 2);
 
-    // SUNDAY MORNING COMIC NEWSPAPER WRAPPING TEXTURE!
+    // SUNDAY MORNING COMIC NEWSPAPER WRAPPING TEXTURE
     const sundayComicsTex = makeN64Texture((g, w, h) => {
       g.fillStyle = '#ece3cc';
       g.fillRect(0, 0, w, h);
@@ -1939,26 +1971,28 @@
     }
 
     /* =========================================================================
-       9. 5-CHANNEL CRT BROADCAST SYSTEM (CH 01 - CH 05)
+       9. 6-CHANNEL CRT BROADCAST SYSTEM (CH 01 - CH 05 + CH 23 ASIATV)
        ========================================================================= */
-    let currentChannel = 2;
+    const CHANNEL_LIST = [1, 2, 3, 4, 5, 23];
+    let currentChannelIdx = 1; // Boot onto CH 02 LIVE • GRIZDEN HOLIDAY PARADE
+    let currentChannel = CHANNEL_LIST[currentChannelIdx];
     let channelStaticTimer = 0.0;
     let channelOsdTimer = 2.8;
     let chUpPressAnim = 0;
     let chDownPressAnim = 0;
 
     const CHANNEL_OSD_LABELS = {
-      1: 'CH 01 INPUT',
-      2: 'CH 02 LIVE',
-      3: 'CH 03 SPORTS',
-      4: 'CH 04 OFF-AIR',
-      5: 'CH 05 TV-90S'
+      1:  'CH 01 INPUT',
+      2:  'CH 02 LIVE',
+      3:  'CH 03 SPORTS',
+      4:  'CH 04 OFF-AIR',
+      5:  'CH 05 TV-90S',
+      23: 'CH 23 ASIATV'
     };
 
     function changeTVChannel(delta) {
-      currentChannel += delta;
-      if (currentChannel > 5) currentChannel = 1;
-      if (currentChannel < 1) currentChannel = 5;
+      currentChannelIdx = (currentChannelIdx + delta + CHANNEL_LIST.length) % CHANNEL_LIST.length;
+      currentChannel = CHANNEL_LIST[currentChannelIdx];
       channelStaticTimer = 0.18;
       channelOsdTimer = 2.8;
       if (delta > 0) chUpPressAnim = 1.0;
@@ -2306,6 +2340,223 @@
       }
     }
 
+    // CH 23: ASIATV — Generic 1990s Tourism Asia Channel (Slow-Panning Scenic Postcards)
+    function renderCh23AsiaTV(t) {
+      const W = 200, H = 150;
+      const SCENE_DUR = 6.5;
+      const sceneIdx = Math.floor(t / SCENE_DUR) % 4;
+      const localT = (t % SCENE_DUR) / SCENE_DUR; // 0..1 smooth slow camera pan
+      const panX = Math.round((localT - 0.5) * 44);   // -22 .. +22 px slow scenic sweep
+
+      if (sceneIdx === 0) {
+        // SCENE 1: THE GREAT WALL OF CHINA (Misty Mountain Ridges & Winding Stone Wall)
+        tvCtx.fillStyle = '#d98a5f';
+        tvCtx.fillRect(0, 0, W, 56);
+        tvCtx.fillStyle = '#f2c185';
+        tvCtx.fillRect(0, 32, W, 34);
+
+        // Warm morning sun
+        tvCtx.fillStyle = '#fff3d1';
+        tvCtx.beginPath();
+        tvCtx.arc(146 - panX * 0.25, 34, 13, 0, Math.PI * 2);
+        tvCtx.fill();
+
+        // Distant misty mountain range (slow parallax)
+        drawPoly(tvCtx, [
+          [-30, 86], [10 - panX * 0.4, 42], [58 - panX * 0.4, 68],
+          [112 - panX * 0.4, 34], [168 - panX * 0.4, 64], [225 - panX * 0.4, 44], [230, 86]
+        ], '#7d6c7d');
+
+        // Midground emerald-jade ridge
+        drawPoly(tvCtx, [
+          [-30, 128], [24 - panX * 0.7, 58], [95 - panX * 0.7, 78],
+          [165 - panX * 0.7, 52], [230, 84], [230, 128]
+        ], '#375c47');
+
+        // Winding Great Wall stone rampart & watchtowers
+        const wallPts = [
+          [-24 - panX, 112], [28 - panX, 82], [86 - panX, 88],
+          [148 - panX, 62], [218 - panX, 72]
+        ];
+        tvCtx.strokeStyle = '#c8bfa8';
+        tvCtx.lineWidth = 7;
+        tvCtx.beginPath();
+        tvCtx.moveTo(wallPts[0][0], wallPts[0][1]);
+        for (let i = 1; i < wallPts.length; i++) tvCtx.lineTo(wallPts[i][0], wallPts[i][1]);
+        tvCtx.stroke();
+
+        // Crenellations & Square Watchtowers along the ridge
+        wallPts.slice(1, 4).forEach(([wx, wy]) => {
+          tvCtx.fillStyle = '#dfd6bf';
+          tvCtx.fillRect(wx - 7, wy - 10, 14, 12);
+          tvCtx.fillStyle = '#7c7362';
+          tvCtx.fillRect(wx - 8, wy - 12, 16, 3);
+          tvCtx.fillStyle = '#2a2622';
+          tvCtx.fillRect(wx - 4, wy - 6, 3, 4);
+          tvCtx.fillRect(wx + 1, wy - 6, 3, 4);
+        });
+
+        // Foreground pine slope
+        drawPoly(tvCtx, [[-20, 128], [60 - panX * 1.1, 96], [155 - panX * 1.1, 108], [225, 128]], '#213d2e');
+        tvGlowLight.color.setHex(0xf2b57e);
+      } else if (sceneIdx === 1) {
+        // SCENE 2: BEIJING & SHANGHAI (Imperial Forbidden City Gate & Pudong Pearl Tower Skyline)
+        tvCtx.fillStyle = '#2b588c';
+        tvCtx.fillRect(0, 0, W, 68);
+        tvCtx.fillStyle = '#5e96c7';
+        tvCtx.fillRect(0, 42, W, 38);
+
+        // Shanghai Skyline & Oriental Pearl Tower on Right Half
+        const sx = -panX;
+        tvCtx.fillStyle = '#3c526e';
+        tvCtx.fillRect(114 + sx, 34, 16, 62);
+        tvCtx.fillRect(166 + sx, 28, 18, 68);
+        tvCtx.fillRect(186 + sx, 44, 16, 52);
+
+        // Iconic Oriental Pearl TV Tower spheres & spire
+        const tx = 148 + sx;
+        tvCtx.fillStyle = '#d8dee9';
+        tvCtx.fillRect(tx - 1, 10, 2, 86);
+        tvCtx.fillRect(tx - 5, 76, 2, 20);
+        tvCtx.fillRect(tx + 3, 76, 2, 20);
+        tvCtx.fillStyle = '#e84a7f';
+        tvCtx.beginPath(); tvCtx.arc(tx, 66, 7, 0, Math.PI * 2); tvCtx.fill();
+        tvCtx.beginPath(); tvCtx.arc(tx, 38, 5, 0, Math.PI * 2); tvCtx.fill();
+
+        // Beijing Imperial Crimson & Gold Gate Pavilion on Left Half
+        const bx = 54 + sx;
+        tvCtx.fillStyle = '#9e1c24';
+        tvCtx.fillRect(bx - 38, 66, 76, 30);
+        // Sweeping Golden Glazed Tile Roofs
+        drawPoly(tvCtx, [[bx - 48, 66], [bx + 48, 66], [bx + 36, 54], [bx - 36, 54]], '#f6c65b', '#9e6b14');
+        drawPoly(tvCtx, [[bx - 34, 54], [bx + 34, 54], [bx + 24, 44], [bx - 24, 44]], '#ffd466', '#9e6b14');
+        // Arched Gateways
+        tvCtx.fillStyle = '#241416';
+        [-20, 0, 20].forEach(ox => {
+          tvCtx.fillRect(bx + ox - 5, 78, 10, 18);
+        });
+
+        // Huangpu River Reflection Foreground
+        tvCtx.fillStyle = '#1f4973';
+        tvCtx.fillRect(0, 96, W, 32);
+        tvCtx.fillStyle = 'rgba(246, 198, 91, 0.35)';
+        for (let ry = 100; ry < 126; ry += 5) {
+          tvCtx.fillRect(28 + sx + ((ry * 7) % 14), ry, 42, 2);
+          tvCtx.fillRect(132 + sx - ((ry * 5) % 12), ry, 34, 2);
+        }
+        tvGlowLight.color.setHex(0x8ec4f5);
+      } else if (sceneIdx === 2) {
+        // SCENE 3: MT. FUJI (Snow-Capped Volcanic Cone, Lake Kawaguchi & Red Torii Gate)
+        tvCtx.fillStyle = '#73a8db';
+        tvCtx.fillRect(0, 0, W, 78);
+        tvCtx.fillStyle = '#c4dff6';
+        tvCtx.fillRect(0, 52, W, 28);
+
+        const fx = 104 - panX * 0.5;
+        // Majestic Symmetrical Mt. Fuji Slope
+        drawPoly(tvCtx, [[fx - 88, 82], [fx - 18, 22], [fx + 18, 22], [fx + 88, 82]], '#475978');
+        // Iconic Jagged Snow Cap
+        drawPoly(tvCtx, [
+          [fx - 18, 22], [fx + 18, 22], [fx + 36, 38],
+          [fx + 22, 34], [fx + 10, 42], [fx - 2, 35], [fx - 14, 43], [fx - 34, 38]
+        ], '#ffffff');
+
+        // Crisp Blue Lake Reflection
+        tvCtx.fillStyle = '#2d5c8a';
+        tvCtx.fillRect(0, 82, W, 46);
+        drawPoly(tvCtx, [[fx - 54, 82], [fx + 54, 82], [fx + 14, 114], [fx - 14, 114]], 'rgba(235, 245, 255, 0.35)');
+
+        // Foreground Vermilion Torii Gate & Cherry Blossom Branch
+        const gx = 46 - panX * 1.15;
+        tvCtx.fillStyle = '#c8232c';
+        tvCtx.fillRect(gx - 16, 66, 4, 46);
+        tvCtx.fillRect(gx + 12, 66, 4, 46);
+        tvCtx.fillRect(gx - 22, 64, 44, 4);
+        tvCtx.fillRect(gx - 18, 73, 36, 3);
+        tvCtx.fillStyle = '#181818';
+        tvCtx.fillRect(gx - 23, 62, 46, 2);
+
+        // Pink Sakura Blossoms Framing Top-Right Corner
+        tvCtx.fillStyle = '#ffb7c5';
+        [[172, 16, 14], [186, 24, 12], [158, 12, 10]].forEach(([bx, by, br]) => {
+          tvCtx.beginPath(); tvCtx.arc(bx - panX * 0.8, by, br, 0, Math.PI * 2); tvCtx.fill();
+        });
+        tvGlowLight.color.setHex(0xb8dcf8);
+      } else {
+        // SCENE 4: MONK TEMPLES (Misty Pagoda Sanctuary, Incense Courtyard & Saffron-Robed Monks)
+        tvCtx.fillStyle = '#3b5954';
+        tvCtx.fillRect(0, 0, W, 74);
+        tvCtx.fillStyle = '#7fa399';
+        tvCtx.fillRect(0, 44, W, 44);
+
+        // Misty Cliffside & Multi-Tiered Timber Pagoda Temple
+        const px = 118 - panX * 0.75;
+        drawPoly(tvCtx, [[px - 56, 94], [px - 36, 48], [px + 42, 42], [px + 68, 94]], '#263d38');
+
+        // 3-Tiered Pagoda Roofs & Gold Finial Spire
+        tvCtx.fillStyle = '#f6c65b';
+        tvCtx.fillRect(px - 1, 10, 2, 12);
+        [
+          { y: 22, w: 26, h: 9 },
+          { y: 37, w: 38, h: 10 },
+          { y: 53, w: 50, h: 12 }
+        ].forEach(tier => {
+          tvCtx.fillStyle = '#8c2d23';
+          tvCtx.fillRect(px - tier.w * 0.34, tier.y + 5, tier.w * 0.68, tier.h);
+          drawPoly(tvCtx, [
+            [px - tier.w * 0.58, tier.y + 6],
+            [px + tier.w * 0.58, tier.y + 6],
+            [px + tier.w * 0.36, tier.y],
+            [px - tier.w * 0.36, tier.y]
+          ], '#1e2429', '#f6c65b');
+        });
+
+        // Stone Temple Courtyard & Bronze Incense Burner
+        tvCtx.fillStyle = '#6b6862';
+        tvCtx.fillRect(0, 92, W, 36);
+        const cx = 64 - panX;
+        tvCtx.fillStyle = '#8a6b38';
+        tvCtx.fillRect(cx - 8, 84, 16, 12);
+        // Rising Incense Smoke Wisps
+        tvCtx.fillStyle = 'rgba(240, 245, 245, 0.55)';
+        const drift = Math.sin(t * 3.5) * 4;
+        tvCtx.fillRect(cx - 2 + drift, 74, 3, 8);
+        tvCtx.fillRect(cx + 1 - drift, 64, 3, 8);
+
+        // Two Saffron-Robed Monks Walking Calmly Across Courtyard
+        [86 - panX, 102 - panX].forEach((mx, idx) => {
+          const step = Math.sin(t * 4 + idx) > 0 ? 1 : 0;
+          tvCtx.fillStyle = '#e06824'; // Saffron robe
+          tvCtx.fillRect(mx - 4, 82 + step, 8, 13);
+          tvCtx.fillStyle = '#d99b6c';
+          tvCtx.fillRect(mx - 3, 76 + step, 6, 6);
+        });
+        tvGlowLight.color.setHex(0x9ed4c4);
+      }
+
+      // ASIATV Top-Left Translucent Channel Bug Watermark
+      tvCtx.fillStyle = 'rgba(12, 18, 24, 0.62)';
+      tvCtx.fillRect(8, 8, 56, 15);
+      tvCtx.fillStyle = '#f6c65b';
+      tvCtx.font = 'bold 8px "Courier New", monospace';
+      tvCtx.fillText('ASIATV', 13, 18);
+
+      // Scenic Destination Lower-Third Tourism Banner
+      const CAPTIONS = [
+        'CH 23 ASIATV • THE GREAT WALL OF CHINA',
+        'CH 23 ASIATV • BEIJING & SHANGHAI SKYLINE',
+        'CH 23 ASIATV • MOUNT FUJI, JAPAN',
+        'CH 23 ASIATV • ANCIENT MONK TEMPLES'
+      ];
+      tvCtx.fillStyle = 'rgba(12, 22, 28, 0.90)';
+      tvCtx.fillRect(0, 128, W, 22);
+      tvCtx.fillStyle = '#12AEA2';
+      tvCtx.fillRect(0, 126, W, 3);
+      tvCtx.fillStyle = '#f7f1e3';
+      tvCtx.font = 'bold 8px "Courier New", monospace';
+      tvCtx.fillText(CAPTIONS[sceneIdx], 6, 141);
+    }
+
     function renderActiveCRTChannel(t, dt) {
       const W = 200, H = 150;
       tvCtx.imageSmoothingEnabled = false;
@@ -2325,7 +2576,8 @@
         } else if (currentChannel === 2) renderCh02GrizdenParade(t);
         else if (currentChannel === 3) renderCh03SportsDesk(t);
         else if (currentChannel === 4) renderCh04SMPTEBars();
-        else renderCh05SitcomAndCommercials(t);
+        else if (currentChannel === 5) renderCh05SitcomAndCommercials(t);
+        else if (currentChannel === 23) renderCh23AsiaTV(t);
       }
 
       if (channelOsdTimer > 0 && !(currentChannel === 1 && retroConsoleOn)) {
@@ -2557,7 +2809,7 @@
           if (frames < 48) {
             requestAnimationFrame(drawStaticFrame);
           } else {
-            window.location.href = GIFT_CONFIG.targetGameUrl;
+            navigateSafely(GIFT_CONFIG.targetGameUrl);
           }
         }
         drawStaticFrame();

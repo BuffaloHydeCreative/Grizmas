@@ -2794,10 +2794,38 @@
     const giftTagCard = document.getElementById('gift-tag-card');
     const backRoomBtn = document.getElementById('back-room-btn');
 
+    function getPianoCameraPose() {
+      // Back up dynamically on narrower/portrait viewports so all 88 keys + sheet music fit cleanly in frame
+      const aspect = window.innerWidth / Math.max(1, window.innerHeight);
+      const extraDist = aspect < 1.0 ? Math.min(1.35, (1.0 - aspect) * 2.15) : 0.18;
+
+      // Piano is at (-2.15, 0, -1.15) rotated y = 0.58; local +Z points along (sin(0.58), 0, cos(0.58))
+      const sinP = Math.sin(0.58);
+      const cosP = Math.cos(0.58);
+      const keybedCenter = new THREE.Vector3(-2.15 + sinP * 0.62, 0.90, -1.15 + cosP * 0.62);
+
+      const distBack = 0.72 + extraDist;
+      const heightUp = 1.32 + extraDist * 0.52;
+
+      return {
+        pos: new THREE.Vector3(
+          keybedCenter.x + sinP * distBack,
+          heightUp,
+          keybedCenter.z + cosP * distBack
+        ),
+        look: new THREE.Vector3(
+          keybedCenter.x - sinP * 0.08,
+          0.91,
+          keybedCenter.z - cosP * 0.08
+        )
+      };
+    }
+
     function zoomToPianoInWorld() {
       state = 'PIANO_PLAY';
-      targetCamPos.copy(CAM_POSES.piano.pos);
-      targetLookAt.copy(CAM_POSES.piano.look);
+      const pose = getPianoCameraPose();
+      targetCamPos.copy(pose.pos);
+      targetLookAt.copy(pose.look);
       yawLook = 0; pitchLook = 0;
       giftTagCard.style.display = 'none';
       backRoomBtn.style.display = 'inline-block';
@@ -3089,6 +3117,11 @@
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
       renderer.setSize(window.innerWidth, window.innerHeight);
+      if (state === 'PIANO_PLAY') {
+        const pose = getPianoCameraPose();
+        targetCamPos.copy(pose.pos);
+        targetLookAt.copy(pose.look);
+      }
     });
 
     /* =========================================================================

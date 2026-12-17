@@ -416,21 +416,41 @@
         key: 'lodge',
         type: 'LODGE',
         slotIndex: 20,
-        address: 'Mont-Ours • Ski Resort',
-        title: 'GrizDen Lodge & ODR',
-        subtitle: 'Hay-Bale Frozen Lake Rink',
-        cta: 'PLAY ODR HOCKEY ▲',
+        address: 'Mont-Ours • Trailhead',
+        title: 'Snowmobiles to GrizDen Lodge',
+        subtitle: 'Ride Through Woods to Mont-Ours & ODR',
+        cta: 'PRESS ENTER TO RIDE ▲',
         file: ODR_GAME_URL,
-        triggerX: 132.5,
-        triggerZ: 18.0,
-        triggerRadius: 9.5,
-        spawnX: 124.5,
-        spawnZ: 13.5,
-        spawnYaw: Math.PI * 0.5, // Street level outside GrizDen Lodge facing back toward GrizDen Way
-        entryCamX: 134.0,
-        entryCamZ: 21.5,
-        entryLookX: 136.0,
-        entryLookZ: 26.0
+        triggerX: 91.8,
+        triggerZ: 14.5,
+        triggerRadius: 5.8,
+        spawnX: 87.2,
+        spawnZ: 11.8,
+        spawnYaw: Math.PI * 0.5, // Facing back toward GrizDen Way on return from ODR
+        entryCamX: 91.6,
+        entryCamZ: 13.8,
+        entryLookX: 256.0,
+        entryLookZ: 16.0
+      },
+      {
+        key: 'kodiaks',
+        type: 'STORE',
+        slotIndex: 21,
+        address: '00 GrizDen Way',
+        title: 'Kodiaks',
+        subtitle: 'Department Store',
+        cta: 'ENTER KODIAKS ▲',
+        file: 'kodiaks.html',
+        triggerX: -20.5,
+        triggerZ: 8.8,
+        triggerRadius: 6.4,
+        spawnX: -15.5,
+        spawnZ: 8.4,
+        spawnYaw: -Math.PI * 0.5, // Facing East straight down GrizDen Way on return
+        entryCamX: -22.2,
+        entryCamZ: 8.6,
+        entryLookX: -27.5,
+        entryLookZ: 8.6
       }
     ];
 
@@ -459,6 +479,7 @@
       // 3. Fallback to document.referrer filename
       const ref = (document.referrer || '').toLowerCase();
       if (ref.includes('/odr')) return 'lodge';
+      if (ref.includes('kodiaks')) return 'kodiaks';
       const match = ref.match(/room(\d+)\.html/);
       if (match) return 'room' + match[1];
       return null;
@@ -651,6 +672,54 @@
           o.start(now + i * 0.15);
           o.stop(now + i * 0.15 + 0.58);
         });
+      },
+
+      snowmobileStart() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        // 1. Starter crank pulses
+        [0, 0.14].forEach((off) => {
+          const o = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          o.type = 'sawtooth';
+          o.frequency.setValueAtTime(58, now + off);
+          o.frequency.linearRampToValueAtTime(84, now + off + 0.09);
+          g.gain.setValueAtTime(0.08, now + off);
+          g.gain.exponentialRampToValueAtTime(0.005, now + off + 0.11);
+          o.connect(g);
+          g.connect(this.ctx.destination);
+          o.start(now + off);
+          o.stop(now + off + 0.12);
+        });
+        // 2. 2-Stroke Snowmobile Ignition Catch, Throat Rev & Trail Acceleration
+        const eng = this.ctx.createOscillator();
+        const sub = this.ctx.createOscillator();
+        const filt = this.ctx.createBiquadFilter();
+        const eg = this.ctx.createGain();
+        eng.type = 'sawtooth';
+        sub.type = 'square';
+        eng.frequency.setValueAtTime(75, now + 0.28);
+        eng.frequency.exponentialRampToValueAtTime(215, now + 0.62);
+        eng.frequency.exponentialRampToValueAtTime(145, now + 0.82);
+        eng.frequency.exponentialRampToValueAtTime(290, now + 1.45);
+        sub.frequency.setValueAtTime(38, now + 0.28);
+        sub.frequency.exponentialRampToValueAtTime(108, now + 0.62);
+        sub.frequency.exponentialRampToValueAtTime(145, now + 1.45);
+        filt.type = 'lowpass';
+        filt.frequency.setValueAtTime(680, now + 0.28);
+        filt.frequency.linearRampToValueAtTime(1450, now + 1.35);
+        eg.gain.setValueAtTime(0.001, now + 0.28);
+        eg.gain.linearRampToValueAtTime(0.13, now + 0.42);
+        eg.gain.exponentialRampToValueAtTime(0.002, now + 1.55);
+        eng.connect(filt);
+        sub.connect(filt);
+        filt.connect(eg);
+        eg.connect(this.ctx.destination);
+        eng.start(now + 0.28);
+        sub.start(now + 0.28);
+        eng.stop(now + 1.58);
+        sub.stop(now + 1.58);
+        this.playNoiseBurst(now + 0.30, 1.15, 920, 'bandpass', 0.032, 1.1);
       }
     };
 
@@ -785,6 +854,26 @@
         for (let x = off; x < w; x += 32) g.fillRect(x, y, 2, 16);
       }
     }, 128, 128, 4, 2);
+
+    // Commercial 1990s Midwest Department Store Masonry Brick Texture for Kodiaks
+    const kodiaksBrickTex = makeN64Tex((g, w, h) => {
+      g.fillStyle = '#8a4b38';
+      g.fillRect(0, 0, w, h);
+      for (let y = 0; y < h; y += 8) {
+        const row = (y / 8) | 0;
+        const off = (row % 2) * 16;
+        for (let x = -16; x < w; x += 32) {
+          const v = (row * 5 + (x >> 4) * 11) % 4;
+          g.fillStyle = v === 0 ? '#783e2d' : (v === 1 ? '#995742' : '#8a4b38');
+          g.fillRect(x + off + 1, y + 1, 30, 6);
+        }
+        g.fillStyle = '#b5a898';
+        g.fillRect(0, y, w, 1);
+      }
+      // Subtle concrete belt course band
+      g.fillStyle = '#cfc5b4';
+      g.fillRect(0, h - 8, w, 8);
+    }, 128, 128, 10, 4);
 
     // Concrete Stadium Ribbed Bowl Raker & Seating Tier Texture
     const stadiumConcreteTex = makeN64Tex((g, w, h) => {
@@ -934,6 +1023,7 @@
         'R': { w: 4.8, s: [bar(0, 0, 1.15, 7.0), bar(1.0, 6.0, 3.0, 1.0), bar(1.0, 3.1, 3.0, 1.0), bar(3.65, 3.8, 1.1, 2.5), diag(2.1, 3.4, 4.4, 0.2, 1.1)] },
         'N': { w: 4.8, s: [bar(0, 0, 1.15, 7.0), bar(3.65, 0, 1.15, 7.0), diag(0.65, 6.4, 4.15, 0.6, 1.05)] },
         'I': { w: 3.4, s: [bar(1.15, 0, 1.1, 7.0), bar(0, 6.0, 3.4, 1.0), bar(0, 0, 3.4, 1.0)] },
+        'K': { w: 4.8, s: [bar(0, 0, 1.15, 7.0), diag(1.0, 3.3, 4.4, 6.8, 1.1), diag(1.0, 3.7, 4.5, 0.2, 1.1)] },
         'Z': { w: 4.6, s: [bar(0, 6.0, 4.6, 1.0), bar(0, 0, 4.6, 1.0), diag(0.55, 0.65, 4.05, 6.35, 1.05)] },
         'L': { w: 4.2, s: [bar(0, 0, 1.15, 7.0), bar(0.9, 0, 3.3, 1.05)] },
         'O': { w: 5.0, s: [bar(0, 0.8, 1.15, 5.4), bar(3.85, 0.8, 1.15, 5.4), bar(0.8, 6.0, 3.4, 1.0), bar(0.8, 0, 3.4, 1.0)] },
@@ -975,10 +1065,10 @@
     const container = document.getElementById('webgl-container');
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x0b1221);
-    // Extended winter night fog so Mont-Ours, the ski slope & chair lift are visible in the distance
-    scene.fog = new THREE.Fog(0x0b1221, 36, 195);
+    // Extended winter night fog so the 360° surrounding mountain ring, distant GrizDen Lodge & Mont-Ours read clearly
+    scene.fog = new THREE.Fog(0x0b1221, 52, 345);
 
-    const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 260);
+    const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 440);
     camera.rotation.order = 'YXZ';
     camera.position.set(0, PLAYER_EYE_Y, 5.45);
 
@@ -998,25 +1088,29 @@
     stadiumWashLight.position.set(4.5 * HOUSE_SPACING, 12.0, 28.0);
     scene.add(stadiumWashLight);
 
-    // Warm lodge & frozen-rink glow at the eastern Mont-Ours valley
-    const lodgeGlowLight = new THREE.PointLight(0xffc978, 1.25, 48);
-    lodgeGlowLight.position.set(134.0, 8.5, 19.5);
+    // Warm trailhead lantern light by the Snowmobile Lineup + distant Lodge & ODR valley glow
+    const trailheadLight = new THREE.PointLight(0xffcf82, 1.1, 26);
+    trailheadLight.position.set(93.8, 4.5, 15.2);
+    scene.add(trailheadLight);
+
+    const lodgeGlowLight = new THREE.PointLight(0xffc978, 1.45, 75);
+    lodgeGlowLight.position.set(248.0, 18.0, 18.5);
     scene.add(lodgeGlowLight);
 
     const activePorchLight = new THREE.PointLight(0xffcf78, 1.25, 18);
     activePorchLight.position.set(0, 3.2, 2.8);
     scene.add(activePorchLight);
 
-    // Expansive Snowy Ground Plane Spanning North Yards, Street, Stadium & Mountain Valley
+    // Expansive Snowy Ground Plane Spanning the Entire Surrounded Valley Floor
     const totalBlockWidth = 11.4 * HOUSE_SPACING;
     const centerBlockX = (9 * HOUSE_SPACING) / 2;
 
     const snowGround = new THREE.Mesh(
-      new THREE.PlaneGeometry(360, 220),
+      new THREE.PlaneGeometry(620, 480),
       new THREE.MeshLambertMaterial({ map: snowYardTex })
     );
     snowGround.rotation.x = -Math.PI / 2;
-    snowGround.position.set(95, 0, 30.0);
+    snowGround.position.set(95, 0, 25.0);
     scene.add(snowGround);
 
     // North Sidewalk (Houses 01-10)
@@ -1060,7 +1154,12 @@
     const plazaWalkers = [];
     const skiLiftChairs = [];
     const lodgeSmokePuffs = [];
+    let kodiaksCartAttendant = null;
     let radioSpeakerRing = null;
+    let leadSnowmobile = null;
+    let leadSledHeadlight = null;
+    let leadSledBeamCone = null;
+    let sledRideElapsed = 0;
 
     // Solid AABB Obstacle Colliders for 360° Free-Movement Sandbox
     const worldColliders = [];
@@ -1072,6 +1171,144 @@
     const picketMat = new THREE.MeshLambertMaterial({ color: 0xeae4d7 });
     const postWoodMat = new THREE.MeshLambertMaterial({ color: 0x4a2f1d });
     const brickChimneyMat = new THREE.MeshLambertMaterial({ color: 0x6e2d26 });
+    const sharedChromeMat = new THREE.MeshLambertMaterial({ color: 0xd8dfe8 });
+    const sharedPineMat = new THREE.MeshLambertMaterial({ color: 0x184730, flatShading: true });
+    const sharedDarkPineMat = new THREE.MeshLambertMaterial({ color: 0x123624, flatShading: true });
+
+    // Shared Snow-Dusted Alpine Pine Builder for Forest Wall & Backyard/Stadium Fillings
+    function createAlpinePine(scale = 1.0, dark = false) {
+      const tree = new THREE.Group();
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18 * scale, 0.28 * scale, 1.15 * scale, 6), postWoodMat);
+      trunk.position.y = 0.575 * scale;
+      tree.add(trunk);
+      const foliageMat = dark ? sharedDarkPineMat : sharedPineMat;
+      [
+        { r: 1.45, h: 1.6, y: 1.65 },
+        { r: 1.15, h: 1.45, y: 2.65 },
+        { r: 0.80, h: 1.25, y: 3.55 },
+        { r: 0.45, h: 0.95, y: 4.30 }
+      ].forEach(tier => {
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(tier.r * scale, tier.h * scale, 7), foliageMat);
+        cone.position.y = tier.y * scale;
+        const cap = new THREE.Mesh(new THREE.ConeGeometry(tier.r * 0.72 * scale, tier.h * 0.42 * scale, 7), snowCapMat);
+        cap.position.y = (tier.y + tier.h * 0.30) * scale;
+        tree.add(cone, cap);
+      });
+      return tree;
+    }
+
+    // Shared Detailed Multi-Polygon 1990s Vehicle Builder (Used in Stadium Lot A & Kodiaks Lot)
+    function buildDetailedTailgateVehicle(spec) {
+      const veh = new THREE.Group();
+      veh.position.set(spec.x, 0, spec.z);
+      if (spec.rotY) veh.rotation.y = spec.rotY;
+
+      const paintMat = new THREE.MeshLambertMaterial({ color: spec.color });
+      const trimBlackMat = new THREE.MeshLambertMaterial({ color: 0x191c22 });
+      const glassMat = new THREE.MeshLambertMaterial({ color: 0x203247 });
+      const tireMat = new THREE.MeshLambertMaterial({ color: 0x111216 });
+      const headlightMat = new THREE.MeshBasicMaterial({ color: 0xfff3c4 });
+      const taillightMat = new THREE.MeshBasicMaterial({ color: 0xd92929 });
+
+      [
+        [-0.78, 1.05], [0.78, 1.05],
+        [-0.78, -1.05], [0.78, -1.05]
+      ].forEach(([wx, wz]) => {
+        const tire = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.24, 10), tireMat);
+        tire.rotation.z = Math.PI / 2;
+        tire.position.set(wx, 0.34, wz);
+        const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.26, 8), sharedChromeMat);
+        rim.rotation.z = Math.PI / 2;
+        rim.position.set(wx, 0.34, wz);
+        veh.add(tire, rim);
+      });
+
+      const underBody = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.34, 3.45), paintMat);
+      underBody.position.set(0, 0.44, 0);
+      const frontBumper = new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.18, 0.20), sharedChromeMat);
+      frontBumper.position.set(0, 0.36, 1.76);
+      const rearBumper = new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.18, 0.20), sharedChromeMat);
+      rearBumper.position.set(0, 0.36, -1.76);
+      veh.add(underBody, frontBumper, rearBumper);
+
+      const hood = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.24, 1.15), paintMat);
+      hood.position.set(0, 0.68, 1.14);
+      const grille = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.22, 0.08), trimBlackMat);
+      grille.position.set(0, 0.62, 1.72);
+      const grilleTrim = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.26, 0.05), sharedChromeMat);
+      grilleTrim.position.set(0, 0.62, 1.70);
+      veh.add(hood, grille, grilleTrim);
+
+      [-0.58, 0.58].forEach(lx => {
+        const hl = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.14, 0.06), headlightMat);
+        hl.position.set(lx, 0.63, 1.72);
+        const tl = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.16, 0.06), taillightMat);
+        tl.position.set(lx, 0.64, -1.72);
+        veh.add(hl, tl);
+      });
+
+      [-0.86, 0.86].forEach(mx => {
+        const mirror = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.11, 0.12), trimBlackMat);
+        mirror.position.set(mx, 0.88, 0.56);
+        veh.add(mirror);
+      });
+
+      if (spec.type === 'PICKUP') {
+        const cab = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.56, 1.18), paintMat);
+        cab.position.set(0, 1.04, 0.12);
+        const windshield = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.42, 0.14), glassMat);
+        windshield.position.set(0, 1.02, 0.70);
+        windshield.rotation.x = -0.34;
+        const sideWin = new THREE.Mesh(new THREE.BoxGeometry(1.51, 0.38, 0.92), glassMat);
+        sideWin.position.set(0, 1.04, 0.12);
+        const cabSnow = new THREE.Mesh(new THREE.BoxGeometry(1.44, 0.05, 1.12), snowCapMat);
+        cabSnow.position.set(0, 1.34, 0.12);
+
+        const bedFloor = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.10, 1.25), trimBlackMat);
+        bedFloor.position.set(0, 0.62, -1.08);
+        [-0.72, 0.72].forEach(bx => {
+          const bedWall = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.34, 1.28), paintMat);
+          bedWall.position.set(bx, 0.76, -1.08);
+          veh.add(bedWall);
+        });
+        const openTailgate = new THREE.Mesh(new THREE.BoxGeometry(1.44, 0.08, 0.42), paintMat);
+        openTailgate.position.set(0, 0.58, -1.88);
+        veh.add(cab, windshield, sideWin, cabSnow, bedFloor, openTailgate);
+      } else if (spec.type === 'SEDAN') {
+        const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.44, 0.48, 1.48), paintMat);
+        cabin.position.set(0, 0.98, -0.08);
+        const trunkDeck = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.22, 0.88), paintMat);
+        trunkDeck.position.set(0, 0.66, -1.26);
+        const windshield = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.38, 0.14), glassMat);
+        windshield.position.set(0, 0.96, 0.66);
+        windshield.rotation.x = -0.40;
+        const rearGlass = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.36, 0.14), glassMat);
+        rearGlass.position.set(0, 0.95, -0.82);
+        rearGlass.rotation.x = 0.42;
+        const sideGlass = new THREE.Mesh(new THREE.BoxGeometry(1.47, 0.32, 1.24), glassMat);
+        sideGlass.position.set(0, 0.98, -0.08);
+        const roofSnow = new THREE.Mesh(new THREE.BoxGeometry(1.34, 0.05, 1.32), snowCapMat);
+        roofSnow.position.set(0, 1.24, -0.08);
+        veh.add(cabin, trunkDeck, windshield, rearGlass, sideGlass, roofSnow);
+      } else {
+        const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.46, 0.54, 2.22), paintMat);
+        cabin.position.set(0, 1.02, -0.46);
+        const windshield = new THREE.Mesh(new THREE.BoxGeometry(1.34, 0.42, 0.16), glassMat);
+        windshield.position.set(0, 1.00, 0.64);
+        windshield.rotation.x = -0.36;
+        const sideGlass = new THREE.Mesh(new THREE.BoxGeometry(1.49, 0.36, 1.92), glassMat);
+        sideGlass.position.set(0, 1.02, -0.48);
+        const roofRackL = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.07, 1.85), trimBlackMat);
+        roofRackL.position.set(-0.56, 1.32, -0.48);
+        const roofRackR = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.07, 1.85), trimBlackMat);
+        roofRackR.position.set(0.56, 1.32, -0.48);
+        const roofSnow = new THREE.Mesh(new THREE.BoxGeometry(1.38, 0.05, 2.08), snowCapMat);
+        roofSnow.position.set(0, 1.31, -0.46);
+        veh.add(cabin, windshield, sideGlass, roofRackL, roofRackR, roofSnow);
+      }
+
+      return veh;
+    }
 
     // Low-Poly 3D Grizzlies Fan Builder (Bright Orange #ff6219 & Dark Charcoal #22252b Palette)
     function createPolygonGrizFan(opts = {}) {
@@ -1238,69 +1475,72 @@
         lotGroup.add(pane);
       });
 
-      const bulbPalette = [0xff4d4d, 0x4dff79, 0x4db8ff, 0xffe04d];
-      for (let b = -2.4; b <= 2.4; b += 0.48) {
-        const bulb = new THREE.Mesh(
-          new THREE.SphereGeometry(0.055, 6, 5),
-          new THREE.MeshBasicMaterial({ color: bulbPalette[Math.abs(Math.round(b * 3)) % bulbPalette.length] })
-        );
-        bulb.position.set(b, 3.06, -0.26);
-        bulb.userData.phase = b * 1.4 + slotIdx;
-        lotGroup.add(bulb);
-        roofBulbs.push(bulb);
-      }
-
-      const frontWalk = new THREE.Mesh(
-        new THREE.PlaneGeometry(1.15, 3.1),
-        new THREE.MeshLambertMaterial({ map: sidewalkTex })
-      );
-      frontWalk.rotation.x = -Math.PI / 2;
-      frontWalk.position.set(0, 0.015, 2.35);
-      lotGroup.add(frontWalk);
-
-      [-1.05, 1.05].forEach(gx => {
-        const gatePost = new THREE.Mesh(new THREE.BoxGeometry(0.20, 1.05, 0.20), picketMat);
-        gatePost.position.set(gx, 0.525, 3.55);
-        lotGroup.add(gatePost);
-
-        const postCap = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), picketMat);
-        postCap.position.set(gx, 1.08, 3.55);
-        lotGroup.add(postCap);
-      });
-
+      // Left & Right Front Picket Fence Sections
       [-2.35, 2.35].forEach(fx => {
-        const rail = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.08, 0.06), picketMat);
-        rail.position.set(fx, 0.72, 3.55);
-        lotGroup.add(rail);
+        const railTop = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.08, 0.06), picketMat);
+        railTop.position.set(fx, 0.72, 3.55);
+        const railBot = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.08, 0.06), picketMat);
+        railBot.position.set(fx, 0.24, 3.55);
+        lotGroup.add(railTop, railBot);
         for (let p = -1.0; p <= 1.0; p += 0.33) {
-          const picket = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.85, 0.05), picketMat);
-          picket.position.set(fx + p, 0.425, 3.55);
+          const picket = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.88, 0.05), picketMat);
+          picket.position.set(fx + p, 0.44, 3.55);
           lotGroup.add(picket);
         }
       });
 
-      // Full Side-Yard & Between-House Fences Closing Off Every Backyard
-      const yardFenceMat = new THREE.MeshLambertMaterial({ color: 0x6e5842 });
-      [-4.75, 4.75].forEach(sx => {
-        // Connect front picket line across gap to neighbor fence
-        const gapFrontFence = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.92, 0.08), picketMat);
-        gapFrontFence.position.set(sx > 0 ? 4.08 : -4.08, 0.46, 3.55);
-        lotGroup.add(gapFrontFence);
+      // Helper to build Matching White Picket Fence Runs Along X or Z for All Yard Fencing
+      function addWhitePicketRun(x1, z1, x2, z2) {
+        const dx = x2 - x1;
+        const dz = z2 - z1;
+        const len = Math.hypot(dx, dz);
+        const angle = Math.atan2(dx, dz); // 0 = along Z, PI/2 = along X
+        const runGrp = new THREE.Group();
+        runGrp.position.set((x1 + x2) * 0.5, 0, (z1 + z2) * 0.5);
+        runGrp.rotation.y = angle;
 
-        // Tall Side Privacy Fence running from front yard back behind the house
-        const sideFence = new THREE.Mesh(new THREE.BoxGeometry(0.10, 1.55, 8.2), yardFenceMat);
-        sideFence.position.set(sx, 0.775, -0.55);
-        const sideFenceSnow = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.06, 8.22), snowCapMat);
-        sideFenceSnow.position.set(sx, 1.57, -0.55);
-        lotGroup.add(sideFence, sideFenceSnow);
+        const rTop = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.08, len), picketMat);
+        rTop.position.y = 0.72;
+        const rBot = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.08, len), picketMat);
+        rBot.position.y = 0.24;
+        runGrp.add(rTop, rBot);
+
+        const count = Math.max(2, Math.floor(len / 0.33));
+        const step = len / count;
+        for (let i = 0; i <= count; i++) {
+          const pz = -len * 0.5 + i * step;
+          const picket = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.88, 0.10), picketMat);
+          picket.position.set(0, 0.44, pz);
+          runGrp.add(picket);
+        }
+        lotGroup.add(runGrp);
+      }
+
+      // Matching White Picket Fencing Connecting Front Gaps, Side Yards & Backyard Blockers
+      // 1. Front gap picket runs connecting outer front fence to lot boundary posts
+      addWhitePicketRun(-4.75, 3.55, -3.55, 3.55);
+      addWhitePicketRun(3.55, 3.55, 4.75, 3.55);
+
+      // 2. Corner white picket posts with spherical caps at lot boundaries
+      [[-4.75, 3.55], [4.75, 3.55], [-4.75, -4.55], [4.75, -4.55]].forEach(([px, pz]) => {
+        const cPost = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.02, 0.18), picketMat);
+        cPost.position.set(px, 0.51, pz);
+        const cCap = new THREE.Mesh(new THREE.SphereGeometry(0.11, 7, 6), picketMat);
+        cCap.position.set(px, 1.05, pz);
+        lotGroup.add(cPost, cCap);
       });
 
-      // Side-Yard Gate Panels Connecting House Side Walls to Side Fences (Blocks Backyard Entry)
-      [-3.68, 3.68].forEach(bx => {
-        const backyardBlocker = new THREE.Mesh(new THREE.BoxGeometry(2.25, 1.52, 0.10), yardFenceMat);
-        backyardBlocker.position.set(bx, 0.76, -0.35);
-        lotGroup.add(backyardBlocker);
-      });
+      // 3. Side-yard white picket fences (avoiding duplicate overlapping fence on shared interior lot lines)
+      if (slotIdx === 0) {
+        addWhitePicketRun(-4.75, 3.55, -4.75, -4.55);
+      }
+      addWhitePicketRun(4.75, 3.55, 4.75, -4.55);
+
+      // 4. Side-yard white picket gate/blocker runs connecting house walls to side picket fences (no backyard access)
+      addWhitePicketRun(-4.75, -0.35, -2.60, -0.35);
+      addWhitePicketRun(2.60, -0.35, 4.75, -0.35);
+      // Rear white picket fence line closing off the back of every lot visually
+      addWhitePicketRun(-4.75, -4.55, 4.75, -4.55);
 
       // Register Colliders for House Body & Side Yards (Front Walkway Stays Open up to Porch)
       addCollider(lotX - 4.75, lotX + 4.75, -4.5, -0.15);
@@ -2280,111 +2520,7 @@
       tarmac.position.set(0, 0.016, 0);
       lotGrp.add(tarmac);
 
-      const chromeMat = new THREE.MeshLambertMaterial({ color: 0xd8dfe8 });
-
-      // Detailed Multi-Polygon 1990s Tailgate Vehicles (Bumpers, Grille, Headlights, Wheel Arches, Tires, Rims & Truck Beds)
-      function buildDetailedTailgateVehicle(spec) {
-        const veh = new THREE.Group();
-        veh.position.set(spec.x, 0, spec.z);
-        if (spec.rotY) veh.rotation.y = spec.rotY;
-
-        const paintMat = new THREE.MeshLambertMaterial({ color: spec.color });
-        const trimBlackMat = new THREE.MeshLambertMaterial({ color: 0x191c22 });
-        const glassMat = new THREE.MeshLambertMaterial({ color: 0x203247 });
-        const tireMat = new THREE.MeshLambertMaterial({ color: 0x111216 });
-        const headlightMat = new THREE.MeshBasicMaterial({ color: 0xfff3c4 });
-        const taillightMat = new THREE.MeshBasicMaterial({ color: 0xd92929 });
-
-        // 4 Sculpted Polygon Wheels with Chrome Rims
-        [
-          [-0.78, 1.05], [0.78, 1.05],
-          [-0.78, -1.05], [0.78, -1.05]
-        ].forEach(([wx, wz]) => {
-          const tire = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.24, 10), tireMat);
-          tire.rotation.z = Math.PI / 2;
-          tire.position.set(wx, 0.34, wz);
-          const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.26, 8), chromeMat);
-          rim.rotation.z = Math.PI / 2;
-          rim.position.set(wx, 0.34, wz);
-          veh.add(tire, rim);
-        });
-
-        // Lower Rocker Chassis & Front/Rear Chrome Bumpers
-        const underBody = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.34, 3.45), paintMat);
-        underBody.position.set(0, 0.44, 0);
-        const frontBumper = new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.18, 0.20), chromeMat);
-        frontBumper.position.set(0, 0.36, 1.76);
-        const rearBumper = new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.18, 0.20), chromeMat);
-        rearBumper.position.set(0, 0.36, -1.76);
-        veh.add(underBody, frontBumper, rearBumper);
-
-        // Front Sloped Hood, Radiator Grille & Headlight Lenses
-        const hood = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.24, 1.15), paintMat);
-        hood.position.set(0, 0.68, 1.14);
-        const grille = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.22, 0.08), trimBlackMat);
-        grille.position.set(0, 0.62, 1.72);
-        const grilleTrim = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.26, 0.05), chromeMat);
-        grilleTrim.position.set(0, 0.62, 1.70);
-        veh.add(hood, grille, grilleTrim);
-
-        [-0.58, 0.58].forEach(lx => {
-          const hl = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.14, 0.06), headlightMat);
-          hl.position.set(lx, 0.63, 1.72);
-          const tl = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.16, 0.06), taillightMat);
-          tl.position.set(lx, 0.64, -1.72);
-          veh.add(hl, tl);
-        });
-
-        // Side Mirrors
-        [-0.86, 0.86].forEach(mx => {
-          const mirror = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.11, 0.12), trimBlackMat);
-          mirror.position.set(mx, 0.88, 0.56);
-          veh.add(mirror);
-        });
-
-        if (spec.type === 'PICKUP') {
-          // 1990s Extended-Cab Pickup Truck with Open Tailgate & Bed Cargo
-          const cab = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.56, 1.18), paintMat);
-          cab.position.set(0, 1.04, 0.12);
-          const windshield = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.42, 0.14), glassMat);
-          windshield.position.set(0, 1.02, 0.70);
-          windshield.rotation.x = -0.34;
-          const sideWin = new THREE.Mesh(new THREE.BoxGeometry(1.51, 0.38, 0.92), glassMat);
-          sideWin.position.set(0, 1.04, 0.12);
-          const cabSnow = new THREE.Mesh(new THREE.BoxGeometry(1.44, 0.05, 1.12), snowCapMat);
-          cabSnow.position.set(0, 1.34, 0.12);
-
-          // Open Pickup Bed Walls & Folded-Down Tailgate
-          const bedFloor = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.10, 1.25), trimBlackMat);
-          bedFloor.position.set(0, 0.62, -1.08);
-          [-0.72, 0.72].forEach(bx => {
-            const bedWall = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.34, 1.28), paintMat);
-            bedWall.position.set(bx, 0.76, -1.08);
-            veh.add(bedWall);
-          });
-          const openTailgate = new THREE.Mesh(new THREE.BoxGeometry(1.44, 0.08, 0.42), paintMat);
-          openTailgate.position.set(0, 0.58, -1.88);
-          veh.add(cab, windshield, sideWin, cabSnow, bedFloor, openTailgate);
-        } else {
-          // 1990s Family Tailgate SUV / Station Wagon with Roof Rack & Snow Cap
-          const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.46, 0.54, 2.22), paintMat);
-          cabin.position.set(0, 1.02, -0.46);
-          const windshield = new THREE.Mesh(new THREE.BoxGeometry(1.34, 0.42, 0.16), glassMat);
-          windshield.position.set(0, 1.00, 0.64);
-          windshield.rotation.x = -0.36;
-          const sideGlass = new THREE.Mesh(new THREE.BoxGeometry(1.49, 0.36, 1.92), glassMat);
-          sideGlass.position.set(0, 1.02, -0.48);
-          const roofRackL = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.07, 1.85), trimBlackMat);
-          roofRackL.position.set(-0.56, 1.32, -0.48);
-          const roofRackR = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.07, 1.85), trimBlackMat);
-          roofRackR.position.set(0.56, 1.32, -0.48);
-          const roofSnow = new THREE.Mesh(new THREE.BoxGeometry(1.38, 0.05, 2.08), snowCapMat);
-          roofSnow.position.set(0, 1.31, -0.46);
-          veh.add(cabin, windshield, sideGlass, roofRackL, roofRackR, roofSnow);
-        }
-
-        return veh;
-      }
+      const chromeMat = sharedChromeMat;
 
       const vehicleSpecs = [
         { x: -6.4, z: -2.0, color: 0x8f2d28, type: 'PICKUP', rotY: 0.04 },
@@ -2645,96 +2781,66 @@
 
     /* =========================================================================
        7B. EAST OF 10 GRIZDEN WAY & LEFT OF THE ASHBURN:
-           LONG WOODED MOUNTAIN ROAD -> GRIZDEN LODGE, HAY-BALE FROZEN LAKE ODR
-           & BACKGROUND MONT-OURS SKI RESORT WITH VISIBLE SKI SLOPE & CHAIR LIFT
+           FULL BLOCKING FOREST WALL + SNOWMOBILE TRAILHEAD -> SMALL VISIBLE
+           GRIZDEN LODGE ON MONT-OURS SKI LIFT & 360° MOUNTAIN RING
        ========================================================================= */
     {
-      const pineNeedleMat = new THREE.MeshLambertMaterial({ color: 0x184730, flatShading: true });
-      const darkPineMat = new THREE.MeshLambertMaterial({ color: 0x123624, flatShading: true });
       const logWallMat = new THREE.MeshLambertMaterial({ color: 0x6b4226 });
       const darkLogMat = new THREE.MeshLambertMaterial({ color: 0x452815 });
       const lodgeStoneMat = new THREE.MeshLambertMaterial({ color: 0x6b6f75, flatShading: true });
       const lodgeRoofMat = new THREE.MeshLambertMaterial({ color: 0x262b33 });
-      const warmWindowMat = new THREE.MeshBasicMaterial({ color: 0xffd078 });
+      const warmWindowMat = new THREE.MeshBasicMaterial({ color: 0xffd682 });
       const mountainRockMat = new THREE.MeshLambertMaterial({ color: 0x364152, flatShading: true });
       const mountainMidMat = new THREE.MeshLambertMaterial({ color: 0x2a3342, flatShading: true });
+      const mountainFarMat = new THREE.MeshLambertMaterial({ color: 0x212938, flatShading: true });
       const mountainSnowMat = new THREE.MeshLambertMaterial({ color: 0xe6effa, flatShading: true });
       const hayBaleMat = new THREE.MeshLambertMaterial({ color: 0xc9a042 });
       const iceSurfaceMat = new THREE.MeshLambertMaterial({ color: 0xbeddf2 });
       const ironTowerMat = new THREE.MeshLambertMaterial({ color: 0x222730 });
       const liftChairMat = new THREE.MeshLambertMaterial({ color: 0xc4551d });
 
-      function createAlpinePine(scale = 1.0, dark = false) {
-        const tree = new THREE.Group();
-        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18 * scale, 0.28 * scale, 1.15 * scale, 6), postWoodMat);
-        trunk.position.y = 0.575 * scale;
-        tree.add(trunk);
-        const foliageMat = dark ? darkPineMat : pineNeedleMat;
-        [
-          { r: 1.45, h: 1.6, y: 1.65 },
-          { r: 1.15, h: 1.45, y: 2.65 },
-          { r: 0.80, h: 1.25, y: 3.55 },
-          { r: 0.45, h: 0.95, y: 4.30 }
-        ].forEach(tier => {
-          const cone = new THREE.Mesh(new THREE.ConeGeometry(tier.r * scale, tier.h * scale, 7), foliageMat);
-          cone.position.y = tier.y * scale;
-          const cap = new THREE.Mesh(new THREE.ConeGeometry(tier.r * 0.72 * scale, tier.h * 0.42 * scale, 7), snowCapMat);
-          cap.position.y = (tier.y + tier.h * 0.30) * scale;
-          tree.add(cone, cap);
-        });
-        return tree;
-      }
+      // 1. SNOWMOBILE TRAILHEAD SIGN & FULL BLOCKING FOREST WALL (No Open Forest Path)
+      const clearingSignPost = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.3, 0.16), postWoodMat);
+      clearingSignPost.position.set(88.4, 1.15, 11.6);
+      const clearingSignTex = makeBannerTexture('#3b2416', '#f6c65b', 'MONT-OURS TRAIL', 'SNOWMOBILES ONLY ->', 40, 20);
+      const clearingSignFace = new THREE.Mesh(new THREE.BoxGeometry(2.45, 0.86, 0.10), new THREE.MeshBasicMaterial({ map: clearingSignTex }));
+      clearingSignFace.position.set(88.4, 2.35, 11.6);
+      clearingSignFace.rotation.y = -Math.PI * 0.5;
+      scene.add(clearingSignPost, clearingSignFace);
 
-      // 1. LONG WINDING WOODED MOUNTAIN ROAD (From East End of GrizDen Way x=92 -> GrizDen Lodge x=132)
-      const mountainRoadSegs = [
-        { x: 100.5, z: 8.6,  len: 17.5, rotY: -0.08 },
-        { x: 115.5, z: 10.6, len: 16.5, rotY: -0.16 },
-        { x: 127.0, z: 13.0, len: 11.5, rotY: -0.14 }
-      ];
-      mountainRoadSegs.forEach(seg => {
-        const roadPad = new THREE.Mesh(
-          new THREE.PlaneGeometry(seg.len, 5.2),
-          new THREE.MeshLambertMaterial({ map: roadTex })
-        );
-        roadPad.rotation.x = -Math.PI / 2;
-        roadPad.rotation.z = seg.rotY;
-        roadPad.position.set(seg.x, 0.011, seg.z);
-        scene.add(roadPad);
-      });
-
-      // Rustic Wood Road Sign at the Mouth of the Woods ("MONT-OURS • GRIZDEN LODGE & ODR ->")
-      const trailSignPost = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.3, 0.16), postWoodMat);
-      trailSignPost.position.set(93.8, 1.15, 12.2);
-      const trailSignTex = makeBannerTexture('#3b2416', '#f6c65b', 'GRIZDEN LODGE', 'MONT-OURS & ODR RINK ->', 42, 20);
-      const trailSignFace = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.85, 0.10), new THREE.MeshBasicMaterial({ map: trailSignTex }));
-      trailSignFace.position.set(93.8, 2.35, 12.2);
-      trailSignFace.rotation.y = -Math.PI * 0.5;
-      scene.add(trailSignPost, trailSignFace);
-
-      // Dense Pine Forest Flanking Both Sides of the Wooded Road
-      for (let i = 0; i < 16; i++) {
-        const rx = 94.5 + i * 2.4;
-        const roadCenterZ = 8.4 + Math.max(0, (rx - 94) * 0.13);
-        // North woods (dense corridor left of road)
-        const tNorth1 = createAlpinePine(1.0 + (i % 3) * 0.28, i % 2 === 0);
-        tNorth1.position.set(rx + (i % 2) * 0.9, 0, roadCenterZ - 5.2 - (i % 3) * 1.4);
-        const tNorth2 = createAlpinePine(1.25 + (i % 2) * 0.35, i % 2 !== 0);
-        tNorth2.position.set(rx - 0.6, 0, roadCenterZ - 10.5 - (i % 4) * 1.8);
-        scene.add(tNorth1, tNorth2);
-
-        // South woods (right of road, opening up as we reach the ODR rink)
-        if (rx < 123) {
-          const tSouth1 = createAlpinePine(1.05 + (i % 3) * 0.25, i % 2 !== 0);
-          tSouth1.position.set(rx + 0.5, 0, roadCenterZ + 5.6 + (i % 3) * 1.5);
-          const tSouth2 = createAlpinePine(1.3 + (i % 2) * 0.3, i % 2 === 0);
-          tSouth2.position.set(rx - 0.8, 0, roadCenterZ + 11.4 + (i % 3) * 2.0);
-          scene.add(tSouth1, tSouth2);
+      // Dense, Continuous Pine Forest Blocking the Entire Way East Behind the Snowmobiles (x = 95.5 -> 225)
+      for (let rowX = 95.8; rowX <= 218.0; rowX += 4.6) {
+        const rowIdx = Math.round(rowX);
+        // Staggered Z trees spanning completely across the valley (-22 to +38) with NO road cut-out
+        for (let colZ = -20.0; colZ <= 36.0; colZ += 3.8) {
+          const jitterX = Math.sin(rowIdx * 1.7 + colZ * 0.9) * 1.35;
+          const jitterZ = Math.cos(rowIdx * 0.8 + colZ * 1.4) * 1.25;
+          // Keep high trees shorter along the central sightline corridor (z = 8..20) far downrange so distant Mont-Ours & Lodge tower clearly over the treetops!
+          const inSightCorridor = (colZ >= 7.0 && colZ <= 21.0);
+          const scale = inSightCorridor
+            ? (rowX < 118 ? 0.92 + ((rowIdx + Math.abs(colZ)) % 3) * 0.16 : 0.85 + (rowIdx % 2) * 0.22)
+            : (1.15 + ((rowIdx + Math.abs(colZ)) % 3) * 0.28);
+          const tree = createAlpinePine(scale, (rowIdx + Math.round(colZ)) % 2 === 0);
+          tree.position.set(rowX + jitterX, 0, colZ + jitterZ);
+          scene.add(tree);
         }
       }
+      // Flanking trees framing the trailhead pocket north and south of x = 90..95
+      [
+        [90.5, 2.2, 1.15], [93.4, 3.4, 1.25], [91.2, -2.5, 1.35],
+        [90.8, 21.2, 1.18], [93.8, 20.6, 1.28], [92.2, 25.0, 1.40]
+      ].forEach(([tx, tz, ts], idx) => {
+        const t = createAlpinePine(ts, idx % 2 === 0);
+        t.position.set(tx, 0, tz);
+        scene.add(t);
+      });
 
-      // Warm Timber Lantern Posts Along the Wooded Road
-      [99, 108, 117, 125].forEach((lx, idx) => {
-        const lz = 8.4 + (lx - 94) * 0.13 + (idx % 2 === 0 ? -3.1 : 3.1);
+      // Full Blocking Collider Wall at the Timberline Behind the Snowmobiles
+      addCollider(95.0, 230.0, -40.0, 50.0);
+
+      // Warm Timber Lantern Posts at the Trailhead Edge
+      [89.6, 94.0].forEach((lx, idx) => {
+        const lz = idx === 0 ? 9.8 : 18.4;
         const lPost = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.7, 0.14), darkLogMat);
         lPost.position.set(lx, 1.35, lz);
         const lBulb = new THREE.Mesh(new THREE.SphereGeometry(0.20, 7, 7), new THREE.MeshBasicMaterial({ color: 0xffe296 }));
@@ -2742,302 +2848,779 @@
         scene.add(lPost, lBulb);
       });
 
-      // 2. CLASSIC ROCKY MOUNTAIN SKI LODGE ("GRIZDEN LODGE") AT (x = 138, z = 11.5)
-      const lodgeGrp = new THREE.Group();
-      lodgeGrp.position.set(138.0, 0, 11.5);
-      lodgeGrp.rotation.y = -Math.PI / 2; // Facing West toward GrizDen Way & incoming wooded road
-      scene.add(lodgeGrp);
+      // 2. INTERACTIVE LINE OF SNOWMOBILES AT THE FOREST EDGE (x = 92.2, z = 14.2)
+      function buildPolygonSnowmobile(bodyHex, accentHex, isLead = false) {
+        const sled = new THREE.Group();
+        const bodyMat = new THREE.MeshLambertMaterial({ color: bodyHex });
+        const accentMat = new THREE.MeshLambertMaterial({ color: accentHex });
+        const blackRubberMat = new THREE.MeshLambertMaterial({ color: 0x16191f });
+        const metalSkiMat = new THREE.MeshLambertMaterial({ color: 0x76808f });
+        const windshieldMat = new THREE.MeshLambertMaterial({ color: 0x1d2d40, transparent: true, opacity: 0.82 });
 
-      // River-Stone Base Foundation & Heavy Timber Log Cabin Main Hall
-      const stoneBase = new THREE.Mesh(new THREE.BoxGeometry(11.6, 1.1, 8.2), lodgeStoneMat);
-      stoneBase.position.set(0, 0.55, 0);
-      const logBody = new THREE.Mesh(new THREE.BoxGeometry(11.2, 4.4, 7.8), logWallMat);
-      logBody.position.set(0, 3.2, 0);
-      lodgeGrp.add(stoneBase, logBody);
+        const trackBelt = new THREE.Mesh(new THREE.BoxGeometry(1.38, 0.28, 0.48), blackRubberMat);
+        trackBelt.position.set(-0.42, 0.16, 0);
+        const tunnelDeck = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.16, 0.56), metalSkiMat);
+        tunnelDeck.position.set(-0.36, 0.36, 0);
+        const rearFlap = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.24, 0.46), blackRubberMat);
+        rearFlap.position.set(-1.14, 0.22, 0);
+        sled.add(trackBelt, tunnelDeck, rearFlap);
 
-      // Horizontal Log Accent Ribs Along Facade
-      for (let ly = 1.35; ly <= 5.0; ly += 0.55) {
-        const logRib = new THREE.Mesh(new THREE.BoxGeometry(11.45, 0.22, 8.05), darkLogMat);
-        logRib.position.set(0, ly, 0);
-        lodgeGrp.add(logRib);
+        [-0.38, 0.38].forEach(sz => {
+          const skiBlade = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.05, 0.15), blackRubberMat);
+          skiBlade.position.set(0.86, 0.04, sz);
+          const skiTip = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.05, 0.15), blackRubberMat);
+          skiTip.position.set(1.42, 0.12, sz);
+          skiTip.rotation.z = 0.52;
+          const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.38, 6), metalSkiMat);
+          strut.position.set(0.72, 0.22, sz);
+          strut.rotation.z = 0.24;
+          sled.add(skiBlade, skiTip, strut);
+        });
+
+        const cowlingMain = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.42, 0.68), bodyMat);
+        cowlingMain.position.set(0.52, 0.52, 0);
+        cowlingMain.rotation.z = -0.14;
+        const noseCone = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.26, 0.58), accentMat);
+        noseCone.position.set(1.06, 0.40, 0);
+        noseCone.rotation.z = -0.26;
+        const sideStripe = new THREE.Mesh(new THREE.BoxGeometry(1.04, 0.10, 0.70), accentMat);
+        sideStripe.position.set(0.46, 0.50, 0);
+        sideStripe.rotation.z = -0.14;
+        sled.add(cowlingMain, noseCone, sideStripe);
+
+        const windshield = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.34, 0.56), windshieldMat);
+        windshield.position.set(0.36, 0.84, 0);
+        windshield.rotation.z = 0.55;
+        sled.add(windshield);
+
+        const hlMat = new THREE.MeshBasicMaterial({ color: isLead ? 0xfff3c4 : 0xc9bfa8 });
+        const headlight = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.14, 0.28), hlMat);
+        headlight.position.set(0.98, 0.58, 0);
+        sled.add(headlight);
+
+        const seatPad = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.26, 0.50), blackRubberMat);
+        seatPad.position.set(-0.34, 0.56, 0);
+        const taillight = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.09, 0.24), new THREE.MeshBasicMaterial({ color: 0xd92626 }));
+        taillight.position.set(-0.88, 0.58, 0);
+        sled.add(seatPad, taillight);
+
+        const handlebarGrp = new THREE.Group();
+        handlebarGrp.position.set(0.20, 0.78, 0);
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.32, 6), metalSkiMat);
+        stem.rotation.z = 0.35;
+        stem.position.set(0.05, -0.10, 0);
+        const crossBar = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.68, 6), metalSkiMat);
+        crossBar.rotation.x = Math.PI / 2;
+        [-0.32, 0.32].forEach(gz => {
+          const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 0.14, 6), blackRubberMat);
+          grip.rotation.x = Math.PI / 2;
+          grip.position.set(-0.03, 0, gz);
+          handlebarGrp.add(grip);
+        });
+        handlebarGrp.add(stem, crossBar);
+        sled.add(handlebarGrp);
+
+        sled.userData = { handlebarGrp, cowlingMain, headlight };
+        return sled;
       }
 
-      // Steep Snow-Capped Rocky Mountain A-Frame Chalet Roof
-      const chaletRoof = new THREE.Mesh(new THREE.ConeGeometry(8.6, 4.4, 4), lodgeRoofMat);
+      const sledStagingGrp = new THREE.Group();
+      sledStagingGrp.position.set(92.2, 0, 14.2);
+      scene.add(sledStagingGrp);
+
+      const sledConfigs = [
+        { x: -0.45, z: -1.35, rotY: -0.06, body: 0xff6219, accent: 0x20242c, isLead: true },
+        { x: -0.20, z: -0.05, rotY: -0.12, body: 0x12AEA2, accent: 0x1b222c, isLead: false },
+        { x:  0.05, z:  1.25, rotY: -0.05, body: 0xb8292f, accent: 0xf6c65b, isLead: false },
+        { x:  0.30, z:  2.55, rotY: -0.10, body: 0x263b5e, accent: 0xff6219, isLead: false }
+      ];
+
+      sledConfigs.forEach(cfg => {
+        const sled = buildPolygonSnowmobile(cfg.body, cfg.accent, cfg.isLead);
+        sled.position.set(cfg.x, 0, cfg.z);
+        sled.rotation.y = cfg.rotY;
+        sledStagingGrp.add(sled);
+
+        if (cfg.isLead) {
+          leadSnowmobile = sled;
+          leadSledHeadlight = new THREE.PointLight(0xfff1ba, 0.0, 28);
+          leadSledHeadlight.position.set(1.3, 0.75, 0);
+          sled.add(leadSledHeadlight);
+
+          const beamGeo = new THREE.ConeGeometry(1.65, 8.5, 12, 1, true);
+          const beamMat = new THREE.MeshBasicMaterial({
+            color: 0xfff3c4,
+            transparent: true,
+            opacity: 0.0,
+            side: THREE.DoubleSide,
+            depthWrite: false
+          });
+          leadSledBeamCone = new THREE.Mesh(beamGeo, beamMat);
+          leadSledBeamCone.rotation.z = Math.PI / 2;
+          leadSledBeamCone.position.set(5.2, 0.48, 0);
+          sled.add(leadSledBeamCone);
+        }
+      });
+
+      const sledLineHit = new THREE.Mesh(
+        new THREE.BoxGeometry(4.2, 2.4, 5.8),
+        new THREE.MeshBasicMaterial({ visible: false })
+      );
+      sledLineHit.position.set(0, 1.1, 0.6);
+      sledLineHit.userData = { venueKey: 'lodge' };
+      sledStagingGrp.add(sledLineHit);
+      interactiveTargets.push(sledLineHit);
+
+      addCollider(91.0, 94.0, 12.2, 17.6);
+
+      // 3. TALLEST FURTHEST BACKSET MOUNTAIN: MONT-OURS (WITH SKI SLOPE, CHAIR LIFT & SMALL VISIBLE GRIZDEN LODGE)
+      function addMountainPeak(x, z, radius, height, mat, snowRatio = 0.38) {
+        const peakGrp = new THREE.Group();
+        peakGrp.position.set(x, 0, z);
+        const rock = new THREE.Mesh(new THREE.ConeGeometry(radius, height, 7), mat);
+        rock.position.y = height * 0.5;
+        rock.rotation.y = (x * 0.13 + z * 0.07);
+        const capH = height * snowRatio;
+        const capR = radius * snowRatio * 1.03;
+        const snow = new THREE.Mesh(new THREE.ConeGeometry(capR, capH, 7), mountainSnowMat);
+        snow.position.y = height - capH * 0.48;
+        snow.rotation.y = rock.rotation.y;
+        peakGrp.add(rock, snow);
+        scene.add(peakGrp);
+        return peakGrp;
+      }
+
+      // Mont-Ours Hero Peak (Height 102m, commanding the East horizon above the dense forest treetops)
+      addMountainPeak(286.0, 15.0, 78.0, 102.0, mountainRockMat, 0.46);
+      addMountainPeak(268.0, -32.0, 52.0, 66.0, mountainMidMat, 0.38);
+      addMountainPeak(272.0, 64.0, 54.0, 68.0, mountainMidMat, 0.38);
+
+      // Snowy Alpine Bench Shelf Carved into Lower-Mid Mont-Ours so the Small Lodge & ODR Sit Clearly Above the Forest Canopy
+      const lodgeShelf = new THREE.Mesh(
+        new THREE.CylinderGeometry(16.0, 23.0, 8.0, 8),
+        mountainSnowMat
+      );
+      lodgeShelf.position.set(247.0, 21.0, 15.0);
+      scene.add(lodgeShelf);
+
+      // Small, Warmly Lit Classic Rocky Mountain Ski Lodge ("GRIZDEN LODGE") Perched Right by the Mont-Ours Ski Lift
+      const lodgeGrp = new THREE.Group();
+      lodgeGrp.position.set(244.5, 24.8, 17.5);
+      lodgeGrp.rotation.y = -Math.PI / 2; // Facing West toward GrizDen Way
+      lodgeGrp.scale.setScalar(0.46);
+      scene.add(lodgeGrp);
+
+      lodgeGlowLight.position.set(241.0, 28.5, 17.5);
+
+      const stoneBase = new THREE.Mesh(new THREE.BoxGeometry(11.6, 1.3, 8.2), lodgeStoneMat);
+      stoneBase.position.set(0, 0.65, 0);
+      const logBody = new THREE.Mesh(new THREE.BoxGeometry(11.2, 4.6, 7.8), logWallMat);
+      logBody.position.set(0, 3.4, 0);
+      lodgeGrp.add(stoneBase, logBody);
+
+      const chaletRoof = new THREE.Mesh(new THREE.ConeGeometry(8.8, 4.8, 4), lodgeRoofMat);
       chaletRoof.rotation.y = Math.PI / 4;
       chaletRoof.scale.set(1.12, 1.0, 0.82);
-      chaletRoof.position.set(0, 7.55, 0);
-      const chaletSnow = new THREE.Mesh(new THREE.ConeGeometry(8.7, 4.45, 4), snowCapMat);
+      chaletRoof.position.set(0, 7.9, 0);
+      const chaletSnow = new THREE.Mesh(new THREE.ConeGeometry(8.9, 4.85, 4), snowCapMat);
       chaletSnow.rotation.y = Math.PI / 4;
       chaletSnow.scale.set(1.12, 1.0, 0.82);
-      chaletSnow.position.set(0, 7.68, 0);
+      chaletSnow.position.set(0, 8.05, 0);
       lodgeGrp.add(chaletRoof, chaletSnow);
 
-      // Massive River-Stone Fireplace Chimney & Rising Hearth Smoke
-      const lodgeChimney = new THREE.Mesh(new THREE.BoxGeometry(1.65, 9.6, 1.65), lodgeStoneMat);
-      lodgeChimney.position.set(-4.6, 4.8, -1.8);
+      const lodgeChimney = new THREE.Mesh(new THREE.BoxGeometry(1.8, 10.2, 1.8), lodgeStoneMat);
+      lodgeChimney.position.set(-4.6, 5.1, -1.8);
       lodgeGrp.add(lodgeChimney);
 
-      const lodgeSmokeMat = new THREE.MeshBasicMaterial({ color: 0xe2ebf5, transparent: true, opacity: 0.42 });
+      const lodgeSmokeMat = new THREE.MeshBasicMaterial({ color: 0xeaf2fc, transparent: true, opacity: 0.55 });
       for (let sp = 0; sp < 4; sp++) {
-        const puff = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.55, 0.65), lodgeSmokeMat);
-        puff.position.set(-4.6, 10.0 + sp * 1.15, -1.8);
-        puff.userData = { baseX: -4.6, baseZ: -1.8, minY: 9.8, maxY: 14.8, offset: sp * 0.9 };
+        const puff = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.85, 0.95), lodgeSmokeMat);
+        puff.position.set(-4.6, 10.6 + sp * 1.45, -1.8);
+        puff.userData = { baseX: -4.6, baseZ: -1.8, minY: 10.4, maxY: 17.2, offset: sp * 0.9 };
         lodgeGrp.add(puff);
         lodgeSmokePuffs.push(puff);
       }
 
-      // Covered Timber Front Porch, Heavy Log Columns & Double Lodge Doors
-      const porchFloor = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.35, 2.4), darkLogMat);
-      porchFloor.position.set(0, 0.18, 4.95);
-      const porchRoof = new THREE.Mesh(new THREE.BoxGeometry(7.5, 0.25, 2.7), lodgeRoofMat);
-      porchRoof.position.set(0, 3.65, 5.05);
-      const porchRoofSnow = new THREE.Mesh(new THREE.BoxGeometry(7.55, 0.12, 2.75), snowCapMat);
-      porchRoofSnow.position.set(0, 3.82, 5.05);
-      lodgeGrp.add(porchFloor, porchRoof, porchRoofSnow);
-
-      [-3.3, -1.4, 1.4, 3.3].forEach(px => {
-        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.20, 3.4, 7), darkLogMat);
-        post.position.set(px, 1.9, 5.95);
-        lodgeGrp.add(post);
+      // Bright Glowing Chalet Windows So the Small Lodge Reads Unmistakably on Mont-Ours
+      [-3.5, 0, 3.5].forEach((wx, idx) => {
+        const wPane = new THREE.Mesh(
+          new THREE.PlaneGeometry(idx === 1 ? 2.2 : 2.5, idx === 1 ? 2.6 : 2.3),
+          warmWindowMat
+        );
+        wPane.position.set(wx, 2.7, 4.02);
+        lodgeGrp.add(wPane);
       });
-
-      const lodgeDoor = new THREE.Mesh(new THREE.BoxGeometry(1.85, 2.45, 0.16), new THREE.MeshLambertMaterial({ color: 0x4f2014 }));
-      lodgeDoor.position.set(0, 1.55, 3.96);
-      const doorGlass = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.95), warmWindowMat);
-      doorGlass.position.set(0, 1.95, 4.06);
-      lodgeGrp.add(lodgeDoor, doorGlass);
-
-      // Glowing Tall Alpine Lodge Windows
-      [-3.6, 3.6].forEach(wx => {
-        const wFrame = new THREE.Mesh(new THREE.BoxGeometry(2.1, 2.1, 0.18), darkLogMat);
-        wFrame.position.set(wx, 2.55, 3.94);
-        const wPane = new THREE.Mesh(new THREE.PlaneGeometry(1.82, 1.82), warmWindowMat);
-        wPane.position.set(wx, 2.55, 4.05);
-        lodgeGrp.add(wFrame, wPane);
-      });
-      // Upper A-Frame Gable Window
-      const gableWin = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.5), warmWindowMat);
-      gableWin.position.set(0, 5.15, 3.96);
+      const gableWin = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1.8), warmWindowMat);
+      gableWin.position.set(0, 5.4, 4.02);
       lodgeGrp.add(gableWin);
 
-      // Wooden Skis Leaning Beside the Lodge Entrance
-      [-1.8, -1.55].forEach((sx, si) => {
-        const ski = new THREE.Mesh(
-          new THREE.BoxGeometry(0.14, 1.85, 0.04),
-          new THREE.MeshLambertMaterial({ color: si === 0 ? 0xc4551d : 0x183454 })
-        );
-        ski.position.set(sx, 1.12, 4.25);
-        ski.rotation.x = -0.18;
-        lodgeGrp.add(ski);
-      });
-
-      // 3D Polygon Block Text Sign Mounted on Lodge Porch Beam: "GRIZDEN LODGE"
-      const lodgeSignBack = new THREE.Mesh(new THREE.BoxGeometry(6.6, 1.05, 0.18), darkLogMat);
-      lodgeSignBack.position.set(0, 4.35, 5.98);
-      const lodgeText3D = createPolygonText3D('GRIZDEN LODGE', {
-        unit: 0.082,
-        depth: 0.12,
-        gap: 0.80,
-        frontColor: 0xf6c65b,
-        topColor: 0xfff0c2,
-        sideColor: 0x26160c
-      });
-      lodgeText3D.position.set(0, 4.35, 6.12);
-      lodgeGrp.add(lodgeSignBack, lodgeText3D);
-
-      const lodgeHit = new THREE.Mesh(new THREE.BoxGeometry(11.6, 7.5, 9.0), new THREE.MeshBasicMaterial({ visible: false }));
-      lodgeHit.position.set(0, 3.5, 1.5);
-      lodgeHit.userData = { venueKey: 'lodge' };
-      lodgeGrp.add(lodgeHit);
-      interactiveTargets.push(lodgeHit);
-      addCollider(133.5, 143.0, 5.4, 17.6);
-
-      // 3. HAY-BALE FROZEN LAKE HOCKEY RINK (ODR) BESIDE GRIZDEN LODGE (x = 135.5, z = 25.5)
+      // Miniature Hay-Bale Frozen Pond Rink Beside the Small Lodge on the Mont-Ours Shelf
       const odrGrp = new THREE.Group();
-      odrGrp.position.set(135.5, 0, 25.5);
+      odrGrp.position.set(243.0, 24.9, 23.2);
+      odrGrp.scale.setScalar(0.36);
       scene.add(odrGrp);
 
-      // Frozen Lake Irregular Ice Apron & Gleaming Rink Surface
-      const frozenLakeApron = new THREE.Mesh(new THREE.CircleGeometry(10.8, 18), iceSurfaceMat);
+      const frozenLakeApron = new THREE.Mesh(new THREE.CircleGeometry(9.2, 16), iceSurfaceMat);
       frozenLakeApron.rotation.x = -Math.PI / 2;
-      frozenLakeApron.scale.set(1.22, 0.82, 1.0);
-      frozenLakeApron.position.y = 0.022;
+      frozenLakeApron.scale.set(1.2, 0.8, 1.0);
       odrGrp.add(frozenLakeApron);
-
-      // Rink Ice Markings (Center Red Line, Blue Lines & Center Ice Circle)
-      const redLineMat = new THREE.MeshBasicMaterial({ color: 0xc92a2a });
-      const blueLineMat = new THREE.MeshBasicMaterial({ color: 0x1d5ca8 });
-      const centerRed = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 9.6), redLineMat);
-      centerRed.rotation.x = -Math.PI / 2;
-      centerRed.position.y = 0.032;
-      odrGrp.add(centerRed);
-
-      [-3.4, 3.4].forEach(bx => {
-        const blueLine = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 9.6), blueLineMat);
-        blueLine.rotation.x = -Math.PI / 2;
-        blueLine.position.set(bx, 0.032, 0);
-        odrGrp.add(blueLine);
-      });
-
-      const faceoffRing = new THREE.Mesh(new THREE.RingGeometry(1.45, 1.62, 18), blueLineMat);
-      faceoffRing.rotation.x = -Math.PI / 2;
-      faceoffRing.position.y = 0.033;
-      odrGrp.add(faceoffRing);
-
-      // Hay Bales Stacked Around the Rink Perimeter as Classic ODR Boards
-      for (let hx = -7.2; hx <= 7.2; hx += 1.44) {
-        [-5.0, 5.0].forEach(hz => {
-          const bale = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.68, 0.72), hayBaleMat);
-          bale.position.set(hx, 0.34, hz);
-          const baleSnow = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.07, 0.68), snowCapMat);
-          baleSnow.position.set(hx, 0.71, hz);
-          odrGrp.add(bale, baleSnow);
-        });
-      }
-      for (let hz = -4.2; hz <= 4.2; hz += 1.40) {
-        [-7.8, 7.8].forEach(hx => {
-          const bale = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.68, 1.32), hayBaleMat);
-          bale.position.set(hx, 0.34, hz);
-          const baleSnow = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.07, 1.28), snowCapMat);
-          baleSnow.position.set(hx, 0.71, hz);
-          odrGrp.add(bale, baleSnow);
+      for (let hx = -6.0; hx <= 6.0; hx += 1.5) {
+        [-4.2, 4.2].forEach(hz => {
+          const bale = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.75, 0.75), hayBaleMat);
+          bale.position.set(hx, 0.38, hz);
+          odrGrp.add(bale);
         });
       }
 
-      // Two Classic Red-Frame Hockey Nets on the Frozen Rink
-      const netFrameMat = new THREE.MeshLambertMaterial({ color: 0xc92a2a });
-      const netMeshMat = new THREE.MeshBasicMaterial({ color: 0xeef5fc, wireframe: true });
-      [-6.2, 6.2].forEach((nx, ni) => {
-        const netGrp = new THREE.Group();
-        netGrp.position.set(nx, 0, 0);
-        netGrp.rotation.y = ni === 0 ? Math.PI / 2 : -Math.PI / 2;
-        const crossbar = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.09, 0.09), netFrameMat);
-        crossbar.position.set(0, 1.18, 0);
-        [-0.90, 0.90].forEach(px => {
-          const post = new THREE.Mesh(new THREE.BoxGeometry(0.09, 1.20, 0.09), netFrameMat);
-          post.position.set(px, 0.60, 0);
-          netGrp.add(post);
-        });
-        const netBack = new THREE.Mesh(new THREE.BoxGeometry(1.78, 1.12, 0.75), netMeshMat);
-        netBack.position.set(0, 0.56, -0.40);
-        netGrp.add(crossbar, netBack);
-        odrGrp.add(netGrp);
-      });
-
-      // Rustic Corner String-Light Poles Over the ODR Rink
-      [[-8.2, -5.4], [8.2, -5.4], [-8.2, 5.4], [8.2, 5.4]].forEach(([px, pz]) => {
-        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 4.4, 6), darkLogMat);
-        pole.position.set(px, 2.2, pz);
-        const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.22, 7, 7), new THREE.MeshBasicMaterial({ color: 0xffe8a6 }));
-        lamp.position.set(px, 4.5, pz);
-        odrGrp.add(pole, lamp);
-      });
-
-      const odrHit = new THREE.Mesh(new THREE.BoxGeometry(16.0, 2.5, 11.0), new THREE.MeshBasicMaterial({ visible: false }));
-      odrHit.position.set(0, 1.2, 0);
-      odrHit.userData = { venueKey: 'lodge' };
-      odrGrp.add(odrHit);
-      interactiveTargets.push(odrHit);
-
-      // 4. BACKGROUND MOUNTAIN RANGES & TALLEST BACKSET PEAK "MONT-OURS" WITH SKI SLOPE & CHAIR LIFT
-      const mountainPeaks = [
-        { x: 174, z: -26, r: 28, h: 36, mat: mountainMidMat },
-        { x: 182, z: -4,  r: 30, h: 42, mat: mountainRockMat },
-        { x: 178, z: 46,  r: 32, h: 40, mat: mountainRockMat },
-        { x: 172, z: 74,  r: 28, h: 34, mat: mountainMidMat },
-        // MONT-OURS: Tallest furthest backset mountain directly behind GrizDen Lodge
-        { x: 206, z: 18,  r: 44, h: 66, mat: mountainRockMat, isMontOurs: true }
-      ];
-
-      mountainPeaks.forEach(m => {
-        const peak = new THREE.Mesh(new THREE.ConeGeometry(m.r, m.h, 7), m.mat);
-        peak.position.set(m.x, m.h * 0.5 - 1.0, m.z);
-        peak.rotation.y = m.isMontOurs ? 0.35 : (m.z * 0.05);
-        scene.add(peak);
-
-        // Snow-Capped Alpine Summit Crown
-        const snowCapH = m.h * 0.44;
-        const snowCapR = m.r * 0.46;
-        const snowCrown = new THREE.Mesh(new THREE.ConeGeometry(snowCapR, snowCapH, 7), mountainSnowMat);
-        snowCrown.position.set(m.x, m.h - snowCapH * 0.5 - 0.85, m.z);
-        snowCrown.rotation.y = peak.rotation.y;
-        scene.add(snowCrown);
-      });
-
-      // Visible Groomed White Ski Slope Run Descending the West Face of Mont-Ours
-      const skiSlopeStart = new THREE.Vector3(163.0, 1.2, 16.5);
-      const skiSlopeTop   = new THREE.Vector3(201.5, 53.5, 18.0);
-      const slopeVec = new THREE.Vector3().subVectors(skiSlopeTop, skiSlopeStart);
+      // Visible Groomed White Ski Slope Ribbon Carving Down Mont-Ours Directly Past GrizDen Lodge
+      const slopeStart = new THREE.Vector3(238.0, 25.2, 10.8);
+      const slopeEnd = new THREE.Vector3(279.0, 81.0, 14.2);
+      const slopeVec = new THREE.Vector3().subVectors(slopeEnd, slopeStart);
       const slopeLen = slopeVec.length();
-      const slopeMid = new THREE.Vector3().addVectors(skiSlopeStart, skiSlopeTop).multiplyScalar(0.5);
-
-      const skiTrail = new THREE.Mesh(
-        new THREE.PlaneGeometry(10.5, slopeLen),
-        new THREE.MeshLambertMaterial({ color: 0xf4f9ff })
+      const skiSlopeMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(slopeLen, 0.55, 7.2),
+        new THREE.MeshBasicMaterial({ color: 0xf2f7ff })
       );
-      skiTrail.position.copy(slopeMid);
-      skiTrail.position.x -= 0.4;
-      skiTrail.lookAt(slopeMid.x - 10, slopeMid.y + 8.5, slopeMid.z);
-      scene.add(skiTrail);
+      skiSlopeMesh.position.lerpVectors(slopeStart, slopeEnd, 0.5);
+      skiSlopeMesh.rotation.z = Math.atan2(slopeVec.y, slopeVec.x);
+      skiSlopeMesh.rotation.y = -Math.atan2(slopeVec.z, slopeVec.x);
+      scene.add(skiSlopeMesh);
 
-      // Visible Ski-Slope Chair Lift (Towers, Overhead Haul Cable & Moving Lift Chairs)
-      const liftStart = new THREE.Vector3(156.5, 3.8, 14.5);
-      const liftEnd   = new THREE.Vector3(198.5, 52.0, 16.5);
-      const liftDir   = new THREE.Vector3().subVectors(liftEnd, liftStart);
-      const liftTotalLen = liftDir.length();
-
-      // Base & Summit Lift Drive Terminals
-      [liftStart, liftEnd].forEach(pt => {
-        const terminal = new THREE.Mesh(new THREE.BoxGeometry(3.2, 3.0, 3.2), ironTowerMat);
-        terminal.position.set(pt.x, pt.y - 1.2, pt.z);
-        scene.add(terminal);
-      });
-
-      // 6 Steel Chair-Lift Support Towers Climbing Mont-Ours
-      for (let t = 1; t <= 6; t++) {
-        const frac = t / 7;
-        const p = new THREE.Vector3().lerpVectors(liftStart, liftEnd, frac);
-        const towerH = 6.2;
-        const towerMast = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.34, towerH, 6), ironTowerMat);
-        towerMast.position.set(p.x, p.y - towerH * 0.45, p.z);
-        const crossArm = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.32, 3.6), ironTowerMat);
-        crossArm.position.set(p.x, p.y + 0.2, p.z);
-        scene.add(towerMast, crossArm);
+      // Chair Lift Steel Towers, Overhead Haul Cables & Moving Lift Chairs Rising Right From the Small Lodge
+      const liftStart = new THREE.Vector3(240.0, 28.0, 11.2);
+      const liftEnd = new THREE.Vector3(278.0, 83.5, 14.2);
+      for (let ti = 0; ti <= 4; ti++) {
+        const frac = ti / 4;
+        const tp = new THREE.Vector3().lerpVectors(liftStart, liftEnd, frac);
+        const mast = new THREE.Mesh(new THREE.BoxGeometry(0.55, 4.2, 0.55), ironTowerMat);
+        mast.position.set(tp.x, tp.y - 1.8, tp.z);
+        const crossBar = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.38, 3.2), ironTowerMat);
+        crossBar.position.set(tp.x, tp.y + 0.3, tp.z);
+        scene.add(mast, crossBar);
       }
 
-      // Twin Overhead Steel Haul Cables (Up-Line & Down-Line)
-      [-1.4, 1.4].forEach(zOff => {
+      [-1.1, 1.1].forEach(czOff => {
+        const cStart = liftStart.clone().add(new THREE.Vector3(0, 0.3, czOff));
+        const cEnd = liftEnd.clone().add(new THREE.Vector3(0, 0.3, czOff));
+        const cVec = new THREE.Vector3().subVectors(cEnd, cStart);
         const cable = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.06, 0.06, liftTotalLen, 5),
+          new THREE.CylinderGeometry(0.08, 0.08, cVec.length(), 5),
           ironTowerMat
         );
-        const midPt = new THREE.Vector3().addVectors(liftStart, liftEnd).multiplyScalar(0.5);
-        cable.position.set(midPt.x, midPt.y + 0.25, midPt.z + zOff);
-        cable.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), liftDir.clone().normalize());
+        cable.position.lerpVectors(cStart, cEnd, 0.5);
+        cable.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), cVec.clone().normalize());
         scene.add(cable);
       });
 
-      // 10 Animated Moving Ski-Lift Chairs Gliding Up & Down Mont-Ours
-      for (let c = 0; c < 10; c++) {
-        const chair = new THREE.Group();
-        const hanger = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.5, 5), ironTowerMat);
-        hanger.position.y = -0.75;
-        const seat = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.14, 1.35), liftChairMat);
-        seat.position.y = -1.55;
-        const back = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.65, 1.35), liftChairMat);
-        back.position.set(-0.32, -1.22, 0);
-        chair.add(hanger, seat, back);
-        scene.add(chair);
-
+      for (let ci = 0; ci < 8; ci++) {
+        const chairGrp = new THREE.Group();
+        const hanger = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.35, 0.14), ironTowerMat);
+        hanger.position.y = -0.65;
+        const bench = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.25, 1.15), liftChairMat);
+        bench.position.y = -1.32;
+        chairGrp.add(hanger, bench);
+        scene.add(chairGrp);
         skiLiftChairs.push({
-          mesh: chair,
-          progress: c / 10,
-          goingUp: c % 2 === 0,
-          zOff: c % 2 === 0 ? -1.4 : 1.4,
-          start: liftStart,
-          end: liftEnd
+          mesh: chairGrp,
+          start: liftStart.clone(),
+          end: liftEnd.clone(),
+          progress: (ci % 4) / 4,
+          goingUp: ci < 4,
+          zOff: ci < 4 ? -1.1 : 1.1
         });
+      }
+
+      // 4. SURROUNDING 360° DISTANT BACKGROUND MOUNTAIN RING (Shorter than Mont-Ours's 102m)
+      const perimeterPeaks = [
+        [-130, -145, 58, 52], [-65, -155, 64, 58], [5, -162, 68, 62],
+        [78, -158, 62, 56], [150, -148, 60, 58], [220, -125, 56, 62],
+        [-165, -75, 56, 48], [-178, 5, 64, 55], [-168, 82, 58, 50],
+        [-115, 165, 62, 52], [-42, 178, 68, 58], [38, 185, 72, 60],
+        [118, 176, 64, 56], [195, 148, 60, 62]
+      ];
+      perimeterPeaks.forEach(([px, pz, pr, ph], idx) => {
+        addMountainPeak(px, pz, pr, ph, idx % 2 === 0 ? mountainFarMat : mountainMidMat, 0.36);
+      });
+    }
+
+    /* =========================================================================
+       7C. WEST END-CAP OF GRIZDEN WAY: "KODIAKS" DEPARTMENT STORE & CONNECTED
+           STRIP-MALL PARKING LOT (Rotated to Face East Down GrizDen Way)
+       ========================================================================= */
+    {
+      // Rotated +90° (PI/2) so local +Z faces East (+X) straight down GrizDen Way!
+      // Storefront sits at world X ≈ -24.5, centered on the street/lot axis (world Z = 12.0),
+      // while its asphalt parking lot spans X = -24.5 to -4.5 and Z = 1.5 to 28.8—connecting
+      // seamlessly into Stadium Lot A (X = -4.55 to +14.05, Z = 13.2 to 28.8)!
+      const kodiaksWorldX = -29.5;
+      const kodiaksWorldZ = 12.5;
+      const storeGrp = new THREE.Group();
+      storeGrp.position.set(kodiaksWorldX, 0, kodiaksWorldZ);
+      storeGrp.rotation.y = Math.PI / 2; // Local +Z -> World +X (facing East down GrizDen Way)
+      scene.add(storeGrp);
+
+      // Connected Strip-Mall Parking Lot Pad (Bridges GrizDen Way West Mouth directly into Stadium Lot A!)
+      // Local X maps to World -Z: local X from -16.3 (World Z = 28.8) to +10.5 (World Z = 2.0) -> width 26.8
+      // Local Z maps to World +X: local Z from +5.0 (World X = -24.5) to +25.2 (World X = -4.3, overlapping Stadium Lot A!)
+      const connectedLotPad = new THREE.Mesh(
+        new THREE.PlaneGeometry(26.8, 20.4),
+        new THREE.MeshLambertMaterial({ map: parkingLotTex })
+      );
+      connectedLotPad.rotation.x = -Math.PI / 2;
+      connectedLotPad.position.set(-2.9, 0.0155, 15.1);
+      storeGrp.add(connectedLotPad);
+
+      // Concrete Sidewalk Apron Along the East-Facing Storefront
+      const storeSidewalk = new THREE.Mesh(
+        new THREE.PlaneGeometry(26.8, 3.2),
+        new THREE.MeshLambertMaterial({ map: sidewalkTex })
+      );
+      storeSidewalk.rotation.x = -Math.PI / 2;
+      storeSidewalk.position.set(-2.9, 0.02, 6.4);
+      storeGrp.add(storeSidewalk);
+
+      // Detailed Masonry Brick Exterior of Kodiaks (Pilasters, Limestone Lintels, Cornice & Relief Course)
+      const kodiaksBrickMat = new THREE.MeshLambertMaterial({ map: kodiaksBrickTex });
+      const limestoneTrimMat = new THREE.MeshLambertMaterial({ color: 0xd4c8b4 });
+      const parapetTrimMat = new THREE.MeshLambertMaterial({ color: 0x1a304d });
+      const storefrontGlassMat = new THREE.MeshBasicMaterial({ color: 0xffdf99 });
+      const mullionMat = new THREE.MeshLambertMaterial({ color: 0x22262e });
+
+      // Main Brick Store Building (centered at local X = -2.9 so entrance aligns nicely with GrizDen Way)
+      const storeBody = new THREE.Mesh(new THREE.BoxGeometry(25.0, 6.4, 10.2), kodiaksBrickMat);
+      storeBody.position.set(-2.9, 3.2, 0.0);
+      storeGrp.add(storeBody);
+
+      // Brick Pilaster Columns & Limestone Base Plinths Dividing the Facade Bays
+      [-15.1, -10.8, -6.4, -1.4, 4.8, 9.3].forEach(px => {
+        const pilaster = new THREE.Mesh(new THREE.BoxGeometry(0.72, 6.3, 0.44), kodiaksBrickMat);
+        pilaster.position.set(px, 3.15, 5.18);
+        const plinth = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.85, 0.54), limestoneTrimMat);
+        plinth.position.set(px, 0.425, 5.20);
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.24, 0.56), limestoneTrimMat);
+        cap.position.set(px, 5.45, 5.20);
+        storeGrp.add(pilaster, plinth, cap);
+      });
+
+      // Lower Brick Knee-Wall Wainscoting & Limestone Sill Course Along the Storefront
+      const sillBand = new THREE.Mesh(new THREE.BoxGeometry(25.3, 0.22, 0.36), limestoneTrimMat);
+      sillBand.position.set(-2.9, 0.68, 5.14);
+      const upperStoneBand = new THREE.Mesh(new THREE.BoxGeometry(25.4, 0.28, 0.42), limestoneTrimMat);
+      upperStoneBand.position.set(-2.9, 5.58, 5.16);
+      storeGrp.add(sillBand, upperStoneBand);
+
+      // Stepped Navy Parapet Fascia, Brick Sign Tower Centerpiece & Snow Caps
+      const fascia = new THREE.Mesh(new THREE.BoxGeometry(25.6, 1.30, 10.6), parapetTrimMat);
+      fascia.position.set(-2.9, 6.85, 0.0);
+      const roofSnow = new THREE.Mesh(new THREE.BoxGeometry(25.8, 0.20, 10.8), snowCapMat);
+      roofSnow.position.set(-2.9, 7.60, 0.0);
+
+      // Raised Central Brick Entrance Marquee Tower (Aligned with GrizDen Way Street Axis: local X = +3.8 -> World Z = 8.7)
+      const entryHubX = 3.8;
+      const marqueeBrickTower = new THREE.Mesh(new THREE.BoxGeometry(8.2, 2.1, 1.4), kodiaksBrickMat);
+      marqueeBrickTower.position.set(entryHubX, 7.35, 4.75);
+      const marqueeBacking = new THREE.Mesh(new THREE.BoxGeometry(7.6, 1.55, 0.35), parapetTrimMat);
+      marqueeBacking.position.set(entryHubX, 7.35, 5.48);
+      const marqueeCrown = new THREE.Mesh(new THREE.BoxGeometry(8.6, 0.28, 1.65), limestoneTrimMat);
+      marqueeCrown.position.set(entryHubX, 8.52, 4.78);
+      const marqueeSnow = new THREE.Mesh(new THREE.BoxGeometry(8.65, 0.14, 1.68), snowCapMat);
+      marqueeSnow.position.set(entryHubX, 8.72, 4.78);
+      storeGrp.add(fascia, roofSnow, marqueeBrickTower, marqueeBacking, marqueeCrown, marqueeSnow);
+
+      // 3D Extruded Polygon "KODIAKS" Department Store Sign Facing Straight Down GrizDen Way
+      const kodiaksSign3D = createPolygonText3D('KODIAKS', {
+        unit: 0.18,
+        depth: 0.32,
+        gap: 0.88,
+        frontColor: 0xf7f1e3,
+        topColor: 0xffffff,
+        sideColor: 0xd4a437
+      });
+      kodiaksSign3D.position.set(entryHubX, 7.35, 5.76);
+      storeGrp.add(kodiaksSign3D);
+
+      // Windowed Storefront Display Bays with Holiday Merchandise Silhouettes & Brick Soldier Lintels
+      [-12.95, -8.6, -3.9].forEach((wx, wi) => {
+        const lintel = new THREE.Mesh(new THREE.BoxGeometry(3.5, 0.32, 0.36), limestoneTrimMat);
+        lintel.position.set(wx, 3.62, 5.16);
+        const winFrame = new THREE.Mesh(new THREE.BoxGeometry(3.3, 2.72, 0.24), mullionMat);
+        winFrame.position.set(wx, 2.12, 5.10);
+        const winPane = new THREE.Mesh(new THREE.PlaneGeometry(3.04, 2.48), storefrontGlassMat);
+        winPane.position.set(wx, 2.12, 5.24);
+        // Mannequin / Appliance / Christmas Tree Display Silhouette Inside Window
+        const displayProp = new THREE.Mesh(
+          new THREE.BoxGeometry(0.65, 1.35, 0.08),
+          new THREE.MeshBasicMaterial({ color: wi === 1 ? 0x1b5e34 : 0x8f2d28 })
+        );
+        displayProp.position.set(wx - 0.55, 1.55, 5.25);
+        const saleBanner = new THREE.Mesh(
+          new THREE.PlaneGeometry(1.5, 0.38),
+          new THREE.MeshBasicMaterial({ color: 0xb8292f })
+        );
+        saleBanner.position.set(wx + 0.4, 2.85, 5.25);
+        storeGrp.add(lintel, winFrame, winPane, displayProp, saleBanner);
+      });
+
+      // Right-of-Door Display Window
+      {
+        const wx = 7.15;
+        const lintel = new THREE.Mesh(new THREE.BoxGeometry(2.9, 0.32, 0.36), limestoneTrimMat);
+        lintel.position.set(wx, 3.62, 5.16);
+        const winFrame = new THREE.Mesh(new THREE.BoxGeometry(2.7, 2.72, 0.24), mullionMat);
+        winFrame.position.set(wx, 2.12, 5.10);
+        const winPane = new THREE.Mesh(new THREE.PlaneGeometry(2.44, 2.48), storefrontGlassMat);
+        winPane.position.set(wx, 2.12, 5.24);
+        storeGrp.add(lintel, winFrame, winPane);
+      }
+
+      // Main Automatic Sliding Glass Entrance Vestibule Facing East Down GrizDen Way
+      const entryCanopy = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.36, 2.4), parapetTrimMat);
+      entryCanopy.position.set(entryHubX, 3.58, 6.15);
+      const canopySnow = new THREE.Mesh(new THREE.BoxGeometry(5.65, 0.10, 2.45), snowCapMat);
+      canopySnow.position.set(entryHubX, 3.81, 6.15);
+      const entryVestibule = new THREE.Mesh(new THREE.BoxGeometry(4.2, 3.4, 0.85), mullionMat);
+      entryVestibule.position.set(entryHubX, 1.7, 5.35);
+      const entryDoors = new THREE.Mesh(
+        new THREE.PlaneGeometry(3.4, 2.65),
+        new THREE.MeshBasicMaterial({ color: 0xffe9b5 })
+      );
+      entryDoors.position.set(entryHubX, 1.35, 5.80);
+      const doorDivider = new THREE.Mesh(new THREE.BoxGeometry(0.10, 2.65, 0.12), mullionMat);
+      doorDivider.position.set(entryHubX, 1.35, 5.82);
+      storeGrp.add(entryCanopy, canopySnow, entryVestibule, entryDoors, doorDivider);
+
+      // Red Pipe Bollards & Holiday Salvation-Style Red Kettle Stand Outside Entrance
+      [entryHubX - 2.1, entryHubX + 2.1].forEach(bx => {
+        const bollard = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.09, 0.09, 0.95, 8),
+          new THREE.MeshLambertMaterial({ color: 0xb8292f })
+        );
+        bollard.position.set(bx, 0.475, 7.35);
+        storeGrp.add(bollard);
+      });
+
+      // Strip-Mall Sodium Parking Lot Light Standards
+      [[-13.5, 14.5], [-1.5, 22.0], [8.2, 15.0]].forEach(([lx, lz]) => {
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.30, 0.65, 8), limestoneTrimMat);
+        base.position.set(lx, 0.325, lz);
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.13, 5.6, 7), mullionMat);
+        pole.position.set(lx, 3.1, lz);
+        const lamp = new THREE.Mesh(
+          new THREE.BoxGeometry(0.85, 0.22, 0.48),
+          new THREE.MeshBasicMaterial({ color: 0xfff1c4 })
+        );
+        lamp.position.set(lx, 5.95, lz);
+        storeGrp.add(base, pole, lamp);
+      });
+
+      // Parked 1990s Shopper Cars in the Kodiaks Strip-Mall Lot
+      const shopperCars = [
+        { x: -12.6, z: 12.2, color: 0x3b5c7a, type: 'SEDAN',  rotY: 0.03 },
+        { x: -9.2,  z: 19.4, color: 0x7a2e2e, type: 'SUV',    rotY: Math.PI - 0.04 },
+        { x: -4.4,  z: 19.6, color: 0x6b6356, type: 'SEDAN',  rotY: Math.PI + 0.02 }
+      ];
+      shopperCars.forEach(sc => {
+        storeGrp.add(buildDetailedTailgateVehicle(sc));
+        // Transform local (x, z) with +90° Y rotation -> worldX = kodiaksWorldX + sc.z, worldZ = kodiaksWorldZ - sc.x
+        const wx = kodiaksWorldX + sc.z;
+        const wz = kodiaksWorldZ - sc.x;
+        addCollider(wx - 2.0, wx + 2.0, wz - 1.15, wz + 1.15);
+      });
+
+      // Metal Shopping Cart Corral With "CARTS" Sign & Parked Wire Carts
+      function buildShoppingCart() {
+        const cart = new THREE.Group();
+        const wireMat = sharedChromeMat;
+        const handleMat = new THREE.MeshLambertMaterial({ color: 0xb8292f });
+        const wheelMat = new THREE.MeshLambertMaterial({ color: 0x16191f });
+
+        const basket = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.36, 0.76), wireMat);
+        basket.position.set(0, 0.64, 0.04);
+        const lowerTray = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.05, 0.72), wireMat);
+        lowerTray.position.set(0, 0.22, 0.02);
+        const handleBar = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.52, 6), handleMat);
+        handleBar.rotation.z = Math.PI / 2;
+        handleBar.position.set(0, 0.90, -0.38);
+        [-0.22, 0.22].forEach(sx => {
+          const upright = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.70, 0.03), wireMat);
+          upright.position.set(sx, 0.55, -0.36);
+          cart.add(upright);
+          [-0.30, 0.32].forEach(wz => {
+            const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.03, 6), wheelMat);
+            wh.rotation.z = Math.PI / 2;
+            wh.position.set(sx, 0.06, wz);
+            cart.add(wh);
+          });
+        });
+        cart.add(basket, lowerTray, handleBar);
+        return cart;
+      }
+
+      const corralGrp = new THREE.Group();
+      corralGrp.position.set(-7.2, 0, 12.2);
+      storeGrp.add(corralGrp);
+      [-0.85, 0.85].forEach(cx => {
+        const railTop = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 3.2), sharedChromeMat);
+        railTop.position.set(cx, 0.88, 0);
+        const railMid = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 3.2), sharedChromeMat);
+        railMid.position.set(cx, 0.46, 0);
+        corralGrp.add(railTop, railMid);
+        [-1.5, 0, 1.5].forEach(cz => {
+          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.94, 6), sharedChromeMat);
+          post.position.set(cx, 0.47, cz);
+          corralGrp.add(post);
+        });
+      });
+      const corralSignTex = makeBannerTexture('#1a304d', '#f6c65b', 'CART RETURN', 'THANK YOU', 44, 22);
+      const corralSign = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.48, 0.06), new THREE.MeshBasicMaterial({ map: corralSignTex }));
+      corralSign.position.set(0, 1.45, -1.5);
+      const corralPole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.45, 6), sharedChromeMat);
+      corralPole.position.set(0, 0.725, -1.5);
+      corralGrp.add(corralSign, corralPole);
+      [0, 0.48].forEach(cz => {
+        const parkedCart = buildShoppingCart();
+        parkedCart.position.set(0, 0, -0.8 + cz);
+        corralGrp.add(parkedCart);
+      });
+      addCollider(kodiaksWorldX + 12.2 - 1.8, kodiaksWorldX + 12.2 + 1.8, kodiaksWorldZ + 7.2 - 1.1, kodiaksWorldZ + 7.2 + 1.1);
+
+      // Animated Kodiaks Lot Attendant Collecting & Pushing a Nested Train of 3 Shopping Carts!
+      const attendantRig = new THREE.Group();
+      attendantRig.position.set(-2.2, 0, 11.4);
+      storeGrp.add(attendantRig);
+
+      const attendantFig = createPolygonGrizFan({ invertColors: true, skinColor: 0xe2b18e });
+      // High-visibility yellow/orange safety vest stripe over winter jacket
+      const safetyVest = new THREE.Mesh(
+        new THREE.BoxGeometry(0.55, 0.56, 0.37),
+        new THREE.MeshLambertMaterial({ color: 0xe6a117 })
+      );
+      safetyVest.position.set(0, 1.08, 0);
+      const reflectiveBand = new THREE.Mesh(
+        new THREE.BoxGeometry(0.56, 0.07, 0.38),
+        new THREE.MeshBasicMaterial({ color: 0xf4f7fa })
+      );
+      reflectiveBand.position.set(0, 1.04, 0);
+      attendantFig.add(safetyVest, reflectiveBand);
+      attendantFig.userData.armPivotL.rotation.x = -1.05;
+      attendantFig.userData.armPivotR.rotation.x = -1.05;
+      attendantRig.add(attendantFig);
+
+      // Nested Train of 3 Shopping Carts Being Pushed in Front of the Attendant (+Z in attendantRig local space)
+      [0.82, 1.24, 1.66].forEach(offsetZ => {
+        const pushedCart = buildShoppingCart();
+        pushedCart.position.set(0, 0, offsetZ);
+        attendantRig.add(pushedCart);
+      });
+
+      kodiaksCartAttendant = {
+        rig: attendantRig,
+        fig: attendantFig,
+        minX: -6.2,
+        maxX: 2.6,
+        dirX: 1,
+        speed: 0.92
+      };
+
+      // Generous Raycast Hitbox for Entering Kodiaks -> kodiaks.html
+      const kodiaksHit = new THREE.Mesh(
+        new THREE.BoxGeometry(11.0, 6.5, 6.0),
+        new THREE.MeshBasicMaterial({ visible: false })
+      );
+      kodiaksHit.position.set(entryHubX, 3.0, 5.5);
+      kodiaksHit.userData = { venueKey: 'kodiaks' };
+      storeGrp.add(kodiaksHit);
+      interactiveTargets.push(kodiaksHit);
+
+      // Solid Collider for Rotated Kodiaks Building (World X: -35..-24.2, World Z: 0..28)
+      addCollider(kodiaksWorldX - 6.0, kodiaksWorldX + 5.3, -1.0, 28.5);
+    }
+
+    /* =========================================================================
+       7D. AMBIENT ENVIRONMENT FILLINGS IN BACKYARDS, BEHIND STADIUM & FOOTHILLS
+           (Fills the Midground Between the Block & the 360° Mountain Ring)
+       ========================================================================= */
+    {
+      const bareWoodMat = new THREE.MeshLambertMaterial({ color: 0x3d2e24, flatShading: true });
+      const distantSidingMats = [
+        new THREE.MeshLambertMaterial({ color: 0x4b586e }),
+        new THREE.MeshLambertMaterial({ color: 0x6b453b }),
+        new THREE.MeshLambertMaterial({ color: 0x4f6152 }),
+        new THREE.MeshLambertMaterial({ color: 0x736654 })
+      ];
+      const distantRoofMat = new THREE.MeshLambertMaterial({ color: 0x22262e });
+      const distantGlowWinMat = new THREE.MeshBasicMaterial({ color: 0xffcf7a });
+      const hillSnowMat = new THREE.MeshLambertMaterial({ color: 0xcfdceb, flatShading: true });
+      const wireLineMat = new THREE.MeshBasicMaterial({ color: 0x1a1e26 });
+
+      function createWinterHardwood(scale = 1.0) {
+        const hw = new THREE.Group();
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.14 * scale, 0.24 * scale, 2.4 * scale, 5), bareWoodMat);
+        trunk.position.y = 1.2 * scale;
+        hw.add(trunk);
+        [[-0.55, 2.7, 0.45, 0.45], [0.58, 2.85, -0.35, -0.48], [0.1, 3.1, 0.52, 0.35]].forEach(([bx, by, bz, rz]) => {
+          const b = new THREE.Mesh(new THREE.CylinderGeometry(0.05 * scale, 0.10 * scale, 1.6 * scale, 4), bareWoodMat);
+          b.position.set(bx * scale, by * scale, bz * scale);
+          b.rotation.z = rz;
+          b.rotation.x = bz * 0.5;
+          hw.add(b);
+        });
+        return hw;
+      }
+
+      function createDistantSuburbanHome(x, z, rotY, matIdx) {
+        const dh = new THREE.Group();
+        dh.position.set(x, 0, z);
+        dh.rotation.y = rotY;
+        const body = new THREE.Mesh(new THREE.BoxGeometry(5.6, 3.0, 4.2), distantSidingMats[matIdx % distantSidingMats.length]);
+        body.position.y = 1.5;
+        const roof = new THREE.Mesh(new THREE.ConeGeometry(4.4, 1.9, 4), distantRoofMat);
+        roof.rotation.y = Math.PI / 4;
+        roof.scale.set(1.06, 1, 0.84);
+        roof.position.y = 3.95;
+        const snow = new THREE.Mesh(new THREE.ConeGeometry(4.46, 1.92, 4), snowCapMat);
+        snow.rotation.y = Math.PI / 4;
+        snow.scale.set(1.06, 1, 0.84);
+        snow.position.y = 4.02;
+        [-1.4, 1.4].forEach(wx => {
+          const w1 = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.85), distantGlowWinMat);
+          w1.position.set(wx, 1.45, 2.12);
+          const w2 = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.85), distantGlowWinMat);
+          w2.position.set(wx, 1.45, -2.12);
+          w2.rotation.y = Math.PI;
+          dh.add(w1, w2);
+        });
+        dh.add(body, roof, snow);
+        scene.add(dh);
+      }
+
+      // 1. NORTH BACKYARDS & ALLEY WOODS BEHIND HOUSES 01–10 (z = -6.5 out to -115)
+      // Backyard sheds, woodpiles, alley utility poles with power lines, neighboring cul-de-sac homes & pine groves
+      for (let i = 0; i < 10; i++) {
+        const lx = i * HOUSE_SPACING;
+        // Backyard Trees right behind each house's rear white picket fence
+        const bt1 = createAlpinePine(1.05 + (i % 3) * 0.22, i % 2 === 0);
+        bt1.position.set(lx - 2.6, 0, -6.8 - (i % 2) * 1.6);
+        scene.add(bt1);
+
+        if (i % 2 === 0) {
+          const hw = createWinterHardwood(1.1);
+          hw.position.set(lx + 2.4, 0, -6.4);
+          scene.add(hw);
+          // Cozy Snow-Topped Backyard Shed Behind Every Even House
+          const shed = new THREE.Group();
+          shed.position.set(lx + 1.8, 0, -8.8);
+          const sBox = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.75, 1.8), distantSidingMats[i % distantSidingMats.length]);
+          sBox.position.y = 0.875;
+          const sRoof = new THREE.Mesh(new THREE.ConeGeometry(1.75, 0.85, 4), snowCapMat);
+          sRoof.rotation.y = Math.PI / 4;
+          sRoof.position.y = 2.15;
+          shed.add(sBox, sRoof);
+          scene.add(shed);
+        } else {
+          const bt2 = createAlpinePine(1.28, true);
+          bt2.position.set(lx + 2.5, 0, -8.2);
+          scene.add(bt2);
+        }
+      }
+
+      // Back-Alley Wooden Utility Poles & Overhead Power Lines Behind the Houses (z = -11.5)
+      for (let px = -22.0; px <= 88.0; px += 18.0) {
+        const uPole = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.15, 7.6, 6), postWoodMat);
+        uPole.position.set(px, 3.8, -11.5);
+        const crossArm = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 2.1), postWoodMat);
+        crossArm.position.set(px, 7.1, -11.5);
+        scene.add(uPole, crossArm);
+        if (px < 88.0) {
+          [-0.75, 0.75].forEach(wz => {
+            const wire = new THREE.Mesh(new THREE.BoxGeometry(18.05, 0.03, 0.03), wireLineMat);
+            wire.position.set(px + 9.0, 7.12, -11.5 + wz);
+            scene.add(wire);
+          });
+        }
+      }
+
+      // Neighboring North-Street Homes & Dense Pine Woods Filling z = -22 to -110
+      for (let hx = -18.0; hx <= 84.0; hx += 17.0) {
+        createDistantSuburbanHome(hx + (hx % 3), -24.5 - (Math.abs(hx) % 5), 0, Math.abs(Math.round(hx)));
+      }
+      for (let nx = -95.0; nx <= 135.0; nx += 9.5) {
+        for (let nz = -34.0; nz >= -112.0; nz -= 14.5) {
+          const jx = Math.sin(nx * 0.7 + nz) * 3.4;
+          const jz = Math.cos(nx + nz * 0.5) * 3.2;
+          const p = createAlpinePine(1.35 + (Math.abs(Math.round(nx + nz)) % 3) * 0.42, (Math.round(nx + nz) % 2) === 0);
+          p.position.set(nx + jx, 0, nz + jz);
+          scene.add(p);
+        }
+      }
+
+      // 2. BEHIND GRIZDEN STADIUM, TAILGATE LOT, KODIAKS & THE ASHBURN (z = +34..+135 & West x < -38)
+      // Classic Midwest Municipal "GRIZDEN" Water Tower Rising Over the Trees Behind the Stadium & Ashburn
+      {
+        const wtGrp = new THREE.Group();
+        wtGrp.position.set(74.0, 0, 76.0);
+        const steelLegMat = new THREE.MeshLambertMaterial({ color: 0x6f7b8a });
+        const tankOrangeMat = new THREE.MeshLambertMaterial({ color: 0xc4551d });
+        const tankCreamMat = new THREE.MeshLambertMaterial({ color: 0xe8e2d5 });
+
+        for (let l = 0; l < 6; l++) {
+          const a = (l / 6) * Math.PI * 2;
+          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.30, 21.0, 6), steelLegMat);
+          leg.position.set(Math.cos(a) * 3.8, 10.5, Math.sin(a) * 3.8);
+          wtGrp.add(leg);
+        }
+        const riserPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.95, 21.5, 8), steelLegMat);
+        riserPipe.position.y = 10.75;
+        const tankBody = new THREE.Mesh(new THREE.CylinderGeometry(5.4, 5.0, 5.6, 12), tankCreamMat);
+        tankBody.position.y = 23.2;
+        const tankStripe = new THREE.Mesh(new THREE.CylinderGeometry(5.48, 5.48, 1.65, 12), tankOrangeMat);
+        tankStripe.position.y = 23.2;
+        const tankDome = new THREE.Mesh(new THREE.ConeGeometry(5.6, 2.8, 12), snowCapMat);
+        tankDome.position.y = 27.4;
+        const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.32, 6, 6), new THREE.MeshBasicMaterial({ color: 0xff3b30 }));
+        beacon.position.y = 29.1;
+        wtGrp.add(riserPipe, tankBody, tankStripe, tankDome, beacon);
+        scene.add(wtGrp);
+      }
+
+      // Rolling Snowy Foothill Berms Framing Both North & South Midgrounds Before the Mountains
+      [
+        [-75, -98, 38, 11], [15, -106, 46, 13], [95, -96, 40, 12],
+        [-70, 108, 42, 12], [25, 118, 52, 14], [110, 106, 44, 13],
+        [-105, 15, 36, 11]
+      ].forEach(([bx, bz, br, bh]) => {
+        const berm = new THREE.Mesh(new THREE.ConeGeometry(br, bh, 8), hillSnowMat);
+        berm.position.set(bx, bh * 0.42, bz);
+        berm.scale.set(1.35, 1.0, 0.75);
+        scene.add(berm);
+      });
+
+      // Pine Groves & Distant Homes Behind Stadium Lot A, GrizDen Stadium & The Ashburn
+      [
+        [-22, 46, 0.3], [-4, 48, -0.1], [82, 44, 0.2], [96, 52, -0.4]
+      ].forEach(([dx, dz, rot], idx) => {
+        createDistantSuburbanHome(dx, dz, rot, idx + 1);
+      });
+
+      for (let sx = -95.0; sx <= 140.0; sx += 9.5) {
+        for (let sz = 36.0; sz <= 122.0; sz += 13.5) {
+          // Keep GrizDen Stadium Bowl footprint clear (x: 10..76, z: 32..60)
+          if (sx > 10.0 && sx < 76.0 && sz < 62.0) continue;
+          const jx = Math.cos(sx * 0.6 + sz) * 3.2;
+          const jz = Math.sin(sx + sz * 0.4) * 3.0;
+          const p = createAlpinePine(1.30 + (Math.abs(Math.round(sx - sz)) % 3) * 0.40, (Math.round(sx + sz) % 2) !== 0);
+          p.position.set(sx + jx, 0, sz + jz);
+          scene.add(p);
+        }
+      }
+
+      // West Woods Behind Kodiaks Building (x = -42 out to -125, z = -30 to +45)
+      for (let wx = -44.0; wx >= -124.0; wx -= 10.5) {
+        for (let wz = -28.0; wz <= 42.0; wz += 11.0) {
+          const p = createAlpinePine(1.35 + (Math.abs(Math.round(wx + wz)) % 3) * 0.36, (Math.round(wx) % 2) === 0);
+          p.position.set(wx + Math.sin(wz) * 2.4, 0, wz + Math.cos(wx) * 2.4);
+          scene.add(p);
+        }
       }
     }
 
@@ -3155,30 +3738,21 @@
     function canStandAt(nx, nz) {
       const r = 0.48;
 
-      // Global Invisible World Boundary (prevents walking off into distant background)
-      if (nx < -7.5 || nx > 136.5) return false;
+      // Global Invisible World Boundary (West up to rotated Kodiaks storefront at -24.2, East up to Snowmobile forest wall at 94.8)
+      if (nx < -24.1 || nx > 94.8) return false;
       if (nz < 0.35) return false;
 
       // South boundary varies cleanly by zone:
-      // - Stadium Lot A (x < 14): up to z = 28.5
+      // - Connected Kodiaks Strip-Mall Lot & Stadium Lot A (x: -24.1..14.0): continuous open lot up to z = 28.5!
       // - GrizDen Stadium Promenade (x: 14..71): up to z = 34.8
-      // - The Ashburn / Park (x: 71..92): up to z = 17.5
-      // - Wooded Mountain Road & Lodge/ODR (x > 92): up to z = 31.0 (blocks walking into mountains/deep forest)
+      // - The Ashburn / Park (x: 71..89): up to z = 17.5
+      // - Snowmobile Forest Edge (x: 89..94.8): z between 6.0 and 18.8
       if (nx < 14.0 && nz > 28.5) return false;
       if (nx >= 14.0 && nx < 71.0 && nz > 34.8) return false;
-      if (nx >= 71.0 && nx < 92.0 && nz > 17.5) return false;
-      if (nx >= 92.0) {
-        if (nx < 123.0) {
-          // Keep player along the wooded mountain road corridor
-          const roadCenterZ = 8.4 + (nx - 94.0) * 0.13;
-          if (nz < roadCenterZ - 3.6 || nz > roadCenterZ + 3.6) return false;
-        } else {
-          // Lodge & Hay-Bale Frozen Lake Rink clearing
-          if (nz < 7.0 || nz > 30.8) return false;
-        }
-      }
+      if (nx >= 71.0 && nx < 89.0 && nz > 17.5) return false;
+      if (nx >= 89.0 && (nz < 6.0 || nz > 18.8)) return false;
 
-      // Check Solid Building, Fence & Vehicle Colliders
+      // Check Solid Building, Fence, Snowmobile & Vehicle Colliders
       for (let i = 0; i < worldColliders.length; i++) {
         const c = worldColliders[i];
         if (nx + r > c.minX && nx - r < c.maxX && nz + r > c.minZ && nz - r < c.maxZ) {
@@ -3193,9 +3767,9 @@
       const pz = playerPos.z;
 
       // 1. Update Zone Ambience Based on Player Coordinates
-      if (px > 96.0) {
+      if (px > 88.5) {
         AudioFX.setAmbienceMode('MOUNTAIN_ODR');
-      } else if (px < 15.0 && pz > 11.2) {
+      } else if (px >= -5.5 && px < 15.0 && pz > 11.2) {
         AudioFX.setAmbienceMode('TAILGATE_RADIO');
       } else if (px >= 15.0 && px <= 71.0 && pz > 11.2) {
         AudioFX.setAmbienceMode('STADIUM_ROAR');
@@ -3219,9 +3793,13 @@
       // 3. Update Top-Left Street Sign Based on Current Location
       const topSideEl = document.getElementById('top-side-label');
       const topAddrEl = document.getElementById('top-address');
-      if (px > 93.0) {
-        topSideEl.textContent = 'MONT-OURS • ALPINE ROAD';
-        topAddrEl.textContent = px > 122.0 ? 'GRIZDEN LODGE & ODR' : 'WOODED MOUNTAIN TRAIL';
+      if (px < -5.5) {
+        topSideEl.textContent = 'GRIZDEN WAY • WEST END';
+        topAddrEl.textContent = 'KODIAKS DEPARTMENT STORE';
+        topAddrEl.style.display = 'block';
+      } else if (px > 88.0) {
+        topSideEl.textContent = 'MONT-OURS • TRAILHEAD';
+        topAddrEl.textContent = 'LODGE SNOWMOBILE LINE';
         topAddrEl.style.display = 'block';
       } else if (pz > 11.0 && px < 15.0) {
         topSideEl.textContent = 'GRIZDEN WAY • SOUTH SIDE';
@@ -3252,7 +3830,7 @@
 
       // Show Stadium Lot A info card when walking inside Tailgate Paradise, or any nearby enterable venue
       let displayInfo = bestVenue;
-      if (!displayInfo && px < 15.0 && pz > 13.0) {
+      if (!displayInfo && px >= -5.5 && px < 15.0 && pz > 13.0) {
         displayInfo = { address: '', title: 'Stadium Lot A', subtitle: 'Tailgate Paradise', cta: '', file: null };
       } else if (!displayInfo && px >= 15.0 && px <= 71.0 && pz > 13.0) {
         displayInfo = { address: '13 GrizDen Way', title: 'GrizDen Stadium', subtitle: 'Home of the Grizzlies', cta: '', file: null };
@@ -3284,22 +3862,34 @@
       if (enteringVenue || introLock || !venue || !venue.file) return;
       enteringVenue = true;
       activeEnteringVenue = venue;
+      sledRideElapsed = 0;
       AudioFX.init();
-      AudioFX.doorBellEnter(venue.type === 'STADIUM' || venue.type === 'LODGE');
+
+      if (venue.type === 'LODGE') {
+        AudioFX.snowmobileStart();
+      } else {
+        AudioFX.doorBellEnter(venue.type === 'STADIUM');
+      }
 
       // Remember which room we entered so returning places us on street level outside it
       safeStorageSet('grizden_last_room', venue.key);
       safeStorageSet('grizden_intro_played', '1');
 
-      entryCamTarget.set(venue.entryCamX, 1.56, venue.entryCamZ);
-      entryLookTarget.set(venue.entryLookX, 1.55, venue.entryLookZ);
+      if (venue.type === 'LODGE') {
+        // Sit down onto the lead snowmobile's padded seat looking toward small visible GrizDen Lodge on Mont-Ours
+        entryCamTarget.set(91.50, 1.24, 12.85);
+        entryLookTarget.set(244.5, 26.2, 17.5);
+      } else {
+        entryCamTarget.set(venue.entryCamX, 1.56, venue.entryCamZ);
+        entryLookTarget.set(venue.entryLookX, 1.55, venue.entryLookZ);
+      }
 
       if (venue.type === 'HOUSE' || venue.type === 'TAVERN') {
         doorSwingTarget = -Math.PI * 0.48;
       }
 
-      const fadeDelay = (venue.type === 'STADIUM' || venue.type === 'LODGE') ? 480 : 340;
-      const navDelay = (venue.type === 'STADIUM' || venue.type === 'LODGE') ? 960 : 820;
+      const fadeDelay = venue.type === 'LODGE' ? 880 : (venue.type === 'STADIUM' ? 480 : 340);
+      const navDelay  = venue.type === 'LODGE' ? 1480 : (venue.type === 'STADIUM' ? 960 : 820);
 
       setTimeout(() => {
         document.getElementById('door-fade').style.opacity = '1';
@@ -3320,6 +3910,9 @@
        ========================================================================= */
     const keysHeld = {};
     window.addEventListener('keydown', (e) => {
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+        e.preventDefault();
+      }
       keysHeld[e.code] = true;
       if (enteringVenue || introLock) return;
       if (e.code === 'KeyE' || e.code === 'Enter' || e.code === 'Space') {
@@ -3328,6 +3921,9 @@
     });
     window.addEventListener('keyup', (e) => {
       keysHeld[e.code] = false;
+    });
+    window.addEventListener('blur', () => {
+      Object.keys(keysHeld).forEach(k => { keysHeld[k] = false; });
     });
 
     // Touch Virtual Joystick (Mobile Free-Movement)
@@ -3440,11 +4036,37 @@
       const t = clock.elapsedTime;
 
       if (enteringVenue && activeEnteringVenue) {
-        camera.position.lerp(entryCamTarget, 0.08);
-        camera.lookAt(entryLookTarget);
-        if (doorPivotsBySlot[activeEnteringVenue.slotIndex]) {
-          const activeDoor = doorPivotsBySlot[activeEnteringVenue.slotIndex];
-          activeDoor.rotation.y = THREE.MathUtils.lerp(activeDoor.rotation.y, doorSwingTarget, 0.12);
+        if (activeEnteringVenue.type === 'LODGE') {
+          sledRideElapsed += dt;
+          // 1. Sit down onto the lead snowmobile seat (0.0s -> 0.35s)
+          // 2. Engine cranks & catches (~0.32s): headlight flares on, handlebars & hood vibrate, then sled pulls out toward the Lodge!
+          const engineCaught = sledRideElapsed > 0.32;
+          const pullForward = sledRideElapsed > 0.68 ? Math.pow(sledRideElapsed - 0.68, 1.7) * 5.2 : 0;
+          const vibY = engineCaught ? Math.sin(t * 62.0) * 0.014 : 0;
+          const vibZ = engineCaught ? Math.cos(t * 54.0) * 0.008 : 0;
+
+          if (leadSnowmobile) {
+            leadSnowmobile.position.x = -0.55 + pullForward;
+            leadSnowmobile.position.y = Math.max(0, vibY * 0.6);
+            leadSnowmobile.userData.handlebarGrp.rotation.y = engineCaught ? Math.sin(t * 48.0) * 0.025 : 0;
+          }
+          if (leadSledHeadlight && engineCaught) {
+            leadSledHeadlight.intensity = THREE.MathUtils.lerp(leadSledHeadlight.intensity, 2.2, 0.22);
+          }
+          if (leadSledBeamCone && engineCaught) {
+            leadSledBeamCone.material.opacity = THREE.MathUtils.lerp(leadSledBeamCone.material.opacity, 0.28, 0.20);
+          }
+
+          const seatTarget = new THREE.Vector3(91.50 + pullForward, 1.22 + vibY, 12.85 + vibZ);
+          camera.position.lerp(seatTarget, 0.14);
+          camera.lookAt(entryLookTarget);
+        } else {
+          camera.position.lerp(entryCamTarget, 0.08);
+          camera.lookAt(entryLookTarget);
+          if (doorPivotsBySlot[activeEnteringVenue.slotIndex]) {
+            const activeDoor = doorPivotsBySlot[activeEnteringVenue.slotIndex];
+            activeDoor.rotation.y = THREE.MathUtils.lerp(activeDoor.rotation.y, doorSwingTarget, 0.12);
+          }
         }
       } else if (introCameraGlide) {
         camera.position.lerp(playerPos, 0.045);
@@ -3563,6 +4185,25 @@
       if (radioSpeakerRing) {
         const wave = 0.75 + ((t * 2.4) % 1) * 0.85;
         radioSpeakerRing.scale.setScalar(wave);
+      }
+
+      // Animate Kodiaks Strip-Mall Lot Attendant Pushing Nested Shopping Carts
+      if (kodiaksCartAttendant) {
+        const ka = kodiaksCartAttendant;
+        ka.rig.position.x += ka.dirX * ka.speed * dt;
+        if (ka.rig.position.x >= ka.maxX) {
+          ka.rig.position.x = ka.maxX;
+          ka.dirX = -1;
+        } else if (ka.rig.position.x <= ka.minX) {
+          ka.rig.position.x = ka.minX;
+          ka.dirX = 1;
+        }
+        ka.rig.rotation.y = ka.dirX > 0 ? Math.PI * 0.5 : -Math.PI * 0.5;
+        const cStride = Math.sin(t * 5.0);
+        const { legPivotL, legPivotR } = ka.fig.userData;
+        legPivotL.rotation.x = cStride * 0.42;
+        legPivotR.rotation.x = -cStride * 0.42;
+        ka.fig.position.y = Math.abs(cStride) * 0.03;
       }
 
       // Animate Polygon 3D Fans Walking Along the Hall of Fame Promenade
